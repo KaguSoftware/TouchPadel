@@ -17,6 +17,55 @@ is a line in that file.
 
 ## Migrations
 
+- **0425 (2026-11-14, loyalty_card_gifts; Majed: Green = a birthday drink + a premium profile
+  ring, Blue = free add-ons, the drink card full at 6 not 8, a tea or water free with any dessert,
+  a drink and a dessert on the birthday; every privilege set up in the operator):**
+  `loyalty_tier_perks.config` and kinds `gift` (birthday: categoryIds/itemIds, days 1..31),
+  `free_with`, `frame` (card-green | card-blue | card-black) and `stamp_size`, checked by
+  `upsert_loyalty_tier_perk`. The drink card: `loyalty_stamp_card` (one row, off by default;
+  `stamp_card_settings`, `set_stamp_card`) and the ledger `loyalty_stamps` (earn | redeem, one each
+  per tab, deferred trigger `tabs_loyalty_stamps` beside `tabs_loyalty_earn`). One bill engine:
+  `app.loyalty_perks_detail` (stamp, gift, free_with, free_addons, a unit freed once);
+  **0425 holds `loyalty_perks_plan`, `loyalty_perks_refresh`, `loyalty_perks_json`,
+  `upsert_loyalty_tier_perk`, `delete_loyalty_tier_perk`, `loyalty_tab_benefits`** (0410 no
+  longer; the plan is still one row per line, reason_code `loyalty_tier_perk`), and
+  `loyalty_perk_lines` keeps the detail (how a gift is known used and a free drink spends stamps).
+  A gift needs `profiles.birth_date_set_at` 30 days before its window (**0425 holds
+  `set_my_birth_date`**, 0302 no longer). Card rings: **0425 holds `frame_ids`, `frame_unlocked`,
+  `my_frames`** (0317/0318 no longer) plus `profiles_avatar_frame_chk`; trigger
+  `loyalty_accounts_card_frame` and `app.card_frame_reset` take a ring off when the card or the
+  privilege goes. Guest `my_card_extras`, staff `loyalty_card_extras`. Approved later the same day:
+  gift `when` monthly | card_up (`loyalty_accounts.tier_up_at`, stamped on a move up by
+  `loyalty_accounts_tier_up`, NULL after a move down and for accounts before 0425) and `target`
+  court_hour (table `reservation_card_gifts`, one per booking, kept by
+  `app.loyalty_court_gift_sync` under the court lock; **0425 holds `court_reward_iqd`** (0403 no
+  longer), which adds it, so court_fee_remaining and both customer court discounts count it), and
+  kind `size_upgrade` (the next size down). `app.loyalty_card_gifts` replaced the draft
+  birthday-only helper. **0425 holds `profile_merge_columns`** (0415 no longer: loyalty_stamps,
+  loyalty_perk_lines, reservation_card_gifts repoint).
+  **Redeem in the app (Majed, 2026-11-15, also in 0425):** a free drink and every card gift reach
+  a bill only after a claim (`loyalty_reward_claims`, one row per member and reward, no client
+  grant; a free drink's claim holds 7 days, a gift's to the end of its window), pressed by the
+  guest (`claim_card_reward(p_kind stamp | gift, p_perk_id, p_venue_id)`) or by a desk role for a
+  member without the app (`claim_card_reward_for_tab`, audited `loyalty.claim`); REWARD_NOT_READY.
+  The engine reads `app.loyalty_claim_until`; a reward already on the bill stays. The extras carry
+  `claimed_until`. **Buy one, get one (also 0425):** `promotions.type` `free_item` (value = percent
+  off each unit given, 100 = free; scope `itemIds`/`categoryIds` given, `buyItemIds`/
+  `buyCategoryIds` or `courtIds` earn it, `perBill` 1..10 stored), priced inside
+  **0425's `promotion_base_iqd` and `promotion_amount_iqd`** (0067 no longer) so
+  `eligible_promotions` and `apply_best_promotion` are untouched; **0425 holds
+  `upsert_promotion_internal`** (0309 no longer) **and `my_deals`** (0410 no longer: `look` from
+  `app.deal_look_json`, the phone's picture). deal-ideas' 0427 re-issues `my_deals` from 0410: it
+  must start from 0425's body. The price and promo protocol stays percent | amount.
+  **A deal's own QR (also 0425):** `loyalty_deal_vouchers` (no client grant; TPD- + 12 Crockford
+  base32, 15 minutes + 1 minute of grace, status active | used | cancelled, expired read from the
+  clock, no sweep, no points), guest `redeem_deal` (pick_deal's checks; one live code per member),
+  `cancel_deal_voucher`, `my_deal_vouchers`; till `use_deal_voucher(p_tab_id, p_code, key,
+  device)`: the bill takes the voucher's member when it has none (VOUCHER_OTHER_MEMBER otherwise),
+  the deal becomes their pick and `apply_best_promotion` applies it, else DEAL_NOT_ON_BILL and
+  nothing kept; the code is spent last (lock rank `loyalty_deal_vouchers` before
+  `loyalty_reward_vouchers`).
+  `tests/loyalty-card-gifts.test.ts`.
 - **0416 (2026-11-13, loyalty_card_colors; Majed: the cards are white (the starter card), Touch
   Padel green, Touch Padel blue, then black):** `loyalty_tiers_color` also takes `white`, `green`,
   `blue`; the 0376 metals stay valid but the operator offers only `CARD_LADDER`

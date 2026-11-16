@@ -647,6 +647,16 @@
     "redeem_reward",
     "cancel_reward_voucher",
     "my_reward_vouchers",
-    "use_reward_voucher"
+    "use_reward_voucher",
+    "stamp_card_settings",
+    "set_stamp_card",
+    "my_card_extras",
+    "loyalty_card_extras",
+    "claim_card_reward",
+    "claim_card_reward_for_tab",
+    "redeem_deal",
+    "cancel_deal_voucher",
+    "my_deal_vouchers",
+    "use_deal_voucher"
   ]
 }
