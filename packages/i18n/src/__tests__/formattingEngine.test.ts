@@ -44,7 +44,9 @@ describe('formatting matches CLDR (Node ICU) byte for byte', () => {
         expect(f.formatDayNumber(d, l)).toBe(icu(l, { day: 'numeric' }, d));
       }
     }
-  });
+    // ~22k comparisons: a correctness sweep, not a speed check. A shared CI
+    // runner took 6-29 s over the 5 s default.
+  }, 60_000);
 
   it('money, numbers and percentages', () => {
     for (const n of [0, 5, -7, 999, 1000, 15000, 1234567, -250000, 1e9]) {
