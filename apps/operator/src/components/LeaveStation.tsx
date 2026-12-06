@@ -8,7 +8,8 @@
  * Staff are kept inside the app (owner call, 2026-09-23): on a locked station
  * (StationInfo.locked — every configured production one) Quit and Exit forced
  * full screen take a manager's PIN, and never the signed-in person's own. The
- * owner is let out with the confirmation alone (2026-09-27); main confirms the
+ * owner is let out with the confirmation alone (2026-09-27), and so are
+ * marketing (2026-10-21) and the manager (2026-12-06); main confirms the
  * role itself (main/owner-exit.ts) and answers `pin required` when it cannot.
  */
 import { useState } from 'react';
