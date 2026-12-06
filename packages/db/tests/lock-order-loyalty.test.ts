@@ -17,7 +17,8 @@
  *   * the gate over the local stack (stack-gated): it passes, settle_tab and refund end in
  *     loyalty_accounts, and the token and gift paths print the advisory keys where they rank.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -30,6 +31,8 @@ import {
 } from '../scripts/lib/lock-order.mjs';
 import { stackAvailable } from './helpers';
 import { dockerReachable } from './stores-harness';
+
+const execFileP = promisify(execFile);
 
 const up = await stackAvailable();
 const docker = up && dockerReachable();
@@ -148,15 +151,20 @@ describe('lock-order walker: the loyalty ranks (0308, 0309)', () => {
   });
 });
 
-describe.skipIf(!docker)('lock-order gate over the local stack (loyalty)', () => {
-  const run = () =>
-    execFileSync('node', [path.resolve(import.meta.dirname, '../scripts/check-lock-order.mjs')], {
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-    });
+// The gate takes ~3 min on CI. It runs as an async child process (vitest 3 times out a worker
+// whose event loop a sync child blocks), under a timeout that fits it (vitest 3 also enforces
+// the timeout on synchronous tests, which vitest 2 never did).
+describe.skipIf(!docker)('lock-order gate over the local stack (loyalty)', { timeout: 400_000 }, () => {
+  const run = async () =>
+    (
+      await execFileP('node', [path.resolve(import.meta.dirname, '../scripts/check-lock-order.mjs')], {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+      })
+    ).stdout;
 
-  it('passes, and the settling and refunding bodies end in loyalty_accounts', () => {
-    const out = run();
+  it('passes, and the settling and refunding bodies end in loyalty_accounts', async () => {
+    const out = await run();
     expect(out).toContain('no lock-order violations');
     const line = (fn: string) => out.split('\n').find((l) => new RegExp(`^\\s+${fn}\\s`).test(l)) ?? '';
     expect(line('settle_tab').trim().endsWith('loyalty_accounts')).toBe(true);
