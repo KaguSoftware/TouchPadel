@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   AMERICANO_CANDIDATES,
   americanoDefaultRounds,
@@ -112,6 +112,11 @@ describe('americanoSchedule: goldens (4 courts, one tournament seed)', () => {
 describe('americanoSchedule: properties (N 4..64 × courts 1..16 × 3 seeds)', () => {
   const SEEDS = [1, SEED, seedFrom('ffffffff-ffff-4fff-bfff-ffffffffffff')];
   const NS = Array.from({ length: 61 }, (_, i) => i + 4);
+
+  // A minute of synchronous schedules in one worker starves its event loop, and vitest 3
+  // fails the run on "Timeout calling onTaskUpdate" (CI, 2026-12-06). One macrotask turn
+  // between tests lets the worker answer its RPC.
+  afterEach(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
   // ~3,000 schedules: the checks collect problems and assert once (an `expect` per round would
   // cost more than the engine).
