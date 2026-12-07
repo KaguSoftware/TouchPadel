@@ -199,7 +199,13 @@ const MUTATION_RPCS: Record<string, (p: any, c: Ctx) => Route> = {
   'order.create': (p, c) => ({
     rpc: 'till_add_items', // creates the order + items on a tab (till path)
     entity: 'order',
-    args: () => ({ p_tab_id: p?.tabId, p_items: orderItems(p), ...common(c) }),
+    args: () => ({
+      p_tab_id: p?.tabId,
+      p_items: orderItems(p),
+      ...(p?.service ? { p_service: p.service } : {}),
+      ...(p?.note ? { p_note: p.note } : {}),
+      ...common(c),
+    }),
   }),
   'order.add_items': (p, c) => ({
     rpc: 'till_add_items',
@@ -209,6 +215,7 @@ const MUTATION_RPCS: Record<string, (p: any, c: Ctx) => Route> = {
       p_tab_id: p?.tabId,
       p_items: orderItems(p),
       ...(p?.service ? { p_service: p.service } : {}),
+      ...(p?.note ? { p_note: p.note } : {}),
       ...common(c),
     }),
   }),

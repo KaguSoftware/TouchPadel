@@ -17,6 +17,18 @@ is a line in that file.
 
 ## Migrations
 
+- **0455–0457 (2026-12-08, café: pay first, then send; busy tables; order notes; Majed
+  2026-12-07):** 0455 adds `order_service` `takeaway` (its own file). 0456:
+  `cafe_tables.occupied_since` / `occupied_tab_id`, `orders.note` (≤ 500, `TEXT_TOO_LONG` hint
+  note). **0456 holds `order_set_delivery`** (0382 no longer: a settled tab is allowed, takeaway
+  takes no spot, a table chosen marks it busy), **`till_add_items`** (0351 no longer) and
+  **`place_floor_order`** (0251 no longer), both 6-argument with `p_note` (the 5-argument ones are
+  dropped), and **`floor_tables`** (0251 no longer: `occupied_since` per table, `notes` per tab).
+  New `app.set_table_free(p_table_id)` (cashier, waiter, management; `{changed}`) and
+  `app.orders_today(p_venue_id, p_mine)` (any staff for their own; `p_mine false` for the bar and
+  kitchen teams and management, FORBIDDEN otherwise). **0457 holds
+  `telegram_order_payload`** (0039 no longer): adds `note`, rendered on the bar's ticket
+  (`_shared/telegram.ts`). `tests/cafe-send-after-pay.test.ts`, `tests/telegram-render.test.ts`.
 - **0452 (2026-12-07, court_hourly_rate; Majed: "the price for courts should be set from only 1
   place"):** `rate_rules.hourly_price_iqd` is a rule's one price; `app.price_slot` (0210 no longer)
   prices ANY length as `app.rate_rule_length_price(hourly, minutes)` = round(hourly × minutes / 60),

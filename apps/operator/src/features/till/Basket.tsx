@@ -47,6 +47,8 @@ export function Basket({
   onSend,
   expanded,
   onToggleExpanded,
+  orderNote = '',
+  onOrderNote,
 }: {
   lines: readonly BasketLine[];
   /** The tab the basket will be sent to, or null when none is chosen. */
@@ -56,6 +58,9 @@ export function Basket({
   /** "Table 4" or the court's name, for "Bring to …"; null when the tab names no spot. */
   serviceSpot: string | null;
   onService: (service: OrderService) => void;
+  /** 0456: one note for the whole order, always open; the makers and managers see it. */
+  orderNote?: string;
+  onOrderNote?: (note: string) => void;
   sending: boolean;
   error: unknown;
   /**
@@ -357,7 +362,34 @@ export function Basket({
               disabled: service === null || sending,
               testId: 'basket-service-pickup',
             },
+            {
+              value: 'takeaway',
+              icon: 'package',
+              label: tr('ws.cashier.till.basket.takeaway'),
+              disabled: service === null || sending,
+              testId: 'basket-service-takeaway',
+            },
           ]}
+        />
+        <input
+          type="text"
+          value={orderNote}
+          maxLength={500}
+          disabled={service === null || sending}
+          onChange={(e) => onOrderNote?.(e.target.value)}
+          placeholder={tr('ws.cashier.till.basket.orderNote')}
+          aria-label={tr('ws.cashier.till.basket.orderNote')}
+          data-testid="basket-order-note"
+          style={{
+            font: 'inherit',
+            fontSize: 'var(--tp-fs-sm)',
+            paddingInline: 'var(--tp-sp-2)',
+            paddingBlock: 'var(--tp-sp-1-5)',
+            border: '1px solid var(--tp-border)',
+            borderRadius: 'var(--tp-radius-ctl)',
+            background: 'var(--tp-surface)',
+            color: 'inherit',
+          }}
         />
         {/* An estimate from the cached menu; the server prices the ticket. One
             word says that — the two-line disclaimer under it said it at length

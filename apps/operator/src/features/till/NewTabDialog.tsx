@@ -18,12 +18,12 @@ import { useLocale, pickName } from '../../lib/i18n';
 import { can, useAuth } from '../../lib/auth';
 import { Button, ErrorText, Field, Modal, inputStyle } from '../../components/ui';
 import { WizardNote } from '../../components/StepWizard';
-import { SearchField } from '../../components/kit';
+import { SearchField, SegmentedControl } from '../../components/kit';
 import type { IdentifiedMember } from '@touch/core/loyalty';
 import { isMemberScan, parseAppCode } from '../loyalty/loyaltyLogic';
 import { identifyMember, invalidateTabLoyalty, needsAttachPin, setTabCustomer } from '../loyalty/useLoyalty';
 import { StaffPinDialog } from '../loyalty/MemberAttach';
-import { bookingTakesNewTab } from './tillData';
+import { bookingActiveNow, bookingTakesNewTab, canReadBookings } from './tillData';
 import { isMatchLiteral } from '../matches/matchLogic';
 import { isLessonLiteral } from '../coaching/lessonLogic';
 import { muted, touchTarget } from './tillStyles';
@@ -33,6 +33,8 @@ import { deskAccountInput, useDeskAccount, useToastIfMounted } from '../desk/cus
 export interface OpenReservationRow {
   id: string;
   start_at: string;
+  /** Item 8: a court order lists only bookings on court now (bookingActiveNow). */
+  end_at?: string;
   /** Read so an open match's booking (no account, the literal name) can be left out. */
   guest_id: string | null;
   guest_name: string | null;
@@ -222,8 +224,13 @@ export function NewTabDialog({
   /** A member who works here: the tab is open, the attach waits on another manager's PIN. */
   const [staffPin, setStaffPin] = useState<{ tabId: string; member: IdentifiedMember } | null>(null);
 
-  const reservationsQ = useTodaysOpenReservations(Boolean(initialReservationId));
+  /** Item 8: "Court order" sends this order to a booking on court right now. */
+  const courtOrderShown = !table && !initialReservationId && canReadBookings(staff);
+  const [courtOrder, setCourtOrder] = useState(false);
+  const [courtResId, setCourtResId] = useState('');
+  const reservationsQ = useTodaysOpenReservations(Boolean(initialReservationId) || courtOrder);
   const reservations = reservationsQ.data ?? [];
+  const activeBookings = reservations.filter((r) => bookingActiveNow(r));
   const bound = reservations.find((r) => r.id === initialReservationId);
   const preboundMissing = Boolean(initialReservationId) && reservationsQ.isSuccess && !bound;
 
@@ -231,7 +238,7 @@ export function NewTabDialog({
   const trimmed = text.trim();
   const memberCard = isMemberScan(trimmed);
   // A booking's bill already has its guest, and a scanned card is the member: no number is asked for.
-  const asksPhone = !memberCard && !initialReservationId;
+  const asksPhone = !memberCard && !initialReservationId && !courtOrder;
 
   /**
    * After the order is open, never in its way: the typed name and number
@@ -266,6 +273,10 @@ export function NewTabDialog({
       setRefusal(tr('ws.cashier.newTab.appCodeHere'));
       return;
     }
+    if (courtOrder && !courtResId) {
+      setRefusal(tr('ws.cashier.charge.pickBooking'));
+      return;
+    }
     if (memberCard && !can(staff, 'attachMember')) {
       setRefusal(tr('ws.cashier.newTab.memberNotAllowed'));
       return;
@@ -280,7 +291,7 @@ export function NewTabDialog({
          tab ("Bring to…"), whenever the guest sits; a booking is still a bill
          of its own (the court fee joins it at settlement). */
       const tabId = await openTabOn(
-        { label: name, reservationId: initialReservationId || undefined, tableId: table?.id },
+        { label: name, reservationId: initialReservationId || (courtOrder ? courtResId : '') || undefined, tableId: table?.id },
         table?.tableNumber ?? null,
       );
       if (member && !tabId.startsWith(LOCAL_TAB_PREFIX)) {
@@ -350,6 +361,32 @@ export function NewTabDialog({
         </WizardNote>
       )}
       {preboundMissing && <WizardNote tone="refused">{tr('ws.cashier.newTab.bookingMissing')}</WizardNote>}
+      {courtOrderShown && (
+        <div style={{ display: 'grid', gap: 'var(--tp-sp-2)', marginBlockEnd: 'var(--tp-sp-3)' }}>
+          <SegmentedControl<'counter' | 'court'>
+            block
+            aria-label={tr('ws.cashier.newTab.orderType')}
+            value={courtOrder ? 'court' : 'counter'}
+            onChange={(v) => {
+              setCourtOrder(v === 'court');
+              setCourtResId('');
+              setRefusal(null);
+            }}
+            options={[
+              { value: 'counter', icon: 'table', label: tr('ws.cashier.newTab.counterOrder'), testId: 'new-order.type-counter' },
+              { value: 'court', icon: 'court', label: tr('ws.cashier.newTab.courtOrder'), testId: 'new-order.type-court' },
+            ]}
+          />
+          {courtOrder &&
+            (reservationsQ.isLoading ? (
+              <p style={muted}>{tr('common.loading')}</p>
+            ) : activeBookings.length === 0 ? (
+              <p style={muted}>{tr('ws.cashier.newTab.noActiveBookings')}</p>
+            ) : (
+              <ReservationPicker rows={activeBookings} selectedId={courtResId} onSelect={setCourtResId} busy={busy} />
+            ))}
+        </div>
+      )}
       <Field
         label={tr('ws.cashier.newTab.nameOrMember')}
         optional

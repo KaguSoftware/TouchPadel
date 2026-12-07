@@ -72,13 +72,13 @@ describe('reading the server', () => {
     const floor = readFloor({
       day_open: true,
       tables: [
-        { id: 't1', table_number: 'T1', zone: null, tabs: [{ id: 'a', label: 'Ali', opened_at: 'x', mine: true,
-          lines: [{ name_en: 'Latte', name_ar: 'لاتيه', size_en: 'Large', size_ar: 'كبير', qty: 2 }] }] },
+        { id: 't1', table_number: 'T1', zone: null, occupied_since: null, tabs: [{ id: 'a', label: 'Ali', opened_at: 'x', mine: true,
+          lines: [{ name_en: 'Latte', name_ar: 'لاتيه', size_en: 'Large', size_ar: 'كبير', qty: 2 }], notes: [] }] },
         { table_number: 'no id' },
       ],
     });
     expect(floor.tables).toHaveLength(1);
-    expect(floor.tables[0]!.tabs[0]).toMatchObject({ label: 'Ali', mine: true, lines: [{ qty: 2, size_en: 'Large' }] });
+    expect(floor.tables[0]!.tabs[0]).toMatchObject({ label: 'Ali', mine: true, lines: [{ qty: 2, size_en: 'Large' }], notes: [] });
   });
 
   it('reads the menu, dropping an item with no size and an empty category, and reveals one level only', () => {
@@ -172,7 +172,7 @@ describe('the draft', () => {
   });
 
   it('starts on the only tab, a new tab when there is none, and nothing with several', () => {
-    const tab = (id: string) => ({ id, label: null, opened_at: '', mine: false, lines: [] });
+    const tab = (id: string) => ({ id, label: null, opened_at: '', mine: false, lines: [], notes: [] });
     expect(initialTarget({ tabs: [] })).toEqual({ kind: 'new' });
     expect(initialTarget({ tabs: [tab('a')] })).toEqual({ kind: 'tab', tabId: 'a' });
     expect(initialTarget({ tabs: [tab('a'), tab('b')] })).toBeNull();
@@ -229,5 +229,33 @@ describe('the floor', () => {
 
   it('is the waiter’s, the cashier’s and management’s', () => {
     expect([...FLOOR_ROLES].sort()).toEqual(['cashier', 'manager', 'owner', 'waiter']);
+  });
+});
+
+describe('order note, busy tables and today’s orders (0456)', () => {
+  it('sends a typed note trimmed, and none when blank; the note is part of the intent', async () => {
+    const { sendArgs, sendIntent, emptyDraft } = await import('../logic');
+    const base = { ...emptyDraft('t1', { kind: 'new' }), lines: [{ key: 'k', itemId: 'i', variantId: 'v', qty: 1, modifierIds: [], note: '' }] };
+    expect(sendArgs({ ...base, note: '  no ice ' }).p_note).toBe('no ice');
+    expect('p_note' in sendArgs({ ...base, note: '   ' })).toBe(false);
+    expect(sendIntent({ ...base, note: 'a' })).not.toBe(sendIntent({ ...base, note: 'b' }));
+  });
+
+  it('reads a busy table and its tabs’ notes', async () => {
+    const { readFloor } = await import('../logic');
+    const f = readFloor({
+      day_open: true,
+      tables: [{ id: 't1', table_number: '1', occupied_since: '2026-12-08T20:00:00Z', tabs: [{ id: 'x', notes: [{ note: 'hot', placed_at: 'p' }, { note: null }] }] }],
+    });
+    expect(f.tables[0]!.occupied_since).toBe('2026-12-08T20:00:00Z');
+    expect(f.tables[0]!.tabs[0]!.notes).toEqual([{ note: 'hot', placed_at: 'p' }]);
+  });
+
+  it('reads orders_today defensively', async () => {
+    const { readTodayOrders } = await import('../logic');
+    expect(readTodayOrders(null)).toEqual({ day_open: false, orders: [] });
+    const r = readTodayOrders({ day_open: true, orders: [{ id: 'o', note: 'extra hot', service: 'takeaway', mine: true, lines: [{ name_en: 'Latte', qty: 2 }] }] });
+    expect(r.orders[0]).toMatchObject({ id: 'o', note: 'extra hot', service: 'takeaway', mine: true });
+    expect(r.orders[0]!.lines[0]).toMatchObject({ name_en: 'Latte', name_ar: 'Latte', qty: 2, voided: false });
   });
 });

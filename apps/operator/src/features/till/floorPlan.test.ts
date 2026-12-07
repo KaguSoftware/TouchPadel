@@ -197,3 +197,15 @@ describe('otherOpenTabs', () => {
     expect(otherOpenTabs(tabs, [offline('k1', null), offline('k2', 'T2')], spots, boards)).toEqual(['retiredTable', 'noAnchor', `${LOCAL_TAB_PREFIX}k1`]);
   });
 });
+
+describe('busy tables (0456)', () => {
+  it('a table a paid order went to is busy until marked empty; a live tab still reads open', () => {
+    const t = [
+      { id: 'a', table_number: 'T1', occupied_since: '2026-12-08T20:00:00Z' },
+      { id: 'b', table_number: 'T2', occupied_since: '2026-12-08T20:00:00Z' },
+      { id: 'c', table_number: 'T3', occupied_since: null },
+    ];
+    const spots = placeCafe(t, [tab('x', 'T2')], []);
+    expect(spots.map((s) => s.status)).toEqual(['busy', 'open', 'free']);
+  });
+});

@@ -42,6 +42,7 @@ const FLOOR: Floor = {
       id: T1,
       table_number: '1',
       zone: null,
+      occupied_since: null,
       tabs: [
         {
           id: TAB_A,
@@ -49,17 +50,19 @@ const FLOOR: Floor = {
           opened_at: '2026-09-28T10:00:00Z',
           mine: true,
           lines: [{ name_en: 'Latte', name_ar: 'لاتيه', size_en: 'Large', size_ar: 'كبير', qty: 2 }],
+          notes: [],
         },
       ],
     },
-    { id: T2, table_number: '2', zone: null, tabs: [] },
+    { id: T2, table_number: '2', zone: null, occupied_since: null, tabs: [] },
     {
       id: T3,
       table_number: '3',
       zone: null,
+      occupied_since: null,
       tabs: [
-        { id: TAB_B, label: null, opened_at: '2026-09-28T10:00:00Z', mine: false, lines: [] },
-        { id: TAB_C, label: 'Sara', opened_at: '2026-09-28T10:05:00Z', mine: false, lines: [] },
+        { id: TAB_B, label: null, opened_at: '2026-09-28T10:00:00Z', mine: false, lines: [], notes: [] },
+        { id: TAB_C, label: 'Sara', opened_at: '2026-09-28T10:05:00Z', mine: false, lines: [], notes: [] },
       ],
     },
   ],

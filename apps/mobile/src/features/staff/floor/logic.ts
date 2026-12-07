@@ -39,12 +39,16 @@ export interface FloorTab {
   /** The caller opened it. */
   mine: boolean;
   lines: FloorLine[];
+  /** 0456: the notes its orders carry, oldest first. */
+  notes: { note: string; placed_at: string }[];
 }
 
 export interface FloorTable {
   id: string;
   table_number: string;
   zone: string | null;
+  /** 0456: a paid order was sent here; busy until a staff member marks it empty. */
+  occupied_since: string | null;
   tabs: FloorTab[];
 }
 
@@ -123,12 +127,16 @@ export function readFloor(payload: unknown): Floor {
       id: t.id as string,
       table_number: str(t.table_number) ?? '',
       zone: str(t.zone),
+      occupied_since: str(t.occupied_since),
       tabs: list(t.tabs).map((tab) => ({
         id: tab.id as string,
         label: str(tab.label),
         opened_at: str(tab.opened_at) ?? '',
         mine: tab.mine === true,
         lines: readLines(tab.lines),
+        notes: Array.isArray(tab.notes)
+          ? tab.notes.filter(isObject).flatMap((n) => (str(n.note) ? [{ note: str(n.note)!, placed_at: str(n.placed_at) ?? '' }] : []))
+          : [],
       })),
     })),
   };
@@ -304,11 +312,15 @@ export interface Draft {
   /** The name for a new tab (optional). */
   label: string;
   lines: DraftLine[];
+  /** 0456: one note for the whole order (optional), seen by the makers and managers. */
+  note?: string;
 }
 
 export const MAX_QTY = 99;
 export const NOTE_MAX = 200;
 export const LABEL_MAX = 40;
+/** 0456: orders.note is at most 500 characters. */
+export const ORDER_NOTE_MAX = 500;
 /** place_floor_order takes at most 60 lines. */
 export const MAX_LINES = 60;
 
@@ -411,12 +423,15 @@ export interface SendArgs {
   p_tab_id: string | null;
   p_label: string | null;
   p_items: SendItem[];
+  /** 0456: sent only when typed. */
+  p_note?: string;
 }
 
 export function sendArgs(draft: Draft): SendArgs {
   const tab = draft.target?.kind === 'tab' ? draft.target.tabId : null;
   const label = draft.target?.kind === 'new' ? draft.label.trim() : '';
-  return { p_table_id: draft.tableId, p_tab_id: tab, p_label: label || null, p_items: sendItems(draft) };
+  const note = (draft.note ?? '').trim().slice(0, ORDER_NOTE_MAX);
+  return { p_table_id: draft.tableId, p_tab_id: tab, p_label: label || null, p_items: sendItems(draft), ...(note ? { p_note: note } : {}) };
 }
 
 /**
@@ -425,7 +440,7 @@ export function sendArgs(draft: Draft): SendArgs {
  */
 export function sendIntent(draft: Draft): string {
   const a = sendArgs(draft);
-  return `floor:${a.p_table_id}:${a.p_tab_id ?? 'new'}:${a.p_label ?? ''}:${JSON.stringify(a.p_items)}`;
+  return `floor:${a.p_table_id}:${a.p_tab_id ?? 'new'}:${a.p_label ?? ''}:${JSON.stringify(a.p_items)}:${a.p_note ?? ''}`;
 }
 
 // ── Showing a tab ───────────────────────────────────────────────────────────
@@ -451,4 +466,61 @@ export function searchMenu(menu: readonly MenuCategory[], query: string): MenuIt
       const hay = `${i.name_en} ${i.name_ar}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
+}
+
+// ── My orders (0456) ────────────────────────────────────────────────────────
+
+export interface TodayOrderLine {
+  name_en: string;
+  name_ar: string;
+  size_en: string | null;
+  size_ar: string | null;
+  qty: number;
+  notes: string | null;
+  voided: boolean;
+}
+
+export interface TodayOrder {
+  id: string;
+  placed_at: string;
+  status: string;
+  service: string | null;
+  note: string | null;
+  placed_by: string | null;
+  mine: boolean;
+  tab_label: string | null;
+  table_number: string | null;
+  court_en: string | null;
+  court_ar: string | null;
+  lines: TodayOrderLine[];
+}
+
+/** app.orders_today as returned; anything else reads as a closed day with no orders. */
+export function readTodayOrders(payload: unknown): { day_open: boolean; orders: TodayOrder[] } {
+  if (!isObject(payload)) return { day_open: false, orders: [] };
+  return {
+    day_open: payload.day_open === true,
+    orders: list(payload.orders).map((o) => ({
+      id: o.id as string,
+      placed_at: str(o.placed_at) ?? '',
+      status: str(o.status) ?? '',
+      service: str(o.service),
+      note: str(o.note),
+      placed_by: str(o.placed_by),
+      mine: o.mine === true,
+      tab_label: str(o.tab_label),
+      table_number: str(o.table_number),
+      court_en: str(o.court_en),
+      court_ar: str(o.court_ar),
+      lines: (Array.isArray(o.lines) ? o.lines.filter(isObject) : []).map((l) => ({
+        name_en: str(l.name_en) ?? '',
+        name_ar: str(l.name_ar) ?? str(l.name_en) ?? '',
+        size_en: str(l.size_en),
+        size_ar: str(l.size_ar),
+        qty: num(l.qty, 1),
+        notes: str(l.notes),
+        voided: l.voided === true,
+      })),
+    })),
+  };
 }

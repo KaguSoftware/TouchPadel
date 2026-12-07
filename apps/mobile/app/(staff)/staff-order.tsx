@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useRouter } from '../../src/navigation/useRouter';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,12 @@ import { useStaffStatus } from '../../src/features/staff/StaffStatusProvider';
 import { mapStaffError } from '../../src/features/staff/edge';
 import { filesSlips } from '../../src/features/staff/scan/logic';
 import { usePullRefresh } from '../../src/lib/usePullRefresh';
+import { rolesOf } from '@touch/core';
+import { useQueryClient } from '@tanstack/react-query';
 import { FLOOR_ROLES, type FloorTable } from '../../src/features/staff/floor/logic';
+import { setTableFree } from '../../src/features/staff/floor/api';
+import { TodayOrders } from '../../src/features/staff/floor/TodayOrders';
+import { staffKeys } from '../../src/features/staff/keys';
 import { useDraftTables } from '../../src/features/staff/floor/drafts';
 import { useFloor } from '../../src/features/staff/floor/parts';
 
@@ -46,6 +51,30 @@ function TablesScreen() {
   const drafts = useDraftTables();
   const pull = usePullRefresh(() => floor.refetch());
   const slips = status.kind === 'staff' && filesSlips(status.staff);
+  const queryClient = useQueryClient();
+  // 0456: the makers (bar, kitchen) and the managers may read every order of the day.
+  const seesAllOrders =
+    status.kind === 'staff' &&
+    rolesOf(status.staff).some((r) => ['head_barista', 'barista', 'assistant_barista', 'head_chef', 'chef', 'manager', 'owner'].includes(r));
+
+  /** A busy table (a paid order was brought there): mark it empty, or order on it. */
+  const pressTable = (table: FloorTable) => {
+    const open = () => router.push({ pathname: '/staff-order-menu', params: { table: table.id } });
+    if (!table.occupied_since || table.tabs.length > 0) return open();
+    const number = isolate(table.table_number);
+    Alert.alert(t('staff.floor.tables.busyTitle', { number }), t('staff.floor.tables.busyBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('staff.floor.tables.orderHere'), onPress: open },
+      {
+        text: t('staff.floor.tables.markEmpty'),
+        onPress: () => {
+          setTableFree(table.id)
+            .then(() => queryClient.invalidateQueries({ queryKey: staffKeys.floor(venue) }))
+            .catch((e: unknown) => Alert.alert(t('errors.loadFailedTitle'), t(mapStaffError(e))));
+        },
+      },
+    ]);
+  };
   // Every tile gets the same measured width: flex alone let a short last
   // row's tiles grow past the empty slots beside them.
   const [gridWidth, setGridWidth] = useState(0);
@@ -53,6 +82,7 @@ function TablesScreen() {
 
   const tile = (table: FloorTable, closed: boolean) => {
     const tabs = table.tabs.length;
+    const busy = tabs === 0 && Boolean(table.occupied_since);
     const waiting = drafts.has(table.id);
     const number = isolate(table.table_number);
     return (
@@ -63,15 +93,15 @@ function TablesScreen() {
         accessibilityLabel={t('staff.floor.tables.table', { number })}
         accessibilityState={{ disabled: closed }}
         disabled={closed}
-        onPress={() => router.push({ pathname: '/staff-order-menu', params: { table: table.id } })}
+        onPress={() => pressTable(table)}
         style={({ pressed }) => ({
           ...(tileWidth ? { width: tileWidth } : { flex: 1 }),
           minHeight: 88,
           padding: space.sm,
           borderRadius: radius.card,
-          borderWidth: tabs > 0 ? 2 : 1,
-          borderColor: tabs > 0 ? colors.gline : colors.line,
-          backgroundColor: pressed ? colors.sub : tabs > 0 ? colors.gtint : colors.card,
+          borderWidth: tabs > 0 || busy ? 2 : 1,
+          borderColor: tabs > 0 ? colors.gline : busy ? colors.ambline : colors.line,
+          backgroundColor: pressed ? colors.sub : tabs > 0 ? colors.gtint : busy ? colors.amb : colors.card,
           justifyContent: 'space-between',
           opacity: closed ? 0.5 : 1,
         })}
@@ -85,11 +115,13 @@ function TablesScreen() {
         <View style={{ gap: 2 }}>
           <Text
             numberOfLines={1}
-            style={{ fontFamily: fonts.body600, fontSize: 12, color: tabs > 0 ? colors.gtext : colors.mut }}
+            style={{ fontFamily: fonts.body600, fontSize: 12, color: tabs > 0 ? colors.gtext : busy ? colors.ambtext : colors.mut }}
           >
             {tabs > 0
               ? t('staff.floor.tables.tabsOpen', { count: formatNumber(tabs, locale) })
-              : t('staff.floor.tables.free')}
+              : busy
+                ? t('staff.floor.tables.busy')
+                : t('staff.floor.tables.free')}
           </Text>
           {/* Every tile keeps this line's room, so a waiting order never makes
               its row taller than the others. */}
@@ -163,6 +195,11 @@ function TablesScreen() {
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
       >
         <View testID="staff-order.tables">{body()}</View>
+        {venue !== '' ? (
+          <View style={{ marginTop: space.m }}>
+            <TodayOrders venue={venue} canSeeAll={seesAllOrders} testID="staff-order.orders" />
+          </View>
+        ) : null}
         {/* The paper slip stays for when the phone is not enough (a big table
             written on a pad): it goes to the till as before. */}
         {slips ? (

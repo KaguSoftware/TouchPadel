@@ -98,6 +98,9 @@ export const STAFF_RPCS = [
   'floor_tables',
   'floor_menu',
   'place_floor_order',
+  // 0456: busy tables and the day's orders with their notes
+  'set_table_free',
+  'orders_today',
   // marketing
   'suggest_campaign',
   'my_campaign_drafts',

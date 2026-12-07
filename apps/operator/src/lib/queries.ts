@@ -149,6 +149,8 @@ export async function fetchOpenDay(): Promise<DaySessionRow | null> {
 export interface ActiveTableRow {
   id: string;
   table_number: string;
+  /** 0456: a paid order was sent here; busy until a staff member marks it empty. */
+  occupied_since?: string | null;
 }
 
 /**
@@ -170,7 +172,7 @@ export async function fetchActiveCafeTables(): Promise<ActiveTableRow[]> {
   return cachedQuery('tables', async () => {
     const { data, error } = await supabase
       .from('cafe_tables')
-      .select('id, table_number')
+      .select('id, table_number, occupied_since')
       .eq('is_active', true);
     if (error) throw error;
     return (data as ActiveTableRow[])

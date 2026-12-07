@@ -1,8 +1,8 @@
 /**
  * FloorView: what the till opens on. A plan of the café, drawn as the room
  * is built, with every table a button: green with a live tab (tap to add to
- * it), plain when free (tap to open one). The courts sit behind their own
- * button with one board per court. floorPlan.ts is the pure half.
+ * it), plain when free (tap to open one). Court orders start from New order
+ * (item 8, Majed 2026-12-07): the floor has no courts switch. floorPlan.ts is the pure half.
  *
  * The drawing is physical, so it is NOT mirrored in Arabic: the bar is on the
  * same side of the screen as it is of the room. The text inside it still
@@ -14,21 +14,19 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatNumber, formatTime } from '@touch/i18n';
+import { formatNumber } from '@touch/i18n';
 import { supabase } from '../../lib/supabase';
 import { QK, fetchVenueSettings } from '../../lib/queries';
 import { tonightScope } from '../desk/useTradingNight';
-import { useLocale, pickName } from '../../lib/i18n';
-import { AsyncStateWrapper, EmptyState, Money, SegmentedControl, ViewMore, useListCap } from '../../components/kit';
+import { useLocale } from '../../lib/i18n';
+import { AsyncStateWrapper, EmptyState, Money, ViewMore, useListCap } from '../../components/kit';
 import { ChevronForward, Icon } from '../../components/icons';
 import { formatElapsed } from './elapsed';
 import {
   CAFE_SPOTS,
   CAFE_VIEW,
   cafeSeats,
-  type BoardBooking,
   type CafeSpot,
-  type CourtBoard,
   type CourtBookingRow,
   type CourtRow,
   type SpotStatus,
@@ -36,9 +34,6 @@ import {
 import { muted, touchTarget } from './tillStyles';
 import { OFFLINE_MARK, OfflineMarkIcon } from './offlineMark';
 import type { OfflineTabState } from '../../lib/offlineTabs';
-import { reservationNameOf } from '../matches/matchLogic';
-
-export type FloorMode = 'cafe' | 'courts';
 
 /** A tab the plan does not draw, as the side list names it. */
 export interface OtherTab {
@@ -95,34 +90,17 @@ export function useCourtBookings() {
 // ---------------------------------------------------------------------------
 
 export function FloorView({
-  mode,
-  onMode,
   spots,
   tablesStatus,
   onRetryTables,
-  boards,
-  boardsStatus,
-  boardsError,
-  onRetryBoards,
-  courtTabs,
   onTable,
-  onBooking,
 }: {
-  mode: FloorMode;
-  onMode: (m: FloorMode) => void;
   spots: readonly CafeSpot[];
   tablesStatus: 'loading' | 'error' | 'ready';
   onRetryTables: () => void;
-  boards: readonly CourtBoard[];
-  boardsStatus: 'loading' | 'error' | 'ready';
-  boardsError: unknown;
-  onRetryBoards: () => void;
-  /** Live tabs on the courts, printed on the Courts button so they are not forgotten behind it. */
-  courtTabs: number;
   onTable: (spot: CafeSpot) => void;
-  onBooking: (b: BoardBooking, court: CourtRow) => void;
 }) {
-  const { tr, locale } = useLocale();
+  const { tr } = useLocale();
   const placed = spots.filter((s) => s.slot !== null);
   const offPlan = spots.filter((s) => s.slot === null);
   // Owner's rule (2026-10-08): three off-plan tables, then "View more"; their order is kept.
@@ -135,32 +113,11 @@ export function FloorView({
     <section aria-label={tr('ws.cashier.floor.title')} style={{ gridRow: 'span 2', display: 'grid', gridTemplateRows: 'subgrid', minBlockSize: 0, minInlineSize: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', alignSelf: 'start', gap: 'var(--tp-sp-3)', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 'var(--tp-fs-xl)', fontWeight: 700, margin: 0 }}>{tr('ws.cashier.floor.title')}</h1>
-        <SegmentedControl<FloorMode>
-          value={mode}
-          onChange={onMode}
-          aria-label={tr('ws.cashier.floor.show')}
-          options={[
-            { value: 'cafe', label: tr('ws.cashier.floor.cafe'), icon: 'table' },
-            {
-              value: 'courts',
-              icon: 'court',
-              label:
-                courtTabs > 0 ? (
-                  <>
-                    {tr('ws.cashier.floor.courts')}{' '}
-                    <span style={{ fontVariantNumeric: 'tabular-nums', opacity: 0.8 }}>{tr('ws.cashier.floor.courtsOpen', { count: formatNumber(courtTabs, locale) })}</span>
-                  </>
-                ) : (
-                  tr('ws.cashier.floor.courts')
-                ),
-            },
-          ]}
-        />
-        {mode === 'cafe' && <Legend />}
+        <Legend />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tp-sp-3)', minBlockSize: 0 }}>
-      {mode === 'cafe' ? (
+      {(
         <AsyncStateWrapper status={tablesStatus} onRetry={onRetryTables} compact>
           {placed.length === 0 && offPlan.length === 0 ? (
             <EmptyState icon="table" title={tr('ws.cashier.floor.noTables')} />
@@ -184,18 +141,6 @@ export function FloorView({
             </div>
           )}
         </AsyncStateWrapper>
-      ) : (
-        <AsyncStateWrapper status={boardsStatus} onRetry={onRetryBoards} error={boardsError} compact>
-          {boards.length === 0 ? (
-            <EmptyState icon="court" title={tr('ws.cashier.floor.noCourts')} />
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(20rem, 1fr))', gap: 'var(--tp-sp-4)', alignContent: 'start', overflowY: 'auto', minBlockSize: 0 }}>
-              {boards.map((b) => (
-                <CourtCard key={b.court.id} board={b} onBooking={(bb) => onBooking(bb, b.court)} />
-              ))}
-            </div>
-          )}
-        </AsyncStateWrapper>
       )}
       </div>
     </section>
@@ -206,9 +151,9 @@ export function FloorView({
 // Café
 // ---------------------------------------------------------------------------
 
-const FILL: Record<SpotStatus, string> = { free: 'var(--tp-surface)', open: 'var(--tp-success)', paying: 'var(--tp-success)' };
-const INK: Record<SpotStatus, string> = { free: 'var(--tp-fg)', open: 'var(--tp-accent-2-contrast)', paying: 'var(--tp-accent-2-contrast)' };
-const EDGE: Record<SpotStatus, string> = { free: 'var(--tp-border-strong)', open: 'var(--tp-success-mark)', paying: 'var(--tp-warn-mark)' };
+const FILL: Record<SpotStatus, string> = { free: 'var(--tp-surface)', busy: 'var(--tp-warn-soft, var(--tp-surface-2))', open: 'var(--tp-success)', paying: 'var(--tp-success)' };
+const INK: Record<SpotStatus, string> = { free: 'var(--tp-fg)', busy: 'var(--tp-fg)', open: 'var(--tp-accent-2-contrast)', paying: 'var(--tp-accent-2-contrast)' };
+const EDGE: Record<SpotStatus, string> = { free: 'var(--tp-border-strong)', busy: 'var(--tp-warn-mark)', open: 'var(--tp-success-mark)', paying: 'var(--tp-warn-mark)' };
 
 function Legend() {
   const { tr } = useLocale();
@@ -229,6 +174,7 @@ function Legend() {
   return (
     <div style={{ ...muted, display: 'flex', gap: 'var(--tp-sp-4)', flexWrap: 'wrap' }}>
       {item(<span style={swatch('free')} />, tr('ws.cashier.floor.legend.free'))}
+      {item(<span style={swatch('busy')} />, tr('ws.cashier.floor.legend.busy'))}
       {item(<span style={swatch('open')} />, tr('ws.cashier.floor.legend.open'))}
       {item(<span style={swatch('paying')} />, tr('ws.cashier.floor.legend.paying'))}
       {item(<CallingMark />, tr('ws.cashier.floor.legend.calling'))}
@@ -681,157 +627,6 @@ function TableButton({ spot, onPress, style }: { spot: CafeSpot; onPress: () => 
       )}
       {spot.calling && <CallingMark style={{ position: 'absolute', insetBlockStart: '-0.5rem', insetInlineEnd: '-0.5rem', boxShadow: 'var(--tp-shadow-raised)' }} />}
     </button>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Courts
-// ---------------------------------------------------------------------------
-
-function CourtCard({ board, onBooking }: { board: CourtBoard; onBooking: (b: BoardBooking) => void }) {
-  const { tr, locale } = useLocale();
-  const featured = board.featured;
-  const rest = board.bookings.filter((b) => b !== featured);
-  const hours = (b: BoardBooking) => `${formatTime(new Date(b.booking.start_at), locale)}–${formatTime(new Date(b.booking.end_at), locale)}`;
-  const guest = (b: BoardBooking) => reservationNameOf(b.booking, tr) ?? tr('op.till.forReservation');
-  const courtFill = featured?.liveTab ? 'var(--tp-success)' : 'var(--tp-accent)';
-  const courtInk = featured?.liveTab ? 'var(--tp-accent-2-contrast)' : 'var(--tp-accent-contrast)';
-
-  return (
-    <article style={{ display: 'grid', gap: 'var(--tp-sp-2)', alignContent: 'start' }}>
-      <h2 style={{ fontSize: 'var(--tp-fs-lg)', fontWeight: 700, margin: 0 }}>
-        <bdi>{pickName(locale, board.court)}</bdi>
-      </h2>
-      {/* The court, drawn: its colour is the featured booking's state. */}
-      <button
-        type="button"
-        className="tp-tile"
-        disabled={!featured}
-        aria-label={featured ? `${pickName(locale, board.court)}, ${guest(featured)}, ${hours(featured)}, ${bookingState(featured, tr)}` : `${pickName(locale, board.court)}, ${tr('ws.cashier.floor.court.none')}`}
-        onClick={() => featured && onBooking(featured)}
-        style={{
-          position: 'relative',
-          aspectRatio: '2 / 1',
-          border: 'none',
-          borderRadius: 'var(--tp-radius-panel)',
-          padding: 0,
-          overflow: 'hidden',
-          background: featured ? courtFill : 'var(--tp-neutral-soft)',
-          color: featured ? courtInk : 'var(--tp-muted-fg)',
-          cursor: featured ? 'pointer' : 'default',
-          font: 'inherit',
-        }}
-      >
-        <svg viewBox="0 0 20 10" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', inset: 0, inlineSize: '100%', blockSize: '100%' }}>
-          <g fill="none" stroke="currentColor" strokeOpacity={0.45} strokeWidth={0.08}>
-            <rect x={0.4} y={0.4} width={19.2} height={9.2} />
-            <line x1={10} y1={0.1} x2={10} y2={9.9} strokeWidth={0.18} strokeOpacity={0.7} />
-            <line x1={3.35} y1={0.4} x2={3.35} y2={9.6} />
-            <line x1={16.65} y1={0.4} x2={16.65} y2={9.6} />
-            <line x1={3.35} y1={5} x2={16.65} y2={5} />
-          </g>
-        </svg>
-        {/* The words sit on a card of their own: straight on the court, the net
-            and service lines ran through the guest's name. */}
-        <span style={{ position: 'relative', display: 'grid', placeItems: 'center', blockSize: '100%', padding: 'var(--tp-sp-2)' }}>
-          <span
-            style={{
-              display: 'grid',
-              justifyItems: 'center',
-              gap: 'var(--tp-sp-1)',
-              textAlign: 'center',
-              maxInlineSize: '90%',
-              background: 'var(--tp-surface)',
-              color: 'var(--tp-fg)',
-              borderRadius: 'var(--tp-radius-ctl)',
-              paddingBlock: 'var(--tp-sp-2)',
-              paddingInline: 'var(--tp-sp-4)',
-              boxShadow: 'var(--tp-shadow-raised)',
-            }}
-          >
-            {featured ? (
-              <>
-                <span style={{ ...muted, fontWeight: 600 }}>{tr(`ws.cashier.floor.court.${featured.phase}`)}</span>
-                <strong style={{ fontSize: 'var(--tp-fs-lg)', lineHeight: 1.15, overflowWrap: 'anywhere' }}>
-                  <bdi>{guest(featured)}</bdi>
-                </strong>
-                <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 'var(--tp-fs-sm)' }}>{hours(featured)}</span>
-                <StatePill b={featured} />
-              </>
-            ) : (
-              <span style={muted}>{tr('ws.cashier.floor.court.none')}</span>
-            )}
-          </span>
-        </span>
-      </button>
-
-      {rest.length > 0 && (
-        <div style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
-          <p style={muted}>{tr('ws.cashier.floor.court.alsoToday')}</p>
-          {rest.map((b) => (
-            <button
-              key={b.booking.id}
-              type="button"
-              className="tp-row"
-              data-clickable="true"
-              onClick={() => onBooking(b)}
-              style={{
-                ...touchTarget,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 'var(--tp-sp-2)',
-                textAlign: 'start',
-                border: `1px solid ${b.liveTab ? 'var(--tp-success-mark)' : 'var(--tp-border)'}`,
-                background: b.liveTab ? 'var(--tp-success-soft)' : 'var(--tp-surface)',
-                borderRadius: 'var(--tp-radius-ctl)',
-                paddingBlock: 'var(--tp-sp-1-5)',
-                paddingInline: 'var(--tp-sp-2-5)',
-                cursor: 'pointer',
-                font: 'inherit',
-                color: 'inherit',
-              }}
-            >
-              <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{hours(b)}</span>
-              <strong style={{ flex: 1, minInlineSize: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                <bdi>{guest(b)}</bdi>
-              </strong>
-              <StatePill b={b} />
-            </button>
-          ))}
-        </div>
-      )}
-    </article>
-  );
-}
-
-function bookingState(b: BoardBooking, tr: ReturnType<typeof useLocale>['tr']): string {
-  if (!b.liveTab) return tr('ws.cashier.floor.court.openTab');
-  return b.liveTab.status === 'awaiting_payment' ? tr('ws.cashier.floor.legend.paying') : tr('ws.cashier.floor.court.tabOpen');
-}
-
-function StatePill({ b }: { b: BoardBooking }) {
-  const { tr } = useLocale();
-  const live = b.liveTab !== null;
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 'var(--tp-sp-1)',
-        whiteSpace: 'nowrap',
-        fontSize: 'var(--tp-fs-sm)',
-        fontWeight: 600,
-        borderRadius: 'var(--tp-radius-pill)',
-        paddingInline: 'var(--tp-sp-2)',
-        paddingBlock: 'var(--tp-sp-0)',
-        background: live ? 'var(--tp-success)' : 'transparent',
-        color: live ? 'var(--tp-accent-2-contrast)' : 'var(--tp-fg)',
-        border: live ? '1px solid var(--tp-success-mark)' : '1px solid var(--tp-border)',
-      }}
-    >
-      <Icon name={live ? 'receipt' : 'plus'} size={12} />
-      {bookingState(b, tr)}
-    </span>
   );
 }
 

@@ -62,6 +62,8 @@ export const cashierAr: DeepMessages<typeof cashierEn> = {
       deliverTo: 'توصيل إلى {spot}',
       deliver: 'توصيل إليه',
       pickup: 'استلام',
+      takeaway: 'سفري',
+      orderNote: 'ملاحظة الطلب (اختياري)',
     },
     note: {
       title: 'ملاحظة السطر',
@@ -184,6 +186,7 @@ export const cashierAr: DeepMessages<typeof cashierEn> = {
     voidRefused: 'على هذه الفاتورة دفعات، لذا لا يمكن إلغاء سطر مُرسَل الآن. استرد الدفعات أولًا، ثم ألغِ السطر.',
     voidQueued: 'الإلغاء بانتظار المزامنة',
     refundQueued: 'حُفظ الاسترداد على هذه المحطة. سيُسجَّل عند عودة الاتصال، وتُحدَّث قائمة الدفعات حينها.',
+    orderNote: 'ملاحظة',
     settleQueued: 'حُفظت الدفعة على هذه المحطة. ستُسجَّل عند عودة الاتصال، ويُحدَّث المبلغ المستحق حينها.',
     voidedTitle: 'الأسطر الملغاة',
     noLines: 'لا شيء على هذه الفاتورة بعد. اختر أصنافًا من الشبكة.',
@@ -369,6 +372,10 @@ export const cashierAr: DeepMessages<typeof cashierEn> = {
 
   newTab: {
     title: 'فاتورة جديدة',
+    orderType: 'نوع الطلب',
+    counterOrder: 'طلب مقهى',
+    courtOrder: 'طلب ملعب',
+    noActiveBookings: 'لا يوجد حجز على الملعب الآن.',
     fromBooking: 'مرتبطة بحجز',
     fromBookingHint: 'تُفتح هذه الفاتورة للحجز المختار من مكتب الملاعب، وتُضاف رسوم الملعب عند التسوية.',
     bookingMissing: 'لا يمكن فتح فاتورة لهذا الحجز: له فاتورة بالفعل، أو ليس موعده اليوم.',
@@ -414,6 +421,7 @@ export const cashierAr: DeepMessages<typeof cashierEn> = {
     courtsOpen: '(المفتوحة: {count})',
     legend: {
       free: 'فارغة',
+      busy: 'مشغولة (مدفوعة، لم تُخلَ)',
       open: 'فاتورة مفتوحة',
       paying: 'بانتظار الدفع',
       calling: 'الضيف ينادي',
@@ -448,6 +456,8 @@ export const cashierAr: DeepMessages<typeof cashierEn> = {
       openBookingTitle: 'فتح فاتورة لهذا الحجز؟',
       chooseTitle: 'على {table} أكثر من فاتورة',
       chooseLead: 'اختر الفاتورة التي تضيف إليها.',
+      busySince: 'مشغولة منذ {time}: أُحضر إليها طلب مدفوع.',
+      markEmpty: 'تحديد كفارغة',
       orderFirst: '{table} فارغة. ابدأ طلباً وسيُحفظ على هذه الطاولة.',
       tabN: 'الفاتورة {n}',
       items: 'الأصناف: {count}',

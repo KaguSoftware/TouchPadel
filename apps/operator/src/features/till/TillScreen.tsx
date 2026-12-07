@@ -34,16 +34,16 @@ import { chime, StartShiftBanner } from '../../lib/audio';
 import { TillShiftPanel } from '../tillShift/TillShiftPanel';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useLocale, pickName } from '../../lib/i18n';
-import { formatNumber, formatTime } from '@touch/i18n';
+import { formatNumber } from '@touch/i18n';
 import { Button, Skeleton, inputStyle } from '../../components/ui';
 import { AsyncStateWrapper, EmptyState, Kbd, SegmentedControl } from '../../components/kit';
 import { WAITER_CALLS_QUERY, WaiterCallsPanel } from './WaiterCallsPanel';
-import { FloorView, OtherTabsList, useCourtBookings, type FloorMode, type OtherTab } from './FloorView';
+import { FloorView, OtherTabsList, type OtherTab } from './FloorView';
 import { useTaxContext } from './useTaxContext';
 import { computeTabTotals } from './tabTotals';
 import { offlineTabTotals } from './offlineTotals';
 import { SpotDialog, type SpotTarget } from './SpotDialog';
-import { courtBoards, courtTabCount, otherOpenTabs, placeCafe, type BoardBooking, type CafeSpot, type CourtRow } from './floorPlan';
+import { otherOpenTabs, placeCafe, type CafeSpot } from './floorPlan';
 import { CategoryStrip, MenuItemGrid, TileLegend } from './TillGrid';
 import { Basket } from './Basket';
 import { ItemSheet } from './ItemSheet';
@@ -67,7 +67,6 @@ import { ScannedSlipsPanel } from './slips/ScannedSlipsPanel';
 import { SLIPS_KEY } from './slips/SlipReview';
 import { BASKET_BLOCK_SIZE, muted } from './tillStyles';
 import { isModalOpen } from '../../lib/overlay';
-import { reservationNameOf } from '../matches/matchLogic';
 
 export function TillScreen() {
   const { tr, locale } = useLocale();
@@ -95,17 +94,17 @@ export function TillScreen() {
      the tab so moving to another tab starts that tab on its own default
      rather than carrying a choice made for someone else. */
   const [serviceChoice, setServiceChoice] = useState<{ tabId: string; service: OrderService } | null>(null);
+  const [orderNote, setOrderNote] = useState('');
   const [railView, setRailView] = useState<'calls' | 'tabs'>('calls');
   const [newTab, setNewTab] = useState<{ reservationId?: string; table?: { id: string; tableNumber: string } } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [floorMode, setFloorMode] = useState<FloorMode>('cafe');
   const [spotTarget, setSpotTarget] = useState<SpotTarget | null>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   // The clock and the venue's business date, both moving on by themselves: a
   // till left running past midnight used to keep the date it mounted on, so
   // the tiles' "unavailable today" read yesterday's pauses (useTillClock.ts).
   const { settings: cafeSettings } = useCafeSettings();
-  const { now, today } = useTillClock(normalizeBusinessDayStart(cafeSettings.analytics_business_day_start_hour));
+  const { today } = useTillClock(normalizeBusinessDayStart(cafeSettings.analytics_business_day_start_hour));
 
   // Tabs opened while disconnected — durable in the queue, shown on the plan.
   const offlineTabs = useSyncExternalStore(subscribeOfflineTabs, listOfflineTabs);
@@ -123,11 +122,7 @@ export function TillScreen() {
   const menuQ = useQuery({ ...TILL_MENU_QUERY });
   const tabsQ = useQuery({ ...OPEN_TABS_QUERY });
   const tablesQ = useQuery({ queryKey: QK.activeCafeTables, queryFn: fetchActiveCafeTables });
-  const courtsQ = useCourtBookings();
   const callsQ = useQuery({ ...WAITER_CALLS_QUERY });
-
-  // Bookings start and end while the plan is on screen; the court boards read
-  // the clock (`now`, from useTillClock above).
 
   useBroadcast({ topic: 'menu', isPrivate: false, events: ['menu_changed'], invalidateKeys: [['menu']] });
   // Scanned order slips (0238) ride the same topic; each new slip chimes once,
@@ -241,10 +236,9 @@ export function TillScreen() {
     () => placeCafe(tablesQ.data ?? [], tabsQ.data ?? [], offlineTabs, callsQ.data ?? []),
     [tablesQ.data, tabsQ.data, offlineTabs, callsQ.data],
   );
-  const boards = useMemo(() => courtBoards(courtsQ.data?.courts ?? [], courtsQ.data?.bookings ?? [], now), [courtsQ.data, now]);
   const taxCtx = useTaxContext();
   const others = useMemo<OtherTab[]>(() => {
-    const ids = otherOpenTabs(tabsQ.data ?? [], offlineTabs, spots, boards);
+    const ids = otherOpenTabs(tabsQ.data ?? [], offlineTabs, spots, []);
     return ids.flatMap((id): OtherTab[] => {
       if (id.startsWith(LOCAL_TAB_PREFIX)) {
         const ot = offlineTabs.find((t) => `${LOCAL_TAB_PREFIX}${t.idemKey}` === id);
@@ -253,7 +247,7 @@ export function TillScreen() {
       const t = (tabsQ.data ?? []).find((x) => x.id === id);
       return t ? [{ id, label: tabAnchorLabel(t, tr('op.till.table'), tr('op.till.forReservation')), status: t.status, offline: false, openedAt: t.opened_at, offlineState: null, total: t.total_iqd ?? computeTabTotals(t, taxCtx).total }] : [];
     });
-  }, [tabsQ.data, offlineTabs, spots, boards, tr, taxCtx]);
+  }, [tabsQ.data, offlineTabs, spots, tr, taxCtx]);
 
   /** One tab on the table: straight to it. None, or several: the spot dialog asks. */
   function pressTable(spot: CafeSpot) {
@@ -266,22 +260,6 @@ export function TillScreen() {
     setSpotTarget({ kind: 'table', spot });
   }
 
-  function pressBooking(b: BoardBooking, court: CourtRow) {
-    if (b.liveTab) {
-      prefetchTab(b.liveTab.id);
-      void selectTab(b.liveTab.id);
-      return;
-    }
-    setSpotTarget({
-      kind: 'booking',
-      reservationId: b.booking.id,
-      description: tr('ws.cashier.charge.option', {
-        time: formatTime(new Date(b.booking.start_at), locale),
-        court: pickName(locale, court),
-        guest: reservationNameOf(b.booking, tr) ?? '—',
-      }),
-    });
-  }
 
   /** A tab was opened (plan or dialog): go to it, and let the plan catch up. */
   function openedTab(tabId: string) {
@@ -334,6 +312,7 @@ export function TillScreen() {
     setSendNotice(offline ? tr('ws.cashier.offlinePay.sendQueuing') : null);
     try {
       const part = basket;
+      const note = orderNote.trim();
       const items = part.map((l) => ({
         variantId: l.variantId,
         qty: l.qty,
@@ -343,7 +322,7 @@ export function TillScreen() {
       // Single write path: queued durably in Electron, direct RPC in browser mode.
       if (selectedTabId.startsWith(LOCAL_TAB_PREFIX)) {
         const idemKey = selectedTabId.slice(LOCAL_TAB_PREFIX.length);
-        await mutate('order.add_items', { tabIdemKey: idemKey, items, service });
+        await mutate('order.add_items', { tabIdemKey: idemKey, items, service, ...(note ? { note } : {}) });
         // The category rides along so the offline bill taxes it the way the server will (F-06).
         const categoryOf = new Map((menuQ.data?.items ?? []).flatMap((i) => i.menu_item_variants.map((v) => [v.id, i.category_id] as const)));
         appendOfflineLines(
@@ -351,9 +330,10 @@ export function TillScreen() {
           part.map((l) => ({ name: `${l.itemName} (${l.variantName})`, qty: l.qty, priceIqd: basketLineEstimate(l) / l.qty, categoryId: categoryOf.get(l.variantId) ?? null })),
         );
       } else {
-        await mutate('order.add_items', { tabId: selectedTabId, items, service });
+        await mutate('order.add_items', { tabId: selectedTabId, items, service, ...(note ? { note } : {}) });
       }
       setSendNotice(null);
+      setOrderNote('');
       const sent = new Set(part.map((l) => l.key));
       setBasket((b) => b.filter((l) => !sent.has(l.key)));
       void queryClient.invalidateQueries({ queryKey: ['tab', selectedTabId] });
@@ -603,18 +583,10 @@ export function TillScreen() {
         }}
       >
         <FloorView
-          mode={floorMode}
-          onMode={setFloorMode}
           spots={spots}
           tablesStatus={tablesQ.isError && !tablesQ.data ? 'error' : tablesQ.data ? 'ready' : 'loading'}
           onRetryTables={() => void tablesQ.refetch()}
-          boards={boards}
-          boardsStatus={courtsQ.isError && !courtsQ.data ? 'error' : courtsQ.data ? 'ready' : 'loading'}
-          boardsError={courtsQ.error}
-          onRetryBoards={() => void courtsQ.refetch()}
-          courtTabs={courtTabCount(boards)}
           onTable={pressTable}
-          onBooking={pressBooking}
         />
         {/* The screen's own action, top of the end column like every page's
             header button, with the calls to answer right under it. */}
@@ -843,6 +815,8 @@ export function TillScreen() {
               service={selectedTabId ? service : null}
               serviceSpot={serviceTarget?.spot ?? null}
               onService={(s) => selectedTabId && setServiceChoice({ tabId: selectedTabId, service: s })}
+              orderNote={orderNote}
+              onOrderNote={setOrderNote}
               sending={sending}
               error={sendError}
               notice={sendNotice}

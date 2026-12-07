@@ -46,6 +46,8 @@ export interface OrderPayload {
   placed_at: string;
   source?: string;
   total_iqd: number;
+  /** 0457: the order's note (orders.note, 0456); absent on a payload built before it. */
+  note?: string | null;
   items: OrderPayloadItem[];
 }
 export interface CallPayload {
@@ -164,6 +166,7 @@ export function renderOrder(payload: OrderPayload, lang: Lang = 'ar'): string {
     `🛎 <b>طلب جديد · New order</b>  #${esc(payload.short_id)}`,
     tableLine(payload.table_number),
     `🕒 ${fmtTime(payload.placed_at)}`,
+    ...((payload.note ?? '').trim() ? [`📝 <b>ملاحظة · Note:</b> «${esc((payload.note ?? '').trim())}»`] : []),
     RULE,
   ].join('\n');
   const foot = [

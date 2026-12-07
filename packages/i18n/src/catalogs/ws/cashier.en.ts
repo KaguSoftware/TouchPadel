@@ -67,6 +67,8 @@ export const cashierEn = {
       deliverTo: 'Bring to {spot}',
       deliver: 'Bring it to them',
       pickup: 'Pick up',
+      takeaway: 'Takeaway',
+      orderNote: 'Order note (optional)',
     },
     note: {
       title: 'Line note',
@@ -202,6 +204,7 @@ export const cashierEn = {
     // Item 9 (0120): void and refund ride the durable queue when the link is down.
     voidQueued: 'Void waiting to sync',
     refundQueued: 'Refund saved on this station. It will be recorded when the connection is back; the payments list updates then.',
+    orderNote: 'Note',
     settleQueued: 'Payment saved on this station. It will be recorded when the connection is back; the amount due updates then.',
     voidedTitle: 'Voided',
     noLines: 'Nothing on this tab yet — pick items from the grid.',
@@ -387,6 +390,10 @@ export const cashierEn = {
 
   newTab: {
     title: 'New tab',
+    orderType: 'Order type',
+    counterOrder: 'Café order',
+    courtOrder: 'Court order',
+    noActiveBookings: 'No booking is on court right now.',
     fromBooking: 'Bound to booking',
     fromBookingHint: 'This tab is opened for the booking chosen on the desk; the court fee is added at settlement.',
     bookingMissing: 'That booking is not available to open a tab on (already has a tab, or not today).',
@@ -438,6 +445,7 @@ export const cashierEn = {
     courtsOpen: '({count} open)',
     legend: {
       free: 'Free',
+      busy: 'Busy (paid, not cleared)',
       open: 'Open tab',
       paying: 'Waiting for payment',
       calling: 'Guest is calling',
@@ -473,6 +481,8 @@ export const cashierEn = {
       chooseTitle: '{table} has more than one tab',
       chooseLead: 'Pick the tab to add to.',
       // 0352: a free table opens nothing; the order starts at the counter.
+      busySince: 'Busy since {time}: a paid order was brought here.',
+      markEmpty: 'Mark empty',
       orderFirst: '{table} is free. Start an order and it will be saved on this table.',
       tabN: 'Tab {n}',
       items: '{count} items',
