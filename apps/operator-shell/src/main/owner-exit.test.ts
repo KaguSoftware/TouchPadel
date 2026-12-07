@@ -5,6 +5,7 @@ import { learnSession, lookupOwner, ownerMayLeave, resetOwnerExit, runsUnlocked,
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const MANAGER = '22222222-2222-4222-8222-222222222222';
 const MARKETING = '33333333-3333-4333-8333-333333333333';
+const CASHIER = '44444444-4444-4444-8444-444444444444';
 
 function token(sub: string): string {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -35,9 +36,11 @@ describe('owner leaves a locked station without a PIN', () => {
     expect(tokenSubject('not-a-jwt')).toBeNull();
   });
 
-  it('lets an active owner out, and nobody else', async () => {
+  it('lets an active owner or manager out, and not other staff', async () => {
     expect(await lookupOwner(auth(OWNER), server([{ role: 'owner', is_active: true }]).impl)).toBe(true);
-    expect(await lookupOwner(auth(MANAGER), server([{ role: 'manager', is_active: true }]).impl)).toBe(false);
+    expect(await lookupOwner(auth(MANAGER), server([{ role: 'manager', is_active: true }]).impl)).toBe(true);
+    expect(await lookupOwner(auth(MANAGER), server([{ role: 'manager', is_active: false }]).impl)).toBe(false);
+    expect(await lookupOwner(auth(CASHIER), server([{ role: 'cashier', is_active: true }]).impl)).toBe(false);
     expect(await lookupOwner(auth(OWNER), server([{ role: 'owner', is_active: false }]).impl)).toBe(false);
     expect(await lookupOwner(auth(OWNER), server([]).impl)).toBe(false);
   });
@@ -66,8 +69,8 @@ describe('owner leaves a locked station without a PIN', () => {
 
   it('a change of person forgets the owner at once', async () => {
     await learnSession(auth(OWNER), server([{ role: 'owner', is_active: true }]).impl);
-    void learnSession(auth(MANAGER), server('offline').impl);
-    expect(await ownerMayLeave(auth(MANAGER), server('offline').impl)).toBe(false);
+    void learnSession(auth(CASHIER), server('offline').impl);
+    expect(await ownerMayLeave(auth(CASHIER), server('offline').impl)).toBe(false);
     await learnSession(null);
     expect(await ownerMayLeave(null)).toBe(false);
   });

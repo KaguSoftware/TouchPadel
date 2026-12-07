@@ -18,12 +18,15 @@
  * fixture row of §2.6), the sweep and every reservations writer print their
  * §2.5 sequences. 0265's day close card and reports take no lock at all.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { analyse, createWalker, oncePerSequence, ORDER, printedSequence, SERVICE_WALK } from '../scripts/lib/lock-order.mjs';
 import { dockerReachable } from './stores-harness';
 import { stackAvailable } from './helpers';
+
+const execFileP = promisify(execFile);
 
 const up = await stackAvailable();
 const docker = up && dockerReachable();
@@ -218,13 +221,13 @@ const INTERNALS = [
   'trg_reservation_match', 'match_court_claimed',
 ];
 
-function runGate(): { code: number; out: string } {
+async function runGate(): Promise<{ code: number; out: string }> {
   try {
-    const out = execFileSync('node', [SCRIPT, `--show=${INTERNALS.join(',')}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    return { code: 0, out };
+    const { stdout } = await execFileP('node', [SCRIPT, `--show=${INTERNALS.join(',')}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    return { code: 0, out: stdout };
   } catch (e) {
-    const err = e as { status?: number; stdout?: string; stderr?: string };
-    return { code: err.status ?? 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
+    const err = e as { code?: number | string; stdout?: string; stderr?: string };
+    return { code: typeof err.code === 'number' ? err.code : 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
   }
 }
 
@@ -234,21 +237,24 @@ function rowOf(out: string, fn: string): string | undefined {
   return line?.trim().slice(fn.length).trim();
 }
 
-describe.skipIf(!docker)('check:locks over the local stack (0260, 0261, 0262, 0263, 0265)', () => {
+// The gate takes ~3 min on CI. It runs as an async child process (vitest 3 times out a worker
+// whose event loop a sync child blocks), under a timeout that fits it (vitest 3 also enforces
+// the timeout on synchronous tests, which vitest 2 never did).
+describe.skipIf(!docker)('check:locks over the local stack (0260, 0261, 0262, 0263, 0265)', { timeout: 400_000 }, () => {
   let gate: { code: number; out: string };
   // Loyalty 0308 (c5): a body that moves a booking payment to succeeded or refunded queues the
   // deferred earn/clawback trigger on booking_payments, which takes loyalty_accounts at commit.
   const TAIL = ' -> loyalty_accounts';
 
-  it('passes and prints the declared order of db.md §2.1', () => {
-    gate = runGate();
+  it('passes and prints the declared order of db.md §2.1', async () => {
+    gate = await runGate();
     expect(gate.code, gate.out).toBe(0);
     expect(gate.out).toContain(`declared order: ${DECLARED.join(' > ')}`);
     expect(gate.out).toContain('no lock-order violations');
   });
 
-  it("walks Money's service-role paths (R8): tickets only, after the deposit locks", () => {
-    gate ??= runGate();
+  it("walks Money's service-role paths (R8): tickets only, after the deposit locks", async () => {
+    gate ??= await runGate();
     // 0284 (R33): a lesson row's coach first, then the courts, the rows, the trigger.
     // 0291 (DB-11): the lesson arm's lesson_lock_branch_courts takes the branch row after the courts.
     expect(rowOf(gate.out, 'deposit_apply')).toBe('coach_advisory -> court_advisory -> venues -> reservations -> match_venue_advisory -> match_tickets' + TAIL);
@@ -257,8 +263,8 @@ describe.skipIf(!docker)('check:locks over the local stack (0260, 0261, 0262, 02
     }
   });
 
-  it('prints the 0260 internals in the order every later body builds on (§2.2, §2.4)', () => {
-    gate ??= runGate();
+  it('prints the 0260 internals in the order every later body builds on (§2.2, §2.4)', async () => {
+    gate ??= await runGate();
     const internal = gate.out.slice(gate.out.indexOf('internal sequences'));
     // 0263: match_expire_holds' update expands the reservation trigger.
     expect(rowOf(internal, 'match_lock')).toBe('court_advisory -> reservations -> match_venue_advisory -> match_tickets' + TAIL);
@@ -276,13 +282,13 @@ describe.skipIf(!docker)('check:locks over the local stack (0260, 0261, 0262, 02
     expect(rowOf(internal, 'match_try_book')).toBe('match_tickets -> match_venue_advisory -> match_tickets' + TAIL);
   });
 
-  it('0261: match_join prints courts -> its booking row and the stale holds -> the mutex -> tickets (§2.5, R15)', () => {
-    gate ??= runGate();
+  it('0261: match_join prints courts -> its booking row and the stale holds -> the mutex -> tickets (§2.5, R15)', async () => {
+    gate ??= await runGate();
     expect(rowOf(gate.out, 'match_join')).toBe('court_advisory -> reservations -> match_venue_advisory -> match_tickets' + TAIL);
   });
 
-  it('0261: every guest write prints its §2.5 level (LS and L2 through the courts, L1 the mutex alone)', () => {
-    gate ??= runGate();
+  it('0261: every guest write prints its §2.5 level (LS and L2 through the courts, L1 the mutex alone)', async () => {
+    gate ??= await runGate();
     const L2 = 'court_advisory -> reservations -> match_venue_advisory -> match_tickets';
     const L1 = 'match_venue_advisory -> match_tickets';
     // match_decide: its approve branch (L2) is written before its decline (L1).
@@ -298,8 +304,8 @@ describe.skipIf(!docker)('check:locks over the local stack (0260, 0261, 0262, 02
     }
   });
 
-  it('0262: the desk writes print their §2.5 level, the money lock first where seat money can move (R19)', () => {
-    gate ??= runGate();
+  it('0262: the desk writes print their §2.5 level, the money lock first where seat money can move (R19)', async () => {
+    gate ??= await runGate();
     const L2M = 'match_money_advisory -> court_advisory -> reservations -> match_venue_advisory -> match_tickets';
     for (const fn of ['desk_add_seat', 'mark_match_seats', 'desk_call_off_short']) expect(rowOf(gate.out, fn), fn).toBe(L2M + TAIL);
     expect(rowOf(gate.out, 'desk_remove_seat')).toBe('match_money_advisory -> match_venue_advisory -> match_tickets');
@@ -324,15 +330,15 @@ describe.skipIf(!docker)('check:locks over the local stack (0260, 0261, 0262, 02
     }
   });
 
-  it('0263, 0284: deposit_apply prints the coach -> courts -> its rows -> the mutex -> tickets with the reservation trigger (R15, R33)', () => {
-    gate ??= runGate();
+  it('0263, 0284: deposit_apply prints the coach -> courts -> its rows -> the mutex -> tickets with the reservation trigger (R15, R33)', async () => {
+    gate ??= await runGate();
     expect(rowOf(gate.out, 'deposit_apply')).toBe(
       'coach_advisory -> court_advisory -> venues -> reservations -> match_venue_advisory -> match_tickets' + TAIL,
     );
   });
 
-  it('0263: the sweep and every reservations writer print in order with the trigger expanded (§2.5)', () => {
-    gate ??= runGate();
+  it('0263: the sweep and every reservations writer print in order with the trigger expanded (§2.5)', async () => {
+    gate ??= await runGate();
     const LS = 'court_advisory -> reservations -> match_venue_advisory -> match_tickets';
     for (const fn of ['match_sweep', 'hold_slot', 'staff_create_reservation', 'move_reservation', 'extend_reservation',
                       'create_series', 'block_courts_for_event']) {
@@ -354,8 +360,8 @@ describe.skipIf(!docker)('check:locks over the local stack (0260, 0261, 0262, 02
     expect(rowOf(internal, 'match_court_claimed')).toBe('(no locks)');
   });
 
-  it('0265: the day close card and the reports only read (money.md §8)', () => {
-    gate ??= runGate();
+  it('0265: the day close card and the reports only read (money.md §8)', async () => {
+    gate ??= await runGate();
     for (const fn of ['day_close_online', 'report_matches', 'report_courts', 'panel_headline', 'unpaid_played_bookings']) {
       expect(rowOf(gate.out, fn), fn).toBeUndefined();
     }

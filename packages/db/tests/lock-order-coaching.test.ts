@@ -23,7 +23,8 @@
  * expiry is the body's one waiting reservations lock); R33 read literally (a
  * waiting match_expire_holds in the lesson arm) is the inversion shown here.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -37,6 +38,8 @@ import {
 } from '../scripts/lib/lock-order.mjs';
 import { dockerReachable } from './stores-harness';
 import { stackAvailable } from './helpers';
+
+const execFileP = promisify(execFile);
 
 const up = await stackAvailable();
 const docker = up && dockerReachable();
@@ -376,16 +379,13 @@ describe('0291 (DB-11): the branch row FOR KEY SHARE is ranked (pure)', () => {
 // ── the gate over the local stack ────────────────────────────────────────────
 const SCRIPT = path.resolve(import.meta.dirname, '../scripts/check-lock-order.mjs');
 
-function runGate(show: string[]): { code: number; out: string } {
+async function runGate(show: string[]): Promise<{ code: number; out: string }> {
   try {
-    const out = execFileSync('node', [SCRIPT, `--show=${show.join(',')}`], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    return { code: 0, out };
+    const { stdout } = await execFileP('node', [SCRIPT, `--show=${show.join(',')}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    return { code: 0, out: stdout };
   } catch (e) {
-    const err = e as { status?: number; stdout?: string; stderr?: string };
-    return { code: err.status ?? 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
+    const err = e as { code?: number | string; stdout?: string; stderr?: string };
+    return { code: typeof err.code === 'number' ? err.code : 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
   }
 }
 
@@ -397,12 +397,15 @@ function rowOf(out: string, fn: string): string | undefined {
   return line?.trim().slice(fn.length).trim();
 }
 
-describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', () => {
+// The gate takes ~3 min on CI. It runs as an async child process (vitest 3 times out a worker
+// whose event loop a sync child blocks), under a timeout that fits it (vitest 3 also enforces
+// the timeout on synchronous tests, which vitest 2 never did).
+describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', { timeout: 400_000 }, () => {
   // Loyalty 0308 (c5): a body that moves a booking payment to succeeded or refunded queues the
   // deferred earn/clawback trigger on booking_payments, which takes loyalty_accounts at commit.
   const TAIL = ' -> loyalty_accounts';
-  it('passes, ranks coach_advisory after match_money_advisory, and prints the two primitives as lock-free', () => {
-    const gate = runGate(['lock_coach', 'try_lock_coach']);
+  it('passes, ranks coach_advisory after match_money_advisory, and prints the two primitives as lock-free', async () => {
+    const gate = await runGate(['lock_coach', 'try_lock_coach']);
     expect(gate.code, gate.out).toBe(0);
     expect(gate.out).toContain(`declared order: ${ORDER.join(' > ')}`);
     expect(gate.out).toContain('match_money_advisory > coach_advisory > tournaments');
@@ -418,8 +421,8 @@ describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', (
     expect(rowOf(walkedRows, 'try_lock_coach')).toBeUndefined();
   });
 
-  it('0281: the desk lesson payment and the lesson refund take the coach mutex before the till', () => {
-    const gate = runGate([]);
+  it('0281: the desk lesson payment and the lesson refund take the coach mutex before the till', async () => {
+    const gate = await runGate([]);
     expect(gate.code, gate.out).toBe(0);
     const walkedRows = gate.out.slice(0, gate.out.indexOf('internal sequences'));
     // Loyalty (0305): settling the lesson's tab fires the deferred earn trigger, walked at commit
@@ -435,8 +438,8 @@ describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', (
     expect(rowOf(walkedRows, 'lesson_refunds_due')).toBeUndefined();
   });
 
-  it('0282, 0283: bookings take the coach, every court, then the rows; cancels the coach and status writes only (db.md §2.5)', () => {
-    const gate = runGate([]);
+  it('0282, 0283: bookings take the coach, every court, then the rows; cancels the coach and status writes only (db.md §2.5)', async () => {
+    const gate = await runGate([]);
     expect(gate.code, gate.out).toBe(0);
     const walkedRows = gate.out.slice(0, gate.out.indexOf('internal sequences'));
     for (const fn of [
@@ -480,8 +483,8 @@ describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', (
     }
   });
 
-  it("0284: deposit_apply's lesson arm, the success and the prepare print in order (R33, money.md §9)", () => {
-    const gate = runGate(['lesson_hold_expire']);
+  it("0284: deposit_apply's lesson arm, the success and the prepare print in order (R33, money.md §9)", async () => {
+    const gate = await runGate(['lesson_hold_expire']);
     expect(gate.code, gate.out).toBe(0);
     const walkedRows = gate.out.slice(0, gate.out.indexOf('internal sequences'));
     // 0291 (DB-11): the lesson arm's lesson_lock_branch_courts takes the branch row too.
@@ -497,8 +500,8 @@ describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', (
     );
   });
 
-  it('0287: the statement writes and the monthly draft take the coach mutex only', () => {
-    const gate = runGate([]);
+  it('0287: the statement writes and the monthly draft take the coach mutex only', async () => {
+    const gate = await runGate([]);
     expect(gate.code, gate.out).toBe(0);
     const walkedRows = gate.out.slice(0, gate.out.indexOf('internal sequences'));
     for (const fn of [
@@ -512,8 +515,8 @@ describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', (
     }
   });
 
-  it('0290: the coach admin writers take the coach mutex only; a coach_price apply takes it before the type row', () => {
-    const gate = runGate(['price_promo_apply_internal', 'coach_hours_write', 'coach_time_off_add']);
+  it('0290: the coach admin writers take the coach mutex only; a coach_price apply takes it before the type row', async () => {
+    const gate = await runGate(['price_promo_apply_internal', 'coach_hours_write', 'coach_time_off_add']);
     expect(gate.code, gate.out).toBe(0);
     const walkedRows = gate.out.slice(0, gate.out.indexOf('internal sequences'));
     for (const fn of [
@@ -540,8 +543,8 @@ describe.skipIf(!docker)('check:locks over the local stack (coaching_tables)', (
     expect(rowOf(internal, 'coach_time_off_add')).toBe('coach_advisory');
   });
 
-  it('0291: the branch row after the courts in every lesson booking; the branch lifecycle takes only it', () => {
-    const gate = runGate([
+  it('0291: the branch row after the courts in every lesson booking; the branch lifecycle takes only it', async () => {
+    const gate = await runGate([
       'lesson_lock_branch_courts',
       'lesson_create_internal',
       'lesson_assert_coach_bookable',

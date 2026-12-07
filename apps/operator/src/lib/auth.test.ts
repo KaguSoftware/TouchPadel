@@ -233,8 +233,8 @@ describe('capability matrix', () => {
   const SHARED: Partial<Record<Capability, readonly StaffRole[]>> = {
     startProtocolRelease: ['head_barista', 'head_chef', 'manager', 'owner'],
     startProtocolPriceChange: ['marketing', 'manager', 'owner'],
-    // Owner and marketing leave a locked station without a PIN (owner-exit.ts).
-    leaveStationWithoutPin: ['owner', 'marketing'],
+    // Owner, manager and marketing leave a locked station without a PIN (owner-exit.ts).
+    leaveStationWithoutPin: ['owner', 'manager', 'marketing'],
     // app.register_station's guard (0222): a manager or the owner registers a machine (F-49).
     registerStation: ['manager', 'owner'],
     startProtocolTournament: ['court_desk', 'manager', 'owner'],
@@ -544,10 +544,11 @@ describe('capability matrix', () => {
     }
   });
 
-  it('lets only the owner and marketing leave a locked station without a manager PIN', () => {
+  it('lets only the owner, the manager and marketing leave a locked station without a manager PIN', () => {
     expect(can('owner', 'leaveStationWithoutPin')).toBe(true);
+    expect(can('manager', 'leaveStationWithoutPin')).toBe(true);
     expect(can('marketing', 'leaveStationWithoutPin')).toBe(true);
-    for (const role of ['manager', 'cashier', 'court_desk', 'barista', 'chef'] as const) {
+    for (const role of ['head_barista', 'cashier', 'court_desk', 'barista', 'chef'] as const) {
       expect(can(role, 'leaveStationWithoutPin'), role).toBe(false);
     }
   });

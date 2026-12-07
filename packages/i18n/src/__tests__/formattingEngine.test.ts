@@ -12,8 +12,18 @@ const LOCALES = ['en', 'ar'] as const;
 const nbsp = (s: string) => s.replace(/ /g, ' ');
 
 describe('formatting matches CLDR (Node ICU) byte for byte', () => {
-  const icu = (l: 'en' | 'ar', o: Intl.DateTimeFormatOptions, d: Date) =>
-    new Intl.DateTimeFormat(TAG[l], { ...o, timeZone: f.VENUE_TZ }).format(d);
+  // One formatter per locale and option set: building ~22k of them made this
+  // test run past the 5 s timeout on a loaded CI runner.
+  const formatters = new Map<string, Intl.DateTimeFormat>();
+  const icu = (l: 'en' | 'ar', o: Intl.DateTimeFormatOptions, d: Date) => {
+    const key = `${l}|${JSON.stringify(o)}`;
+    let fmt = formatters.get(key);
+    if (!fmt) {
+      fmt = new Intl.DateTimeFormat(TAG[l], { ...o, timeZone: f.VENUE_TZ });
+      formatters.set(key, fmt);
+    }
+    return fmt.format(d);
+  };
 
   it('dates, times, weekdays and months over a year of instants', () => {
     for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 7 * 3600e3 + 13 * 60e3) {
@@ -34,7 +44,9 @@ describe('formatting matches CLDR (Node ICU) byte for byte', () => {
         expect(f.formatDayNumber(d, l)).toBe(icu(l, { day: 'numeric' }, d));
       }
     }
-  });
+    // ~22k comparisons: a correctness sweep, not a speed check. A shared CI
+    // runner took 6-29 s over the 5 s default.
+  }, 60_000);
 
   it('money, numbers and percentages', () => {
     for (const n of [0, 5, -7, 999, 1000, 15000, 1234567, -250000, 1e9]) {

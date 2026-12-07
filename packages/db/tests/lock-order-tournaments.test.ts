@@ -16,7 +16,8 @@
  *   * the gate over the local stack (stack-gated): it passes; the printed sequences of the
  *     tournament RPCs are the ones §1.4 declares; the sweep is on the service-role walk list.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -30,6 +31,8 @@ import {
 } from '../scripts/lib/lock-order.mjs';
 import { stackAvailable } from './helpers';
 import { dockerReachable } from './stores-harness';
+
+const execFileP = promisify(execFile);
 
 const up = await stackAvailable();
 const docker = up && dockerReachable();
@@ -154,16 +157,13 @@ describe('the walker over synthetic tournament catalogs (pure)', () => {
 // ── the gate over the local stack ────────────────────────────────────────────
 const SCRIPT = path.resolve(import.meta.dirname, '../scripts/check-lock-order.mjs');
 
-function runGate(show: string[]): { code: number; out: string } {
+async function runGate(show: string[]): Promise<{ code: number; out: string }> {
   try {
-    const out = execFileSync('node', [SCRIPT, `--show=${show.join(',')}`], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    return { code: 0, out };
+    const { stdout } = await execFileP('node', [SCRIPT, `--show=${show.join(',')}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    return { code: 0, out: stdout };
   } catch (e) {
-    const err = e as { status?: number; stdout?: string; stderr?: string };
-    return { code: err.status ?? 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
+    const err = e as { code?: number | string; stdout?: string; stderr?: string };
+    return { code: typeof err.code === 'number' ? err.code : 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
   }
 }
 
@@ -175,9 +175,12 @@ function rowOf(out: string, fn: string): string | undefined {
   return line?.trim().slice(fn.length).trim();
 }
 
-describe.skipIf(!docker)('check:locks over the local stack (tournaments)', () => {
-  it('passes and prints the §1.4 orders of the tournament RPCs', () => {
-    const gate = runGate([
+// The gate takes ~3 min on CI. It runs as an async child process (vitest 3 times out a worker
+// whose event loop a sync child blocks), under a timeout that fits it (vitest 3 also enforces
+// the timeout on synchronous tests, which vitest 2 never did).
+describe.skipIf(!docker)('check:locks over the local stack (tournaments)', { timeout: 400_000 }, () => {
+  it('passes and prints the §1.4 orders of the tournament RPCs', async () => {
+    const gate = await runGate([
       'tournament_release_blocks',
       'tournament_cancel_internal',
       'tournament_promote_internal',

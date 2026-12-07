@@ -65,20 +65,6 @@
       "expires": "2026-12-17"
     },
     {
-      "id": "GHSA-5xrq-8626-4rwp",
-      "module": "vitest",
-      "reason": "Arbitrary file read/execute when the Vitest UI SERVER is listening. This repo never starts it: every invocation is `vitest run` (CI and package scripts alike), which runs headless and opens no port. Dev-time only and never present in any shipped artifact. The fix is vitest 3.x, a test-infrastructure migration across five packages.",
-      "owner": "DEV",
-      "expires": "2026-11-30"
-    },
-    {
-      "id": "GHSA-fx2h-pf6j-xcff",
-      "module": "vite",
-      "reason": "server.fs.deny bypass on Windows alternate paths, in the vite DEV SERVER. Not shipped: vite builds the operator renderer, and the dev server binds to localhost on a developer machine only. Transitive through vitest 2.x; clears with the same vitest 3.x migration.",
-      "owner": "DEV",
-      "expires": "2026-11-30"
-    },
-    {
       "id": "GHSA-hq2x-r82h-9wj4",
       "module": "electron",
       "reason": "Popups opened through OpenURLFromTab drop inherited HTML sandbox restrictions (fixed in 41.10.4). The shell opens no Electron popup at all: setWindowOpenHandler denies every window.open and hands allowed https links to the system browser (window-security.ts mayOpenExternally). Waived on Parsa's word 2026-09-29; cleared by the Electron upgrade the other electron waivers date. Extended 2026-10-17 to 2026-11-16 on Majed's word for go-live: reachability unchanged (no remote content, no child or offscreen windows); the Electron 33 → 41.10.6 upgrade is still owed. Extended again 2026-11-17 to 2026-12-17 on Majed's word (\"extend\"): reachability unchanged (no remote content, no child or offscreen windows, no webview, no protocol handler); the Electron upgrade is still owed.",
@@ -121,27 +107,6 @@
       "expires": "2026-12-31"
     },
     {
-      "id": "GHSA-86w9-cpqp-85rv",
-      "module": "node-forge",
-      "reason": "NO FIX PUBLISHED (advisory lists fixed in <0.0.0). RSA PKCS#1 v1.5 signature verification accepts extra nested DigestAlgorithm elements. Reached only through @expo/cli (its own use and @expo/code-signing-certificates): a development and build-time tool for expo-updates code signing, never in an app bundle, the web build or an edge function. Re-check at expiry, or upgrade when Expo ships a node-forge with the fix. Extended 2026-10-17 to 2026-11-16 on Majed's word: the advisory still names no fixed version.",
-      "owner": "DEV",
-      "expires": "2026-11-16"
-    },
-    {
-      "id": "GHSA-vfj7-8cjw-p6xm",
-      "module": "braces",
-      "reason": "Stack exhaustion on deeply nested brace patterns. braces is reached only through metro-file-map > micromatch, the Expo/Metro bundler's file watcher, which runs on a developer machine or the EAS build host and expands the repo's own fixed glob patterns; no pattern comes from a user, and nothing ships it in the app bundle. 3.0.3 is the latest release and the advisory (2026-09-18) names no patched version, so there is nothing to upgrade to yet. Remove when braces publishes a fix and the override can pin it.",
-      "owner": "DEV",
-      "expires": "2026-11-04"
-    },
-    {
-      "id": "GHSA-587h-7wmj-h5pm",
-      "module": "vite",
-      "reason": "launch-editor's fs.existsSync() check can be bypassed on Windows, reached through the Vite dev server's open-in-editor middleware. The flagged copy is vite 5.4.21, pulled in only by vitest 2.1 (the unit-test runner in apps/mobile, apps/operator and apps/operator-shell): it runs tests in-process and serves nothing, and no shipped bundle contains it. The operator's own vite (dev server + build) was bumped to ^6.4.4 the same day. Advisory published 2026-10-20 with no patched 5.x, so the real fix is the vitest 3 upgrade (vite >= 6.4.4). Waived 2026-10-21 on Majed's word for 30 days; remove with that upgrade. Extended 2026-11-22 to 2026-12-22 on Majed's word: the vitest 3 upgrade is still owed.",
-      "owner": "DEV",
-      "expires": "2026-12-22"
-    },
-    {
       "id": "GHSA-mrhx-c7xc-m3w5",
       "module": "zod",
       "reason": "Memory exhaustion while validating oversized constrained collections. Zod 3.x is used to validate our own bounded payloads (forms, RPC args behind size-limited requests), not unbounded attacker-sized collections. Fix is the zod 3 -> 4.6.6 migration across the repo, which is its own work package. Waived 2026-10-24 on Majed's word to get main green; expires 2026-11-16 with the other Electron waivers. Extended 2026-11-17 to 2026-12-17 on Majed's word (\"yes\"): reachability unchanged (only our own size-limited forms and RPC arguments are validated); the zod 3 -> 4.6.6 migration is still owed.",
@@ -154,13 +119,6 @@
       "reason": "Mitigation for compromised eMudhra intermediate certificates. The shell talks only to our own Supabase/API hosts and loads no remote content; no eMudhra-issued certificate is in its trust path for those hosts. Cleared by the Electron upgrade (33 -> 42.11.16) the other electron waivers date. Waived 2026-10-24 on Majed's word to get main green; expires 2026-11-16 with the other Electron waivers. Extended again 2026-11-17 to 2026-12-17 on Majed's word (\"extend\"): reachability unchanged (no remote content, no child or offscreen windows, no webview, no protocol handler); the Electron upgrade is still owed.",
       "owner": "DEV",
       "expires": "2026-12-17"
-    },
-    {
-      "id": "GHSA-fc5q-39xc-vjpf",
-      "module": "picomatch",
-      "reason": "ReDoS through single-branch repeated extglobs. picomatch is reached only through jest (@jest/globals > jest-message-util, and jest-haste-map > anymatch), the mobile smoke-test runner on a developer machine or CI, matching the repo's own fixed globs; nothing from a user reaches it and it ships in no app bundle, web build or edge function. 4.0.7 is the latest release and the advisory names no patched version. Waived 2026-11-18 on Parsa's word to keep main green; remove when picomatch publishes a fix.",
-      "owner": "DEV",
-      "expires": "2026-12-18"
     }
   ]
 }

@@ -29,7 +29,9 @@ import type { AuthState } from '../ipc-channels';
 const LOOKUP_TIMEOUT_MS = 4000;
 
 /** Roles that leave without a PIN. */
-const FREE_ROLES: readonly string[] = ['owner', 'marketing'];
+// The manager too (owner call, 2026-12-06): the manager runs the venue and no
+// longer needs a second person's PIN to reach the desktop.
+const FREE_ROLES: readonly string[] = ['owner', 'manager', 'marketing'];
 /** Of those, the ones whose window is not kept in kiosk while they are signed in. */
 const UNLOCKED_ROLES: readonly string[] = ['marketing'];
 
