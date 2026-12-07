@@ -22,6 +22,11 @@ export const coachingAdminEn = {
     coachingOff: 'Lessons are switched off at this branch. Coaches and lesson types can be set up now; guests see nothing until the owner switches lessons on.',
     makeCoach: 'Make a coach',
     columns: {
+      branches: 'Branches',
+      types: 'Lesson types',
+      upcoming: 'Upcoming lessons',
+      hours: 'Hours',
+      hoursSet: 'Set',
       photo: 'Photo',
       coach: 'Coach',
       status: 'Status',
@@ -96,6 +101,10 @@ export const coachingAdminEn = {
     },
     // The coach editor (CoachEditor).
     editor: {
+      edit: 'Edit',
+      editLead: 'Prices save when you press Save on Review. On the other steps, press that step\'s save button before moving on.',
+      finish: 'Save',
+      priceDefault: 'Lesson type\'s price',
       close: 'Close',
       unsaved: 'Unsaved',
       account: 'Account',
@@ -139,7 +148,6 @@ export const coachingAdminEn = {
       ownPrice: "{coach}'s price {price}",
       priceHint: "Leave empty to use the lesson type's price.",
       priceAria: "{coach}'s price for {type}",
-      setPrice: 'Set',
       priceSaved: 'Price saved.',
       priceRemoved: "{coach} now uses the lesson type's price.",
       proposePrice: 'Propose a price for {coach}',

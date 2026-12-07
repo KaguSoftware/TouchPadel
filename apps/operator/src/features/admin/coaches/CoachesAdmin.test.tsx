@@ -161,15 +161,18 @@ function mount() {
     return answer ? answer(args) : {};
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const tree = () => (
     <QueryClientProvider client={qc}>
       <LocaleProvider>
         <ConfirmProvider>
           <CoachesAdmin />
         </ConfirmProvider>
       </LocaleProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(tree());
+  // The route follows a navigation only when a test renders again.
+  return { follow: () => view.rerender(tree()) };
 }
 
 beforeEach(() => {
@@ -194,6 +197,14 @@ beforeEach(() => {
   });
   answers = {};
 });
+
+/** Picking a coach opens the details modal; Edit opens the step wizard, here on `step`. */
+async function openEditor(user: ReturnType<typeof userEvent.setup>, step: string) {
+  await screen.findByTestId('coach-editor');
+  await user.click(await screen.findByRole('button', { name: 'Edit' }));
+  await user.click(await screen.findByTestId(`coach-editor.step.${step}`));
+  return within(screen.getByTestId('coach-editor'));
+}
 
 describe('CoachesAdmin ▸ Coaches', () => {
   it("Make a coach with the record's customer picked: a random-folder photo, then the ticked lesson types", async () => {
@@ -291,7 +302,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
     await user.click(dialog.getByRole('checkbox', { name: /Private 60/ }));
     await user.click(dialog.getByTestId('promote-coach.step.review'));
     await user.click(dialog.getByTestId('promote-coach.submit'));
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'types');
     expect(
       plain((await editor.findByText(/is a coach now, but their lesson types/)).textContent),
     ).toBe(
@@ -374,6 +385,30 @@ describe('CoachesAdmin ▸ Coaches', () => {
     });
   });
 
+  it("the row's Edit button opens the wizard straight away; a row click opens the details", async () => {
+    const user = userEvent.setup();
+    nav.navigate.mockImplementation((to: { search?: Record<string, unknown> }) => {
+      nav.search = to.search ?? {};
+    });
+    const { follow } = mount();
+    await user.click(await screen.findByRole('button', { name: 'Edit: Coach Sara' }));
+    follow();
+    expect(await screen.findByTestId('coach-editor.step.profile')).toBeTruthy();
+  });
+
+  it('a row click opens the details modal, not the wizard', async () => {
+    const user = userEvent.setup();
+    nav.navigate.mockImplementation((to: { search?: Record<string, unknown> }) => {
+      nav.search = to.search ?? {};
+    });
+    const { follow } = mount();
+    const table = await screen.findByRole('table', { name: 'Coaches' });
+    await user.click(within(table).getByText('Coach Sara'));
+    follow();
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy();
+    expect(screen.queryByTestId('coach-editor.step.profile')).toBeNull();
+  });
+
   it('shows "Waiting for the coach to accept" until the coach accepts (C-22, R61), and says who sees what', async () => {
     admin = () => ({
       coaching_enabled: true,
@@ -400,7 +435,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
       duplicate: false,
     });
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'status');
     await user.click(editor.getByRole('button', { name: 'Retire' }));
     const dialog = within(await screen.findByRole('dialog', { name: /^Retire.*Coach Sara.*\?$/ }));
     expect(plain(dialog.getByTestId('retire-body').textContent)).toMatch(
@@ -432,9 +467,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
     });
     nav.search = { coach: 'c1' };
     mount();
-    await user.click(
-      within(await screen.findByTestId('coach-editor')).getByRole('button', { name: 'Retire' }),
-    );
+    await user.click((await openEditor(user, 'status')).getByRole('button', { name: 'Retire' }));
     const body = plain((await screen.findByTestId('retire-body')).textContent);
     expect(body).toMatch(/^Their lessons to come \(one lesson\) are cancelled/);
     expect(body).not.toContain('running course');
@@ -505,7 +538,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
     });
     answers.coach_update = (args) => ({ coach_id: 'c1', ...(args.p_patch as object) });
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'profile');
     const levels = within(editor.getByRole('group', { name: 'Levels they coach' }));
     expect(
       levels
@@ -542,7 +575,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
     });
     answers.coach_update = () => ({ coach_id: 'c1' });
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'profile');
     const levels = within(editor.getByRole('group', { name: 'Levels they coach' }));
     await user.click(levels.getByRole('checkbox', { name: 'Type B' }));
     await user.click(editor.getByRole('button', { name: 'Save profile' }));
@@ -555,7 +588,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
     nav.search = { coach: 'c1' };
     answers.set_coach_lesson_types = (args) => ({ lesson_type_ids: args.p_lesson_type_ids });
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'types');
     const types = within(editor.getByRole('group', { name: 'Lesson types here' }));
     await user.click(types.getByRole('checkbox', { name: /Group clinic/ }));
     await user.click(editor.getByRole('button', { name: 'Save lesson types' }));
@@ -577,7 +610,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
     const user = userEvent.setup();
     nav.search = { coach: 'c1' };
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'prices');
     expect(editor.getByText("Prices change through the owner's approval.")).toBeTruthy();
     await user.click(
       editor.getByRole('button', { name: 'Propose a price for Coach Sara: Group clinic' }),
@@ -594,11 +627,14 @@ describe('CoachesAdmin ▸ Coaches', () => {
     nav.search = { coach: 'c1' };
     answers.set_coach_price = () => ({});
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'prices');
     const price = editor.getByRole('textbox', { name: "Coach Sara's price for Group clinic" });
     await user.clear(price);
-    const row = price.closest('li') as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: 'Set' }));
+    expect(editor.queryByRole('button', { name: 'Set' })).toBeNull();
+    // Leaving the step keeps what was typed; nothing is sent before Save.
+    await user.click(editor.getByTestId('coach-editor.step.review'));
+    expect(calls('set_coach_price')).toHaveLength(0);
+    await user.click(editor.getByTestId('coach-editor.submit'));
     await waitFor(() => expect(calls('set_coach_price')).toHaveLength(1));
     expect(calls('set_coach_price')[0]![1]).toEqual({
       p_coach_id: 'c1',
@@ -612,7 +648,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
     nav.search = { coach: 'c1' };
     answers.coach_update = () => ({});
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'profile');
     const slug = editor.getByRole('textbox', { name: 'Link name' });
     expect(editor.getByText(/touch-padel\.com\/c\/coach-sara/)).toBeTruthy();
     await user.clear(slug);
@@ -644,7 +680,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
       throw new AppRpcError('BRANCH_HAS_BOOKINGS', 'BRANCH_HAS_BOOKINGS', 'v2', 'coach_lessons');
     };
     mount();
-    const editor = within(await screen.findByTestId('coach-editor'));
+    const editor = await openEditor(user, 'branches');
     await user.click(
       within(editor.getByRole('group', { name: 'Branches' })).getByRole('checkbox', {
         name: 'Mansour',
