@@ -675,6 +675,9 @@
     "save_customer_tag",
     "set_customer_ban",
     "set_customer_tags",
-    "customer_player_insights"
+    "customer_player_insights",
+    "set_checkin_water",
+    "set_table_free",
+    "orders_today"
   ]
 }

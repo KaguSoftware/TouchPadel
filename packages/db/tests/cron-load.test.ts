@@ -25,6 +25,8 @@ const EXPECTED: Record<string, string> = {
   tp_reward_sweep: '4-59/5 * * * *',
   tp_protocol_tick: '*/5 * * * *',
   tp_shop_reward_sweep: '*/5 * * * *',
+  // 0454: the water a padel booking includes, after start + check-in.
+  tp_checkin_water: '*/2 * * * *',
 };
 
 /** The minutes a five-field schedule's minute part fires on (only the forms used here). */

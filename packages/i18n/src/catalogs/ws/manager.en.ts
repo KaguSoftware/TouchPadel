@@ -328,7 +328,7 @@ export const managerEn = {
   disabled: {
     namesRequired: 'Fill in both names first.',
     daysRequired: 'Choose at least one weekday.',
-    priceRequired: 'Enter a price for at least one duration.',
+    priceRequired: 'Enter the price per hour.',
     atCap: 'The list is full — remove one to add another.',
     noSiteUrl: 'No public site address is configured, so a card would print without a link.',
     durationsRequired: 'Choose at least one duration.',
@@ -797,6 +797,14 @@ export const managerEn = {
     },
   },
 
+  checkinWater: {
+    title: 'Water with each booking',
+    lead: 'Every padel booking includes water. These bottles leave the café stock once the booking has started and the desk has marked the players arrived, never when it is only booked.',
+    item: 'Stock item',
+    none: 'None (take nothing)',
+    qty: 'Bottles per booking',
+    saved: 'Water setting saved.',
+  },
   rates: {
     title: 'Court rates',
     lead: 'What a court booking costs, by day and time. A change applies to new bookings only; past bookings keep the price they were made at.',
@@ -832,7 +840,10 @@ export const managerEn = {
     editRule: 'Edit rule',
     validity: 'Valid dates',
     validityHint: 'Blank means open-ended.',
-    pricesHint: 'Whole IQD per duration. Leave a duration blank to not price it under this rule.',
+    pricesHint: 'One price per hour, in whole IQD. Every length is priced from it: 90 min is 1.5 hours, 3 hours is 3 times the price.',
+    hourlyPrice: 'Price per hour (IQD)',
+    hourlyLine: '{price} per hour',
+    lengthsPreview: 'What each length costs',
     saved: 'Rule saved.',
   },
 

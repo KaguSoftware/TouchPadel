@@ -294,6 +294,13 @@ describe('the purchase form', () => {
     ]);
   });
 
+  it('needs the receipt photo when told whether one is attached (0454)', () => {
+    const lines = [{ ...emptyFreeLine(), label: 'Ice', qty: '1', price: '1000' }];
+    expect(validatePurchase({ lines, shop: '', hasReceipt: false })).toEqual([{ field: 'receipt', code: 'required' }]);
+    expect(validatePurchase({ lines, shop: '', hasReceipt: true })).toEqual([]);
+    expect(validatePurchase({ lines, shop: '' })).toEqual([]);
+  });
+
   it('refuses more lines than one purchase holds', () => {
     const lines = Array.from({ length: 41 }, () => ({ ...emptyFreeLine(), label: 'x', price: '1' }));
     expect(validatePurchase({ lines, shop: '' })).toEqual([{ field: 'lines', code: 'tooLong' }]);

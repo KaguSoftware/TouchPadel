@@ -349,6 +349,7 @@ export const ERROR_CODE_KEYS = {
   EMPTY_DELIVERY: 'op.errors.EMPTY_DELIVERY',
   INVALID_LINE: 'op.errors.INVALID_LINE',
   SHOPPING_LABEL_REQUIRED: 'op.errors.SHOPPING_LABEL_REQUIRED',
+  RECEIPT_REQUIRED: 'op.errors.RECEIPT_REQUIRED',
   CAMPAIGN_DRAFT_LOCKED: 'op.errors.CAMPAIGN_DRAFT_LOCKED',
   BLOCK_RANGE_INVALID: 'op.errors.BLOCK_RANGE_INVALID',
   // The menu and price writers' refusals: upsert_menu_item, upsert_variant,

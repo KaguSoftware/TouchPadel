@@ -23,6 +23,20 @@ export interface RateRule {
   validFrom: string | null;
   validTo: string | null;
   isActive: boolean;
+  /**
+   * 0452: the rule's one price, per hour. When set it prices ANY length
+   * (lengthPrice), as app.price_slot does; null/absent = the legacy exact-length
+   * rows in rate_rule_prices.
+   */
+  hourlyPriceIqd?: IQD | null;
+}
+
+/**
+ * A length's price from an hourly price: round(hourly × minutes / 60), half up
+ * to a whole dinar. Twin of app.rate_rule_length_price (0452).
+ */
+export function lengthPrice(hourlyIqd: number, minutes: number): IQD {
+  return Math.floor((hourlyIqd * minutes + 30) / 60) as IQD;
 }
 
 export interface RateRulePrice {
@@ -67,7 +81,7 @@ export function indexRatePrices(prices: readonly RateRulePrice[]): RatePriceInde
  *
  * A rule is a candidate only if it is active, matches the court, the venue-local day of week,
  * the venue-local time window [startTime, endTime) at the SLOT START, the validFrom/validTo
- * date window (inclusive), and carries a price for the requested duration — a winning-tier
+ * date window (inclusive), and has an hourly price (0452: any length) or carries a price for the requested duration — a winning-tier
  * rule with no price for this duration falls through to the next candidate rather than
  * black-holing the slot. Midnight-crossing rule windows (endTime <= startTime) are unsupported
  * and never match. Returns null when no rule prices the slot.
@@ -97,6 +111,7 @@ export function resolveRateRule(
     if (slotMin < start || slotMin >= end) return false;
     if (r.validFrom !== null && local.date < r.validFrom) return false;
     if (r.validTo !== null && local.date > r.validTo) return false;
+    if (r.hourlyPriceIqd != null && durationMin > 0) return true;
     return priceByRule.get(r.id)?.has(durationMin) ?? false;
   });
 
@@ -109,6 +124,7 @@ export function resolveRateRule(
 
   const winner = candidates[0];
   if (!winner) return null;
+  if (winner.hourlyPriceIqd != null) return { ruleId: winner.id, priceIqd: lengthPrice(winner.hourlyPriceIqd, durationMin) };
   const priceIqd = priceByRule.get(winner.id)?.get(durationMin);
   if (priceIqd === undefined) return null; // unreachable given the filter; keeps types honest
   return { ruleId: winner.id, priceIqd };

@@ -24,7 +24,7 @@
  * /protocols, in place of a notice that names the owner.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { bookableDurations } from '@touch/core';
+import { bookableDurations, lengthPrice } from '@touch/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatIQD, formatNumber } from '@touch/i18n';
 import { supabase } from '../../lib/supabase';
@@ -57,7 +57,16 @@ import { PriceChangeButton, PriceLockNote, usePriceChangeStart } from './promoti
 import { DAY_KEYS, coversEveryDay, dayRuns, findTies, tiesFor, type Overlap, type RateRuleLike } from './rateRuleLogic';
 
 interface RuleRow extends RateRuleLike {
+  /** 0452: the rule's one price; every length is derived from it. */
+  hourly_price_iqd: number | null;
   rate_rule_prices: { duration_min: number; price_iqd: number }[];
+}
+
+/** The hourly price a rule shows: its own, else (a rule written before 0452) its 60-minute row. */
+function hourlyOf(rule: Pick<RuleRow, 'hourly_price_iqd' | 'rate_rule_prices'> | null | undefined): number | null {
+  if (!rule) return null;
+  if (rule.hourly_price_iqd != null) return rule.hourly_price_iqd;
+  return rule.rate_rule_prices.find((p) => p.duration_min === 60)?.price_iqd ?? null;
 }
 
 const RATE_RULES_KEY = ['rateRules'] as const;
@@ -90,7 +99,7 @@ export function RateRuleEditor({ embedded }: { embedded?: boolean } = {}) {
     queryFn: async (): Promise<RuleRow[]> => {
       const { data, error } = await supabase
         .from('rate_rules')
-        .select('*, rate_rule_prices(duration_min, price_iqd)')
+        .select('*, hourly_price_iqd, rate_rule_prices(duration_min, price_iqd)')
         .order('priority', { ascending: false });
       if (error) throw error;
       return data as unknown as RuleRow[];
@@ -168,17 +177,22 @@ export function RateRuleEditor({ embedded }: { embedded?: boolean } = {}) {
     {
       key: 'prices',
       header: tr('ws.manager.rates.prices'),
-      render: (r) => (
-        <span style={{ display: 'grid', fontVariantNumeric: 'tabular-nums', fontSize: 'var(--tp-fs-sm)' }}>
-          {[...r.rate_rule_prices]
-            .sort((a, b) => a.duration_min - b.duration_min)
-            .map((p) => (
-              <bdi key={p.duration_min}>
-                {breakAfterDot(tr('ws.manager.rates.priceLine', { minutes: formatNumber(p.duration_min, locale), price: formatIQD(p.price_iqd, locale) }))}
-              </bdi>
-            ))}
-        </span>
-      ),
+      render: (r) => {
+        const hourly = hourlyOf(r);
+        return (
+          <span style={{ display: 'grid', fontVariantNumeric: 'tabular-nums', fontSize: 'var(--tp-fs-sm)' }}>
+            {hourly != null && (
+              <bdi style={{ fontWeight: 600 }}>{tr('ws.manager.rates.hourlyLine', { price: formatIQD(hourly, locale) })}</bdi>
+            )}
+            {hourly != null &&
+              durations.map((d) => (
+                <bdi key={d} style={{ color: 'var(--tp-muted-fg)' }}>
+                  {breakAfterDot(tr('ws.manager.rates.priceLine', { minutes: formatNumber(d, locale), price: formatIQD(lengthPrice(hourly, d), locale) }))}
+                </bdi>
+              ))}
+          </span>
+        );
+      },
     },
     { key: 'priority', header: tr('ws.manager.rates.priority'), numeric: true, render: (r) => formatNumber(r.priority, locale) },
   ];
@@ -389,11 +403,8 @@ function RuleForm({
   const [validFrom, setValidFrom] = useState(rule?.valid_from ?? '');
   const [validTo, setValidTo] = useState(rule?.valid_to ?? '');
   const [isActive, setIsActive] = useState(rule?.is_active ?? true);
-  const [prices, setPrices] = useState<Record<number, number | null>>(() => {
-    const init: Record<number, number | null> = {};
-    for (const p of rule?.rate_rule_prices ?? []) init[p.duration_min] = p.price_iqd;
-    return init;
-  });
+  // 0452: one price per hour; every length is derived from it.
+  const [hourly, setHourly] = useState<number | null>(() => hourlyOf(rule));
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -401,10 +412,7 @@ function RuleForm({
     setBusy(true);
     setError(null);
     try {
-      const priceObj: Record<string, number> = {};
-      for (const [dur, price] of Object.entries(prices)) {
-        if (price !== null && price > 0) priceObj[dur] = price;
-      }
+      const priceObj: Record<string, number> = hourly !== null && hourly > 0 ? { '60': hourly } : {};
       await appRpc('upsert_rate_rule', {
         p_id: rule?.id ?? null,
         p_name: name,
@@ -427,7 +435,7 @@ function RuleForm({
     }
   }
 
-  const anyPrice = Object.values(prices).some((p) => p !== null && p > 0);
+  const anyPrice = hourly !== null && hourly > 0;
 
   return (
     <Panel
@@ -513,13 +521,16 @@ function RuleForm({
       <fieldset style={{ border: 'none', padding: 0, margin: 0, marginBlockEnd: 'var(--tp-sp-3)' }}>
         <legend style={{ fontSize: 'var(--tp-fs-sm)', fontWeight: 600, marginBlockEnd: 'var(--tp-sp-1)' }}>{tr('op.rates.prices')}</legend>
         <p style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)', marginBlockEnd: 'var(--tp-sp-2)' }}>{tr('ws.manager.rates.pricesHint')}</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: 'var(--tp-sp-2-5)' }}>
-          {durations.map((d) => (
-            <Field key={d} label={tr('op.rates.priceFor', { minutes: d })} style={{ marginBlockEnd: 0 }}>
-              <MoneyInput value={prices[d] ?? null} allowEmpty disabled={readOnly} onChange={(v) => setPrices((prev) => ({ ...prev, [d]: v }))} />
-            </Field>
-          ))}
-        </div>
+        <Field label={tr('ws.manager.rates.hourlyPrice')} required style={{ marginBlockEnd: 'var(--tp-sp-2)', maxInlineSize: '16rem' }}>
+          <MoneyInput value={hourly} allowEmpty disabled={readOnly} onChange={setHourly} />
+        </Field>
+        {anyPrice && (
+          <div aria-label={tr('ws.manager.rates.lengthsPreview')} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--tp-sp-1) var(--tp-sp-3)', fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)', fontVariantNumeric: 'tabular-nums' }}>
+            {durations.map((d) => (
+              <bdi key={d}>{tr('ws.manager.rates.priceLine', { minutes: formatNumber(d, locale), price: formatIQD(lengthPrice(hourly ?? 0, d), locale) })}</bdi>
+            ))}
+          </div>
+        )}
       </fieldset>
 
       <div style={{ marginBlockEnd: 'var(--tp-sp-3)' }}>

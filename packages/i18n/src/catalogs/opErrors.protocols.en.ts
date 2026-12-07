@@ -47,6 +47,7 @@ export const opErrorsProtocolsEn = {
   PURCHASE_NOT_FOUND: 'That purchase could not be found.',
   PURCHASE_ALREADY_RECEIVED: 'This purchase was already received.',
   SHOPPING_LABEL_REQUIRED: 'Pick an ingredient or write what to buy.',
+  RECEIPT_REQUIRED: 'Add a photo of the receipt before you save the purchase.',
   CAMPAIGN_DRAFT_LOCKED: 'The owner has picked up this draft, so it can no longer be changed here.',
   BLOCK_RANGE_INVALID: 'Each block has to end after it starts.',
   // Menu and price writers (operator only: nothing the phone calls raises them).

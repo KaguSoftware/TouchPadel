@@ -45,6 +45,7 @@ export const opErrorsProtocolsAr: DeepMessages<typeof opErrorsProtocolsEn> = {
   PURCHASE_NOT_FOUND: 'تعذّر العثور على عملية الشراء هذه.',
   PURCHASE_ALREADY_RECEIVED: 'استُلمت عملية الشراء هذه سابقًا.',
   SHOPPING_LABEL_REQUIRED: 'يُرجى اختيار مكوّن أو كتابة ما يجب شراؤه.',
+  RECEIPT_REQUIRED: 'أضف صورة الإيصال قبل حفظ عملية الشراء.',
   CAMPAIGN_DRAFT_LOCKED: 'تولّى المالك هذه المسودة، فلا يمكن تغييرها من هنا.',
   BLOCK_RANGE_INVALID: 'يجب أن ينتهي كل إيقاف للملعب بعد بدايته.',
   ITEM_IN_RELEASE:

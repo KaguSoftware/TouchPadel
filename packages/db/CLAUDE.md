@@ -17,6 +17,29 @@ is a line in that file.
 
 ## Migrations
 
+- **0452 (2026-12-07, court_hourly_rate; Majed: "the price for courts should be set from only 1
+  place"):** `rate_rules.hourly_price_iqd` is a rule's one price; `app.price_slot` (0210 no longer)
+  prices ANY length as `app.rate_rule_length_price(hourly, minutes)` = round(hourly × minutes / 60),
+  half up (twin `@touch/core` `lengthPrice`; `resolveRateRule` prefers it). A rule with no hourly
+  price (test fixtures, rows written straight into the table) still needs its exact length.
+  `rate_rule_prices` is DERIVED (`app.rate_rule_prices_regen`: 30..300 step 30 plus every length a
+  court of the rule sells; triggers `rate_rules_hourly_regen`, `courts_lengths_regen`) so older
+  phone builds, the protocol and the reports keep reading per-length rows. **0452 holds
+  `upsert_rate_rule_internal`** (0177 no longer): the map sets the hourly price (its "60" entry,
+  else the cheapest hour); the operator sends `{"60": <per hour>}`. A test that leaves an ACTIVE
+  all-courts rule behind now prices every length on every court: save probes switched off.
+  `tests/court-hourly-rate.test.ts`.
+- **0453–0454 (2026-12-07, checkin_water_receipts; Majed: 4 waters per padel booking, taken only
+  once its time has come AND the players are marked arrived; a driver's receipt is mandatory):**
+  0453 adds `movement_type` `checkin_water`. 0454: `reservations.arrived_at` (BEFORE trigger
+  `reservations_arrived_at` on any move to arrived, so `mark_reservation` is not re-issued),
+  `reservations.water_deducted_at`, `venue_settings.checkin_water_ingredient_id` /
+  `checkin_water_qty` (default 4, column-granted) set by `app.set_checkin_water` (manager,
+  owner), and the service-role `app.checkin_water_sweep()` (cron `tp_checkin_water` `*/2`): it
+  consumes from the café store in its OWN transaction because the lock order puts stock_batches
+  before reservations. **0454 holds `record_purchase`** (0166 no longer): `RECEIPT_REQUIRED` hint
+  receipt_path for a caller who is not a manager or the owner, checked after the lines.
+  `tests/checkin-water.test.ts`, `tests/shopping-purchases.test.ts`.
 - **0451 (2026-11-22, customer_player_insights; Majed: "a button inside that customers account
   page"):** the two derived player facts left `app.customer_record` (opening a customer waits on
   that one call, and on hosted's small box it ran past the 8 s timeout when the box was busy).

@@ -616,7 +616,7 @@ export const ownerEn = {
     descriptionHint: 'Optional. A short note about the court, like “Air-conditioned, glass walls”.',
     typeLabel: 'Indoor or outdoor',
     lengthsLabel: 'Booking lengths',
-    lengthsHint: 'How long a guest or the desk can book this court for. Each length needs a price under Rates.',
+    lengthsHint: 'How long a guest or the desk can book this court for. Every length is priced from its rate rule price per hour.',
     lengthsRequired: 'Choose at least one length.',
     openLabel: 'Open for booking',
     openOnHint: 'Guests and the desk can book this court.',

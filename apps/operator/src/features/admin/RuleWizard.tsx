@@ -5,6 +5,7 @@
  * Review's Save (`app.upsert_rate_rule`). A manager, who cannot save a rule,
  * keeps the read-only side panel and "Propose a new rate".
  */
+import { lengthPrice } from '@touch/core';
 import { useState } from 'react';
 import { appRpc } from '../../lib/appRpc';
 import { useLocale, pickName } from '../../lib/i18n';
@@ -26,6 +27,8 @@ export interface EditableRule extends RateRuleLike {
   valid_from: string | null;
   valid_to: string | null;
   is_active: boolean;
+  /** 0452: the rule's one price; every length is derived from it. */
+  hourly_price_iqd?: number | null;
   rate_rule_prices: { duration_min: number; price_iqd: number }[];
 }
 
@@ -57,15 +60,14 @@ export function RuleWizard({
   const [validFrom, setValidFrom] = useState(rule?.valid_from ?? '');
   const [validTo, setValidTo] = useState(rule?.valid_to ?? '');
   const [isActive, setIsActive] = useState(rule?.is_active ?? true);
-  const [prices, setPrices] = useState<Record<number, number | null>>(() => {
-    const init: Record<number, number | null> = {};
-    for (const p of rule?.rate_rule_prices ?? []) init[p.duration_min] = p.price_iqd;
-    return init;
-  });
+  // 0452: one price per hour (a rule from before it shows its 60-minute row).
+  const [hourly, setHourly] = useState<number | null>(
+    () => rule?.hourly_price_iqd ?? rule?.rate_rule_prices.find((p) => p.duration_min === 60)?.price_iqd ?? null,
+  );
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  const anyPrice = Object.values(prices).some((p) => p !== null && p > 0);
+  const anyPrice = hourly !== null && hourly > 0;
   const court = courts.find((c) => c.id === courtId);
   const dayList = DAY_KEYS.map((k, i) => (days.has(i) ? tr(`op.days.${k}`) : null)).filter(Boolean).join(' · ');
 
@@ -73,10 +75,7 @@ export function RuleWizard({
     setBusy(true);
     setError(null);
     try {
-      const priceObj: Record<string, number> = {};
-      for (const [dur, price] of Object.entries(prices)) {
-        if (price !== null && price > 0) priceObj[dur] = price;
-      }
+      const priceObj: Record<string, number> = hourly !== null && hourly > 0 ? { '60': hourly } : {};
       await appRpc('upsert_rate_rule', {
         p_id: rule?.id ?? null,
         p_name: name,
@@ -197,13 +196,19 @@ export function RuleWizard({
           content: (
             <>
               <p style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)', marginBlockEnd: 'var(--tp-sp-2)' }}>{tr('ws.manager.rates.pricesHint')}</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: 'var(--tp-sp-2-5)', marginBlockEnd: 'var(--tp-sp-3)' }}>
-                {durations.map((d) => (
-                  <Field key={d} label={tr('op.rates.priceFor', { minutes: d })} style={{ marginBlockEnd: 0 }}>
-                    <MoneyInput value={prices[d] ?? null} allowEmpty onChange={(v) => setPrices((prev) => ({ ...prev, [d]: v }))} />
-                  </Field>
-                ))}
-              </div>
+              <Field label={tr('ws.manager.rates.hourlyPrice')} required style={{ marginBlockEnd: 'var(--tp-sp-2)', maxInlineSize: '16rem' }}>
+                <MoneyInput value={hourly} allowEmpty onChange={setHourly} />
+              </Field>
+              {anyPrice && (
+                <div
+                  aria-label={tr('ws.manager.rates.lengthsPreview')}
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--tp-sp-1) var(--tp-sp-3)', fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)', fontVariantNumeric: 'tabular-nums', marginBlockEnd: 'var(--tp-sp-3)' }}
+                >
+                  {durations.map((d) => (
+                    <bdi key={d}>{tr('ws.manager.rates.priceLine', { minutes: formatNumber(d, locale), price: formatIQD(lengthPrice(hourly ?? 0, d), locale) })}</bdi>
+                  ))}
+                </div>
+              )}
               <WizardToggle checked={isActive} onChange={setIsActive} label={tr('op.rates.isActive')} hint={tr('ws.manager.rates.nonDestructive')} />
             </>
           ),
@@ -223,10 +228,10 @@ export function RuleWizard({
               label: tr('op.rates.prices'),
               value: (
                 <span style={{ display: 'grid' }}>
-                  {durations
-                    .filter((d) => (prices[d] ?? 0) > 0)
-                    .map((d) => (
-                      <bdi key={d}>{tr('ws.manager.rates.priceLine', { minutes: formatNumber(d, locale), price: formatIQD(prices[d]!, locale) })}</bdi>
+                  {anyPrice && <bdi style={{ fontWeight: 600 }}>{tr('ws.manager.rates.hourlyLine', { price: formatIQD(hourly ?? 0, locale) })}</bdi>}
+                  {anyPrice &&
+                    durations.map((d) => (
+                      <bdi key={d}>{tr('ws.manager.rates.priceLine', { minutes: formatNumber(d, locale), price: formatIQD(lengthPrice(hourly ?? 0, d), locale) })}</bdi>
                     ))}
                 </span>
               ),

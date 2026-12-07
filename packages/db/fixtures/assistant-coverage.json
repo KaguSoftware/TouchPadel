@@ -1726,7 +1726,16 @@
     "trg_customer_ban_guard": "excluded: service_role only — the 0449 trigger that refuses a new booking, seat, place or bill for a banned customer, never called by a client",
     "trg_customer_tag_member_repoint": "excluded: service_role only — the 0449 trigger that keeps an account merge from colliding on a tag the kept account already carries, never called by a client",
     "trg_merge_carry_ban": "excluded: service_role only — the 0449 trigger that carries a customer ban to the account kept by a merge, never called by a client",
-    "trg_profile_tags_tombstone": "excluded: service_role only — the account-deletion trigger that takes a deleted customer's tags off (0449), never called by a client"
+    "trg_profile_tags_tombstone": "excluded: service_role only — the account-deletion trigger that takes a deleted customer's tags off (0449), never called by a client",
+    "rate_rule_length_price": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "rate_rule_prices_regen": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "trg_court_lengths_regen": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "trg_rate_rule_hourly_regen": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "checkin_water_sweep": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "trg_reservation_arrived_at": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "set_checkin_water": "map:action",
+    "set_table_free": "map:action",
+    "orders_today": "map:action"
   },
   "routes": {
     "/admin": "map:page",
@@ -1871,7 +1880,8 @@
     "tp_tournament_sweep": "map:system",
     "tp_shop_reward_sweep": "map:system",
     "tp_venue_files_gc": "map:system",
-    "tp_reward_voucher_sweep": "map:system"
+    "tp_reward_voucher_sweep": "map:system",
+    "tp_checkin_water": "map:system"
   },
   "docs": {
     "API.md": "index:doc",

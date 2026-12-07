@@ -237,6 +237,7 @@ describe('capability matrix', () => {
     leaveStationWithoutPin: ['owner', 'manager', 'marketing'],
     // app.register_station's guard (0222): a manager or the owner registers a machine (F-49).
     registerStation: ['manager', 'owner'],
+    setCheckinWater: ['manager', 'owner'],
     startProtocolTournament: ['court_desk', 'manager', 'owner'],
     reviewIdeas: ['head_barista', 'head_chef', 'manager', 'owner'],
     writeTeachings: ['head_barista', 'head_chef', 'manager', 'owner'],
@@ -338,6 +339,8 @@ describe('capability matrix', () => {
         // The idle-lock timeout (F-48) and registering a station again (F-49).
         'setIdleLock',
         'registerStation',
+        // 0454: the water a padel booking includes.
+        'setCheckinWater',
         'marketingWork',
         'readProduction',
         'readPurchases',

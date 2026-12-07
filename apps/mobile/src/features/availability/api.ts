@@ -122,7 +122,7 @@ export async function fetchAvailabilityWindow(
 export async function fetchRateRules(client: Client, venueId: string): Promise<RateRuleRow[]> {
   const { data, error } = await client
     .from('rate_rules')
-    .select('id, court_id, days_of_week, start_time, end_time, priority, valid_from, valid_to, is_active')
+    .select('id, court_id, days_of_week, start_time, end_time, priority, valid_from, valid_to, is_active, hourly_price_iqd')
     .eq('is_active', true)
     .eq('venue_id', venueId);
   if (error) throw error;
