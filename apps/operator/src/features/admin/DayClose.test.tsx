@@ -127,6 +127,13 @@ async function countTheCash() {
   await waitFor(() => expect(closeButton().disabled).toBe(false));
 }
 
+/** On the Close step, opens the cashier shifts pop-up; resolves to its body. */
+async function openShifts() {
+  const [first] = await screen.findAllByRole('button', { name: 'Open the cashier shifts' });
+  await userEvent.click(first!);
+  return screen.findByTestId('day-close-shifts');
+}
+
 /** Opens one of the right column's tiles; resolves to its dialog. */
 async function openTile(testId: string) {
   await userEvent.click(await screen.findByTestId(testId));
@@ -249,21 +256,37 @@ describe('Day close ▸ Till shifts', () => {
     };
     mount();
     await countTheCash();
-    const step = await screen.findByTestId('day-close-shifts');
-    expect(screen.getByText('Cashier shifts')).toBeTruthy();
-    expect(await screen.findByText('1 still open')).toBeTruthy();
+    // On the step: the short shift and the open one under "Check before you close", the
+    // outside-a-shift station and the cross-day refunds under "For the record".
+    // Names and stations are isolated for bidi; read the words without the marks.
+    const plain = (el: Element) => (el.textContent ?? '').replace(/[\u2066-\u2069]/g, '');
+    const check = await screen.findByTestId('day-close-group-check');
+    await waitFor(() => expect(plain(check)).toContain('Maha’s shift short by 5,000 IQD'));
+    expect(plain(check)).toContain('Ali’s shift is still open');
+    const record = screen.getByTestId('day-close-group-record');
+    expect(within(record).getByTestId('day-close-record-outside').textContent).toContain('1 station took money outside a shift');
+    expect(record.textContent).toContain('Refunds made on this day for earlier days’ payments: 30,000 IQD in cash');
+    // Nothing about shifts holds the close.
+    expect(screen.queryByTestId('day-close-group-holds')).toBeNull();
+
+    const step = await openShifts();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Cashier shifts')).toBeTruthy();
+    expect(within(dialog).getByText('1 still open')).toBeTruthy();
     // The difference as a sign word, the open one as open.
     expect(within(step).getByText('Short by 5,000 IQD')).toBeTruthy();
     expect(within(step).getByText('Open')).toBeTruthy();
     expect(step.textContent).toContain('Closing the day ends an open shift without a count');
     expect(step.textContent).toContain('Taken outside a shift');
-    expect(step.textContent).toContain('Refunds made on this day for earlier days’ payments: 30,000 IQD in cash');
+    // The cross-day refunds are the pop-up's footer note.
+    expect(dialog.textContent).toContain('Refunds made on this day for earlier days’ payments: 30,000 IQD in cash');
     // Read with no dates: the open day's, narrowed to the session on screen.
     expect(calls.find((c) => c.fn === 'till_shift_list')?.args).toEqual({ p_from: null, p_to: null, p_station_id: null, p_staff_id: null });
 
+    await closeDialog();
     await countTheCash();
     // Still listed: a warning beside an open close.
-    expect(screen.getByTestId('day-close-shifts')).toBeTruthy();
+    expect(screen.getByTestId('day-close-group-check')).toBeTruthy();
   });
 
   // C-31, R27, R71 (coaching operator.md §5.18.1): a day whose refunds are
@@ -280,7 +303,7 @@ describe('Day close ▸ Till shifts', () => {
     online = { refunds_dated_by_shift: true };
     mount();
     await countTheCash();
-    const step = await screen.findByTestId('day-close-shifts');
+    const step = await screen.findByTestId('day-close-group-record');
     await waitFor(() => expect(step.textContent).toContain('They count in this day’s expected cash.'));
     expect(step.textContent).toContain('Refunds made on this day for earlier days’ payments: 30,000 IQD in cash');
     expect(step.textContent).not.toContain('leaves them out');
@@ -298,7 +321,8 @@ describe('Day close ▸ Till shifts', () => {
     online = { refunds_dated_by_shift: false };
     mount();
     await countTheCash();
-    const step = await screen.findByTestId('day-close-shifts');
+    await waitFor(() => expect(calls.some((c) => c.fn === 'day_close_online')).toBe(true));
+    const step = await screen.findByTestId('day-close-group-record');
     await waitFor(() => expect(calls.some((c) => c.fn === 'day_close_online')).toBe(true));
     expect(step.textContent).toContain('The day’s expected cash leaves them out.');
     expect(step.textContent).not.toContain('They count in');
@@ -309,8 +333,9 @@ describe('Day close ▸ Till shifts', () => {
     shifts = new AppRpcError('UNKNOWN', 'network down');
     mount();
     await countTheCash();
-    const step = await screen.findByTestId('day-close-shifts');
-    expect(within(step).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    const row = await screen.findByTestId('day-close-check-shifts-error');
+    expect(row.textContent).toContain('Cashier shifts could not be read');
+    expect(within(row).getByRole('button', { name: 'Try again' })).toBeTruthy();
     await countTheCash();
   });
 
@@ -492,8 +517,8 @@ describe('Day close ▸ the four screens', () => {
     // Card screen, then the close screen listing both figures.
     expect(await screen.findByLabelText('Card terminal total (IQD)')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('Cash counted')).toBeTruthy();
-    expect(screen.getByText('not entered')).toBeTruthy();
+    expect((await screen.findByTestId('day-close-record-cash')).textContent).toContain('Cash counted: 125,000 IQD');
+    expect(screen.getByTestId('day-close-check-card').textContent).toContain('Card terminal not entered');
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     // The count is still in the field.

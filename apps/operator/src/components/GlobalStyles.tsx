@@ -906,24 +906,30 @@ button.tp-nav-item { background: transparent; }
    Arabic. Colour is the whole affordance. */
 .tp-rail-back svg { color: var(--tp-rail-green); }
 .tp-rail-back:hover svg { color: var(--tp-rail-active-fg); }
-/* The rail's branch switcher (RailBranch): the branch name itself is the
-   control, a chevron beside it, no box until hovered, so it reads like the
-   static branch line a station shows. The name wraps rather than cutting off. */
-.tp-rail-branch { --tp-muted-fg: var(--tp-rail-muted); flex: 1; min-inline-size: 0; min-block-size: 2rem; margin-inline-start: calc(-1 * var(--tp-sp-1) - 1px); padding: 0.125rem var(--tp-sp-1); border: 1px solid transparent; border-radius: var(--tp-radius-ctl); background: transparent; color: inherit; font: inherit; }
+/* The rail's branch switcher (RailBranch): a box on the rail, a faint white
+   ground and the rail's border (Sait, 2026-12-09), the pin, the name and a
+   chevron inside. The name wraps rather than cutting off. */
+.tp-rail-branch { --tp-muted-fg: var(--tp-rail-muted); flex: 1; min-inline-size: 0; min-block-size: 2.25rem; padding: 0.375rem var(--tp-sp-2-5); border: 1px solid var(--tp-rail-border); border-radius: var(--tp-radius-ctl); background: color-mix(in srgb, var(--tp-brand-white) 8%, transparent); color: inherit; font: inherit; }
 .tp-rail-branch > span { white-space: normal !important; overflow-wrap: anywhere; line-height: 1.25; }
 /* Pin tip on the name's baseline, as on the static line (an svg's baseline is its bottom edge). */
 :root { --tp-branch-pin-drop: 0.15em; } /* the tip on the baseline read high; this sets it a touch lower */
 :is(.tp-rail-branch, .tp-page-branch) > span { align-items: baseline !important; }
 :is(.tp-rail-branch, .tp-page-branch) > span > svg { transform: translateY(var(--tp-branch-pin-drop)); }
 .tp-rail-branch > span > svg { color: var(--tp-rail-green); }
-.tp-rail-branch:hover, .tp-rail-branch[aria-expanded='true'] { background: var(--tp-rail-active); border-color: var(--tp-rail-border); }
+.tp-rail-branch:hover:not(:disabled), .tp-rail-branch[aria-expanded='true'] { background: var(--tp-rail-active); border-color: var(--tp-rail-green); }
 .tp-rail-branch:focus-visible { outline: 2px solid var(--tp-rail-green); outline-offset: 1px; }
 /* The same switcher on the workspace picker (BranchLine tone="page"): a
    visible pill, since on the light page it is the one control in the header. */
 .tp-page-branch { min-block-size: var(--tp-touch); padding-inline: var(--tp-sp-4) var(--tp-sp-3); border: 1px solid var(--tp-border); border-radius: var(--tp-radius-pill); background: var(--tp-surface); color: inherit; font: inherit; }
 .tp-page-branch svg:first-child { color: var(--tp-accent); }
-.tp-page-branch:hover, .tp-page-branch[aria-expanded='true'] { border-color: var(--tp-accent); background: var(--tp-hover); color: var(--tp-hover-fg); }
+.tp-page-branch:hover:not(:disabled), .tp-page-branch[aria-expanded='true'] { border-color: var(--tp-accent); background: var(--tp-hover); color: var(--tp-hover-fg); }
 .tp-page-branch:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
+/* Locked (a registered station, or someone at one branch): the same control,
+   full strength so the name stays readable, with no hover and a dimmed chevron. */
+:is(.tp-rail-branch, .tp-page-branch):disabled { opacity: 1; cursor: default !important; }
+.tp-rail-branch:disabled:hover { background: color-mix(in srgb, var(--tp-brand-white) 8%, transparent); border-color: var(--tp-rail-border); }
+.tp-page-branch:disabled:hover { border-color: var(--tp-border); background: var(--tp-surface); color: inherit; }
+:is(.tp-rail-branch, .tp-page-branch):disabled > svg:last-child { opacity: 0.4; }
 
 /* ---- tables ---- */
 .tp-table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -1930,6 +1936,8 @@ button.tp-rel-go { cursor: pointer; }
 .tp-fact-tile-value { flex: 1; display: flex; align-items: center; padding: var(--tp-sp-3); font-size: var(--tp-fs-2xl); font-weight: 700; line-height: 1.2; }
 .tp-branch-link { display: flex; align-items: center; justify-content: space-between; gap: var(--tp-sp-2); min-block-size: var(--tp-touch); padding-inline: var(--tp-sp-3); border-radius: var(--tp-radius-ctl); color: var(--tp-fg); text-decoration: none; }
 .tp-branch-link:hover { background: var(--tp-hover); color: var(--tp-hover-fg); }
+/* White cards: panels and headline tiles inside take --tp-card-white. Day close and its pop-ups for now (Saeed 2026-12-09). */
+.tp-white-cards { --tp-panel-body: var(--tp-card-white); --tp-headline-bg: var(--tp-card-white); }
 .tp-close-box { border-radius: var(--tp-radius-panel); background: var(--tp-panel-body); border: 1px solid var(--tp-panel-edge); padding: 1.125rem 1.25rem; display: flex; flex-direction: column; gap: var(--tp-sp-2-5); }
 .tp-close-box > h2 { margin: 0; font-size: var(--tp-fs-lg); font-weight: 700; color: var(--tp-danger-fg); }
 .tp-close-box > p { margin: 0; font-size: var(--tp-fs-md); }

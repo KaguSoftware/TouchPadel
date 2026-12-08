@@ -120,6 +120,8 @@ export const operatorVars = {
   // border; blue mode: a deep navy under a navy band (Sait, 2026-10-21).
   '--tp-panel-body': 'var(--tp-surface)',
   '--tp-panel-edge': 'var(--tp-border)',
+  // White cards, tried on Day close first (Saeed 2026-12-09, `.tp-white-cards`); blue mode keeps its panel navy.
+  '--tp-card-white': 'var(--tp-brand-white)',
   // The Breakdown's figure cards (Sait, 2026-10-19): one colour per card for
   // its title band and its outline, navy ink on the band, and a wash of the
   // same colour behind its rows (--tp-breakdown-wash-mix of the colour into

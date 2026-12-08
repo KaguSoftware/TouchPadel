@@ -2,22 +2,18 @@
  * The branch line in the rail header (multi-venue slice 4, plan MV1–MV8).
  *
  * - One branch: nothing (today's single-venue rail is unchanged).
- * - A registered station, or someone who works at one branch: a pin and the
- *   branch's name, so nobody wonders which location the screen is for.
- * - The owner, or a manager at two branches, on a machine that is not a
- *   registered station: the same row with a chevron, opening a menu of
- *   branches. Switching reloads every screen for the new branch
- *   (lib/venue.tsx).
+ * - Otherwise everyone sees the same switcher, a box with a pin, the branch's
+ *   name and a chevron, so nobody wonders which location the screen is for.
+ *   It opens only for the owner or a manager at two branches on a machine
+ *   that is not a registered station; a station is locked to its branch.
+ *   Switching reloads every screen for the new branch (lib/venue.tsx).
  *
- * It sits straight under the brand lockup, above the workspace title (Sait,
- * 2026-12-08): the branch is the widest scope on the screen, so it reads
- * first, and it stays in one spot whether or not a section's back control is
- * showing. No "Branch:" word on screen — under the logo the pin says it, and
- * the 208px rail has no room to spare; the full phrase is the accessible name.
+ * It is the rail header's last line, under the title, lead and back control
+ * (Sait, 2026-12-09). No "Branch:" word on screen — the pin says it, and the
+ * 208px rail has no room to spare; the full phrase is the accessible name.
  */
 import { useLocale, pickName } from '../lib/i18n';
 import { useVenue } from '../lib/venue';
-import { Icon } from './icons';
 import { SelectMenu } from './SelectMenu';
 
 /**
@@ -29,24 +25,13 @@ import { SelectMenu } from './SelectMenu';
 type Tone = 'rail' | 'page';
 
 const TONES = {
-  rail: { size: 'var(--tp-fs-sm)', color: 'var(--tp-brand-white)', pin: 'var(--tp-rail-green)', pinSize: 16, trigger: 'tp-rail-branch' },
-  page: { size: 'var(--tp-fs-lg)', color: 'var(--tp-heading)', pin: 'var(--tp-accent)', pinSize: 20, trigger: 'tp-page-branch' },
+  rail: { size: 'var(--tp-fs-sm)', color: 'var(--tp-brand-white)', trigger: 'tp-rail-branch' },
+  page: { size: 'var(--tp-fs-lg)', color: 'var(--tp-heading)', trigger: 'tp-page-branch' },
 } as const;
-
-/* The row is baseline-aligned and an icon's baseline is its bottom edge, so
-   the pin's tip stands on the name's baseline (Sait, 2026-12-08), on the
-   first line when a long name wraps. */
-function Pin({ tone }: { tone: Tone }) {
-  return (
-    <span aria-hidden="true" style={{ display: 'inline-flex', flexShrink: 0, color: TONES[tone].pin, transform: 'translateY(var(--tp-branch-pin-drop))' }}>
-      <Icon name="pin" size={TONES[tone].pinSize} />
-    </span>
-  );
-}
 
 export function BranchLine({ tone }: { tone: Tone }) {
   const { tr, locale } = useLocale();
-  const { venues, current, canSwitch, setBranch } = useVenue();
+  const { venues, current, canSwitch, stationBranchId, setBranch } = useVenue();
   if (venues.length <= 1 || !current) return null;
 
   const t = TONES[tone];
@@ -55,7 +40,7 @@ export function BranchLine({ tone }: { tone: Tone }) {
     alignItems: 'baseline',
     gap: 'var(--tp-sp-1-5)',
     lineHeight: 1.25,
-    marginBlockStart: tone === 'rail' ? 'var(--tp-sp-2)' : 0,
+    marginBlockStart: tone === 'rail' ? 'var(--tp-sp-2-5)' : 0,
     fontSize: t.size,
     fontWeight: 600,
     color: t.color,
@@ -64,20 +49,24 @@ export function BranchLine({ tone }: { tone: Tone }) {
     v.status === 'preparing' ? `${pickName(locale, v)} · ${tr('ws.branches.switcher.preparing')}` : pickName(locale, v);
   const spoken = tr('ws.branches.switcher.current', { name: label(current) });
 
-  const line = !canSwitch ? (
-    <p data-testid={`${tone}-branch`} style={{ ...rowStyle, marginInline: 0, marginBlockEnd: 0 }}>
-      <Pin tone={tone} />
-      <span className="tp-sr-only">{spoken}</span>
-      <span aria-hidden="true" style={{ flex: 1, minInlineSize: 0, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{label(current)}</span>
-    </p>
-  ) : (
-    <div data-testid={`${tone}-branch-switcher`} style={rowStyle}>
+  /* Everyone sees the same switcher (Sait, 2026-12-09), but it opens only
+     off a registered station, for the owner or a manager at two branches.
+     A station is locked to its branch: the control is there, greyed of its
+     hover, and says why on hover. */
+  const locked = !canSwitch;
+  const line = (
+    <div
+      data-testid={locked ? `${tone}-branch` : `${tone}-branch-switcher`}
+      title={locked && stationBranchId ? tr('ws.branches.switcher.thisStation') : undefined}
+      style={rowStyle}
+    >
       <SelectMenu
         className={t.trigger}
         aria-label={spoken}
         value={current.id}
+        disabled={locked}
         onChange={(id) => setBranch(id)}
-        options={venues.map((v) => ({ value: v.id, label: label(v), icon: 'pin' as const }))}
+        options={(locked ? [current] : venues).map((v) => ({ value: v.id, label: label(v), icon: 'pin' as const }))}
       />
     </div>
   );

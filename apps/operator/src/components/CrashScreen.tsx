@@ -14,7 +14,7 @@
  *   2. navigate to the role's home screen — the rest of the app is fine;
  *   3. reload the whole renderer.
  */
-import { Component, useState, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useLayoutEffect, useState, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { useLocale } from '../lib/i18n';
 import { captureException, describeError } from '../lib/telemetry';
 import { reportError, type ReportOutcome } from '../lib/monitoring';
@@ -40,15 +40,47 @@ import { Icon, type IconName } from './icons';
  * card lands mid-screen, and `min-block-size` lets the box grow rather than
  * clip when the window is too short for the card.
  */
-function wrapStyle(fullBleed: boolean): CSSProperties {
+function wrapStyle(fullBleed: boolean, fill: number | null = null): CSSProperties {
   return {
     display: 'flex',
-    minBlockSize: fullBleed ? '100vh' : '100%',
+    minBlockSize: fullBleed ? '100vh' : fill !== null ? `${fill}px` : '100%',
+    boxSizing: 'border-box',
     alignItems: 'center',
     justifyContent: 'center',
     paddingBlock: 'var(--tp-sp-6)',
     paddingInline: 'var(--tp-sp-6)',
   };
+}
+
+/**
+ * The height left in the scrolling <main> below where the panel starts.
+ *
+ * `min-block-size: 100%` only resolves when every box between <main> and the
+ * panel has a definite height. A route nested in a layout (Financial > Cash,
+ * 2026-12-09) renders its error inside that layout's wrapper, which has none,
+ * so the card sat at the top of an empty page. Measuring <main> holds wherever
+ * the panel lands; until the first measure (and in tests) the 100% stays.
+ */
+function useMainFill(enabled: boolean): [(el: HTMLDivElement | null) => void, number | null] {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [fill, setFill] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!enabled || !el) return;
+    const main = el.closest('main');
+    if (!main) return;
+    const measure = () => {
+      const cs = getComputedStyle(main);
+      const padEnd = parseFloat(cs.paddingBlockEnd) || 0;
+      const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      setFill(Math.max(0, main.clientHeight - top - padEnd));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(main);
+    return () => ro.disconnect();
+  }, [enabled, el]);
+  return [setEl, fill];
 }
 
 /**
@@ -201,8 +233,9 @@ export function CrashPanel({
   fullBleed?: boolean;
 }) {
   const { tr } = useLocale();
+  const [wrapRef, fill] = useMainFill(!fullBleed);
   return (
-    <div style={wrapStyle(fullBleed)}>
+    <div ref={wrapRef} style={wrapStyle(fullBleed, fill)}>
       <div style={panelCard} role="alert">
         <PanelHeader icon="alert" title={tr('op.crash.title')} body={tr('op.crash.body')} />
         <div style={stack}>
@@ -276,8 +309,9 @@ export function NotFoundPanel({
   fullBleed?: boolean;
 }) {
   const { tr } = useLocale();
+  const [wrapRef, fill] = useMainFill(!fullBleed);
   return (
-    <div style={wrapStyle(fullBleed)}>
+    <div ref={wrapRef} style={wrapStyle(fullBleed, fill)}>
       <div style={panelCard} role="alert">
         <PanelHeader icon="search" title={tr('op.crash.notFoundTitle')} body={tr('op.crash.notFoundBody')} />
         {/* Restart stays only as the last resort when there is no home to

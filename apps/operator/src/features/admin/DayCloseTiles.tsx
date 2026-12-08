@@ -117,6 +117,42 @@ export function CheckCard({
 }
 
 /**
+ * The Close step's three groups (Saeed 2026-12-09, "Close the day — step 4
+ * options" C): what holds the close, what to check before closing, and what is
+ * there for the record. A white box with the group's name in its tone, then
+ * one line per item: the round mark, a main and a muted line, and the item's
+ * one button. A group with nothing in it is not drawn.
+ */
+export function CloseGroup({ tone, title, testId, children }: { tone: CardTone; title: string; testId?: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label={title}
+      data-testid={testId}
+      style={{ background: 'var(--tp-branch-tile)', border: '1px solid var(--tp-border)', borderRadius: TILE_RADIUS, paddingBlock: 'var(--tp-sp-2-5) var(--tp-sp-1)', paddingInline: 'var(--tp-sp-3)' }}
+    >
+      <h3 style={{ margin: 0, paddingBlockEnd: 'var(--tp-sp-1-5)', fontSize: 'var(--tp-fs-xs)', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: CARD_TONE[tone].ink }}>{title}</h3>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{children}</ul>
+    </section>
+  );
+}
+
+export function CloseItem({ tone, main, sub, action, testId }: { tone: CardTone; main: ReactNode; sub?: ReactNode; action?: ReactNode; testId?: string }) {
+  const t = CARD_TONE[tone];
+  return (
+    <li data-testid={testId} style={{ display: 'flex', alignItems: 'center', gap: 'var(--tp-sp-3)', paddingBlock: 'var(--tp-sp-2-5)', borderBlockStart: '1px solid var(--tp-surface-2)' }}>
+      <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', inlineSize: '1.75rem', blockSize: '1.75rem', borderRadius: 'var(--tp-radius-pill)', background: t.ground, color: t.ink, flex: 'none' }}>
+        {tone === 'ok' ? <Icon name="check" size={14} strokeWidth={3} /> : <span style={{ fontSize: 'var(--tp-fs-sm)', fontWeight: 700 }}>!</span>}
+      </span>
+      <span style={{ display: 'grid', flex: 1, minInlineSize: 0 }}>
+        <span style={{ fontSize: 'var(--tp-fs-sm)', fontWeight: 600, overflowWrap: 'anywhere' }}>{main}</span>
+        {sub != null && <span style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)', marginBlockStart: '2px', overflowWrap: 'anywhere' }}>{sub}</span>}
+      </span>
+      {action != null && <span style={{ flex: 'none' }}>{action}</span>}
+    </li>
+  );
+}
+
+/**
  * One section of the right column, as the platform's headline card
  * (HeadlineFigure, Majed 2026-12-08): the coloured strip its place in the row
  * gives it, the label, the one figure, a line under it, and the drill arrow.
@@ -234,7 +270,7 @@ export function DetailFrame({
       onClose={onClose}
       panelWidth={FRAME_WIDTH}
       bare={(close) => (
-        <div data-testid={testId} style={{ display: 'flex', flexDirection: 'column', blockSize: FRAME_HEIGHT, minBlockSize: 0 }}>
+        <div className="tp-white-cards" data-testid={testId} style={{ display: 'flex', flexDirection: 'column', blockSize: FRAME_HEIGHT, minBlockSize: 0 }}>
           {/* The Panel's band: Touch Blue on paper, navy in blue mode. */}
           <div
             className="tp-band"

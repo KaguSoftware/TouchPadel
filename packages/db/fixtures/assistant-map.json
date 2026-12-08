@@ -1,5 +1,5 @@
 {
-  "generated_from": "183ee280b7e11cd480650709cdb9fd86a0ee5ceb",
+  "generated_from": "a3aa1eb5ea4a8b076d85388c5e224badb3d0b2e5",
   "chunks": [
     {
       "kind": "page",
@@ -28814,7 +28814,7 @@
       "ref": "label:ws.branches.switcher",
       "lang": "ar",
       "title": "ws.branches.switcher (packages/i18n/src/catalogs/ws/branches.ar.ts)",
-      "body": "label: الفرع\nall: كل الفروع\nthisStation: فرع هذه المحطة\npreparing: قيد التجهيز",
+      "body": "label: الفرع\ncurrent: الفرع: {name}\nall: كل الفروع\nthisStation: فرع هذه المحطة\npreparing: قيد التجهيز",
       "route": null
     },
     {
@@ -28822,7 +28822,7 @@
       "ref": "label:ws.branches.switcher",
       "lang": "en",
       "title": "ws.branches.switcher (packages/i18n/src/catalogs/ws/branches.en.ts)",
-      "body": "label: Branch\nall: All branches\nthisStation: This station’s branch\npreparing: Preparing",
+      "body": "label: Branch\ncurrent: Branch: {name}\nall: All branches\nthisStation: This station’s branch\npreparing: Preparing",
       "route": null
     },
     {
@@ -34878,7 +34878,7 @@
       "ref": "label:ws.manager.dayClose#2~2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "record.linesLeft.many: {count} بندًا متبقيًا\ncheck.tabsOpen.few: {count} فواتير لا تزال مفتوحة\ncheck.tabsOpen.many: {count} فاتورة لا تزال مفتوحة\ncheck.tabsOpen.other: {count} فاتورة لا تزال مفتوحة\ncheck.tabsClear: لم يبقَ شيء في كاشير الكافيه.\ncheck.syncWaiting.zero: المحطة متزامنة\ncheck.syncWaiting.one: تغيير واحد بانتظار المزامنة\ncheck.syncWaiting.two: تغييران بانتظار المزامنة\ncheck.syncWaiting.few: {count} تغييرات بانتظار المزامنة\ncheck.syncWaiting.many: {count} تغييرًا بانتظار المزامنة\ncheck.syncWaiting.other: {count} تغيير بانتظار المزامنة\ncheck.syncClear: لا شيء بالانتظار.\ncheck.syncLabel: مزامنة المحطة\ncheck.cashFirst: يمكنك عدّ النقد الآن. ينتظر الإغلاق هذه البنود.\nnext: التالي\nback: رجوع\nshowFigures: اعرض أرقام اليوم\nhideFigures: أخفِ أرقام اليوم",
+      "body": "record.linesLeft.many: {count} بندًا متبقيًا\ncheck.tabsOpen.few: {count} فواتير لا تزال مفتوحة\ncheck.tabsOpen.many: {count} فاتورة لا تزال مفتوحة\ncheck.tabsOpen.other: {count} فاتورة لا تزال مفتوحة\ncheck.tabsClear: لم يبقَ شيء في كاشير الكافيه.\ncheck.syncWaiting.zero: المحطة متزامنة\ncheck.syncWaiting.one: تغيير واحد بانتظار المزامنة\ncheck.syncWaiting.two: تغييران بانتظار المزامنة\ncheck.syncWaiting.few: {count} تغييرات بانتظار المزامنة\ncheck.syncWaiting.many: {count} تغييرًا بانتظار المزامنة\ncheck.syncWaiting.other: {count} تغيير بانتظار المزامنة\ncheck.syncClear: لا شيء بالانتظار.\ncheck.syncLabel: مزامنة المحطة\ncheck.syncStates.waiting: بانتظار الإرسال\ncheck.syncStates.refused: مرفوض\ncheck.syncDetails: عرض التفاصيل\ncheck.syncDetailsOpen: عرض التغييرات التي تنتظر المزامنة",
       "route": "/admin/day-close"
     },
     {
@@ -34886,7 +34886,7 @@
       "ref": "label:ws.manager.dayClose#2~2",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "record.adjustments.zero: No PIN-authorised adjustments\ncheck.tabsOpen.other: {count} tabs still open\ncheck.tabsClear: Nothing left at the café cashier.\ncheck.syncWaiting.zero: Station synced\ncheck.syncWaiting.one: 1 change waiting to sync\ncheck.syncWaiting.two: 2 changes waiting to sync\ncheck.syncWaiting.few: {count} changes waiting to sync\ncheck.syncWaiting.many: {count} changes waiting to sync\ncheck.syncWaiting.other: {count} changes waiting to sync\ncheck.syncClear: Nothing waiting.\ncheck.syncLabel: Station sync\ncheck.cashFirst: You can count the cash now. The close waits for these.\nnext: Next\nback: Back\nshowFigures: Show today’s figures\nhideFigures: Hide today’s figures\nchecksClear: No open tabs, and this station is synced.\nsteps.tabs: Settle or void every open tab",
+      "body": "record.adjustments.zero: No PIN-authorised adjustments\ncheck.tabsOpen.other: {count} tabs still open\ncheck.tabsClear: Nothing left at the café cashier.\ncheck.syncWaiting.zero: Station synced\ncheck.syncWaiting.one: 1 change waiting to sync\ncheck.syncWaiting.two: 2 changes waiting to sync\ncheck.syncWaiting.few: {count} changes waiting to sync\ncheck.syncWaiting.many: {count} changes waiting to sync\ncheck.syncWaiting.other: {count} changes waiting to sync\ncheck.syncClear: Nothing waiting.\ncheck.syncLabel: Station sync\ncheck.syncStates.waiting: Waiting to send\ncheck.syncStates.refused: Refused\ncheck.syncDetails: See details\ncheck.syncDetailsOpen: See the changes waiting to sync\ncheck.syncBadge: {count} waiting\ncheck.syncAllDone: Everything has synced.",
       "route": "/admin/day-close"
     },
     {
@@ -34894,7 +34894,7 @@
       "ref": "label:ws.manager.dayClose#2~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "record.linesLeft.many: {count} بندًا متبقيًا\ncheck.syncLabel: مزامنة المحطة\ncheck.cashFirst: يمكنك عدّ النقد الآن. ينتظر الإغلاق هذه البنود.\nnext: التالي\nback: رجوع\nshowFigures: اعرض أرقام اليوم\nhideFigures: أخفِ أرقام اليوم\nchecksClear: لا فواتير مفتوحة، وهذه المحطة متزامنة.\nsteps.tabs: سوِّ كل فاتورة مفتوحة أو ألغِها\nsteps.tabsDone: لا فواتير مفتوحة\nsteps.tabsLeft: لا تزال مفتوحة: {count}\nsteps.tabsHint: افتح كل فاتورة في كاشير الكافيه، ثم استلم دفعتها أو ألغِها. تُحدَّث هذه القائمة تلقائيًا.\nsteps.sync: انتظر حتى تُكمل هذه المحطة المزامنة\nsteps.syncDone: تمت مزامنة كل شيء\nsteps.syncLeft: بانتظار المزامنة: {count}\nsteps.count: عُدّ النقد في الدرج\nsteps.countDone: تم العدّ\nsteps.card: أدخل إجمالي جهاز البطاقة\nsteps.cardOptional: اختياري\nsteps.close: أغلق اليوم",
+      "body": "record.linesLeft.many: {count} بندًا متبقيًا\ncheck.syncLabel: مزامنة المحطة\ncheck.syncStates.waiting: بانتظار الإرسال\ncheck.syncStates.refused: مرفوض\ncheck.syncDetails: عرض التفاصيل\ncheck.syncDetailsOpen: عرض التغييرات التي تنتظر المزامنة\ncheck.syncBadge: {count} بالانتظار\ncheck.syncAllDone: تمت مزامنة كل شيء.\ncheck.cashFirst: يمكنك عدّ النقد الآن. ينتظر الإغلاق هذه البنود.\nnext: التالي\nback: رجوع\nshowFigures: اعرض أرقام اليوم\nhideFigures: أخفِ أرقام اليوم\nchecksClear: لا فواتير مفتوحة، وهذه المحطة متزامنة.\nsteps.tabs: سوِّ كل فاتورة مفتوحة أو ألغِها\nsteps.tabsDone: لا فواتير مفتوحة\nsteps.tabsLeft: لا تزال مفتوحة: {count}\nsteps.tabsHint: افتح كل فاتورة في كاشير الكافيه، ثم استلم دفعتها أو ألغِها. تُحدَّث هذه القائمة تلقائيًا.\nsteps.sync: انتظر حتى تُكمل هذه المحطة المزامنة",
       "route": "/admin/day-close"
     },
     {
@@ -34902,7 +34902,7 @@
       "ref": "label:ws.manager.dayClose#2~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "record.adjustments.zero: No PIN-authorised adjustments\nnext: Next\nback: Back\nshowFigures: Show today’s figures\nhideFigures: Hide today’s figures\nchecksClear: No open tabs, and this station is synced.\nsteps.tabs: Settle or void every open tab\nsteps.tabsDone: No open tabs\nsteps.tabsLeft: {count} still open\nsteps.tabsHint: Open each one at the café cashier and take the payment or void it. This list updates by itself.\nsteps.sync: Let this station finish syncing\nsteps.syncDone: Everything is synced\nsteps.syncLeft: {count} waiting\nsteps.count: Count the cash in the drawer\nsteps.countDone: Counted\nsteps.card: Enter the card terminal total\nsteps.cardOptional: Optional\nsteps.close: Close the day\nopenTab: Open at the café cashier\nopenBooking: Open booking\ntabTable: Table {number}",
+      "body": "record.adjustments.zero: No PIN-authorised adjustments\ncheck.syncStates.refused: Refused\ncheck.syncDetails: See details\ncheck.syncDetailsOpen: See the changes waiting to sync\ncheck.syncBadge: {count} waiting\ncheck.syncAllDone: Everything has synced.\ncheck.cashFirst: You can count the cash now. The close waits for these.\nnext: Next\nback: Back\nshowFigures: Show today’s figures\nhideFigures: Hide today’s figures\nchecksClear: No open tabs, and this station is synced.\nsteps.tabs: Settle or void every open tab\nsteps.tabsDone: No open tabs\nsteps.tabsLeft: {count} still open\nsteps.tabsHint: Open each one at the café cashier and take the payment or void it. This list updates by itself.\nsteps.sync: Let this station finish syncing\nsteps.syncDone: Everything is synced\nsteps.syncLeft: {count} waiting",
       "route": "/admin/day-close"
     },
     {
@@ -34910,7 +34910,7 @@
       "ref": "label:ws.manager.dayClose#2~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "record.linesLeft.many: {count} بندًا متبقيًا\nsteps.syncLeft: بانتظار المزامنة: {count}\nsteps.count: عُدّ النقد في الدرج\nsteps.countDone: تم العدّ\nsteps.card: أدخل إجمالي جهاز البطاقة\nsteps.cardOptional: اختياري\nsteps.close: أغلق اليوم\nopenTab: فتح في كاشير الكافيه\nopenBooking: فتح الحجز\ntabTable: طاولة {number}\ntabUnnamed: فاتورة بلا اسم\nwrites.order: طلب\nwrites.payment: دفعة\nwrites.booking: حجز\nwrites.waiterCall: نداء النادل",
+      "body": "record.linesLeft.many: {count} بندًا متبقيًا\nsteps.tabsLeft: لا تزال مفتوحة: {count}\nsteps.tabsHint: افتح كل فاتورة في كاشير الكافيه، ثم استلم دفعتها أو ألغِها. تُحدَّث هذه القائمة تلقائيًا.\nsteps.sync: انتظر حتى تُكمل هذه المحطة المزامنة\nsteps.syncDone: تمت مزامنة كل شيء\nsteps.syncLeft: بانتظار المزامنة: {count}\nsteps.count: عُدّ النقد في الدرج\nsteps.countDone: تم العدّ\nsteps.card: أدخل إجمالي جهاز البطاقة",
       "route": "/admin/day-close"
     },
     {
@@ -34918,7 +34918,7 @@
       "ref": "label:ws.manager.dayClose#2~4",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "record.adjustments.zero: No PIN-authorised adjustments\nsteps.card: Enter the card terminal total\nsteps.cardOptional: Optional\nsteps.close: Close the day\nopenTab: Open at the café cashier\nopenBooking: Open booking\ntabTable: Table {number}\ntabUnnamed: Tab without a name\nwrites.order: Order\nwrites.payment: Payment\nwrites.booking: Booking\nwrites.waiterCall: Waiter call\nwrites.waste: Waste record\nwrites.tab: New tab",
+      "body": "record.adjustments.zero: No PIN-authorised adjustments\nsteps.sync: Let this station finish syncing\nsteps.syncDone: Everything is synced\nsteps.syncLeft: {count} waiting\nsteps.count: Count the cash in the drawer\nsteps.countDone: Counted\nsteps.card: Enter the card terminal total\nsteps.cardOptional: Optional\nsteps.close: Close the day\nopenTab: Open at the café cashier",
       "route": "/admin/day-close"
     },
     {
@@ -34926,7 +34926,7 @@
       "ref": "label:ws.manager.dayClose#3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "writes.waste: تسجيل هدر\nwrites.tab: فاتورة جديدة\nwrites.discount: خصم\nwrites.refund: استرداد\nwrites.voidLine: سطر ملغى\nwrites.tabRemoval: حذف فاتورة\nwrites.billClose: إغلاق فاتورة بمبلغ صفر\nwrites.savedOffline: حُفظ دون اتصال\nwrites.other: تغيير\nopeningFloat: الرصيد الافتتاحي\ncashPayments: النقد المستلم اليوم\ncardPayments: البطاقة المستلمة اليوم\ndeskCash: النقد المستلم في مكتب الملاعب\ndeskCashHint: محسوب ضمن النقد المستلم اليوم. وهو في صندوق نقد مكتب الملاعب، فعُدّ ذلك الصندوق أيضًا.\ndeskCard: البطاقة المستلمة في مكتب الملاعب\ndeskCardHint: محسوبة ضمن البطاقة المستلمة اليوم.\nunpaid.title: لُعبت اليوم ولم تُدفع\nunpaid.badge: غير مدفوع: {count}\nunpaid.lead: لُعبت هذه الحجوزات ولم تُستلم رسوم الملعب. لا يزال بإمكانك إغلاق اليوم.\nunpaid.owed: المستحق",
+      "body": "steps.cardOptional: اختياري\nsteps.close: أغلق اليوم\nopenTab: فتح في كاشير الكافيه\nopenBooking: فتح الحجز\ntabTable: طاولة {number}\ntabUnnamed: فاتورة بلا اسم\nwrites.order: طلب\nwrites.payment: دفعة\nwrites.booking: حجز\nwrites.waiterCall: نداء النادل\nwrites.waste: تسجيل هدر\nwrites.tab: فاتورة جديدة\nwrites.discount: خصم\nwrites.refund: استرداد\nwrites.voidLine: سطر ملغى\nwrites.tabRemoval: حذف فاتورة\nwrites.billClose: إغلاق فاتورة بمبلغ صفر\nwrites.savedOffline: حُفظ دون اتصال\nwrites.other: تغيير\nopeningFloat: الرصيد الافتتاحي\ncashPayments: النقد المستلم اليوم\ncardPayments: البطاقة المستلمة اليوم\ndeskCash: النقد المستلم في مكتب الملاعب\ndeskCashHint: محسوب ضمن النقد المستلم اليوم. وهو في صندوق نقد مكتب الملاعب، فعُدّ ذلك الصندوق أيضًا.",
       "route": "/admin/day-close"
     },
     {
@@ -34934,7 +34934,7 @@
       "ref": "label:ws.manager.dayClose#3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "writes.discount: Discount\nwrites.refund: Refund\nwrites.voidLine: Voided line\nwrites.tabRemoval: Tab removal\nwrites.billClose: Bill closed at zero\nwrites.savedOffline: Saved offline\nwrites.other: Change\nopeningFloat: Opening float\ncashPayments: Cash taken today\ncardPayments: Card taken today\ndeskCash: Cash taken at the court desk\ndeskCashHint: Already in the cash taken today. It is in the court desk’s cash box, so count that box too.\ndeskCard: Card taken at the court desk\ndeskCardHint: Already in the card taken today.\nunpaid.title: Played today, not paid\nunpaid.badge: {count} not paid\nunpaid.lead: These bookings were played but their court fee was not taken. You can still close the day.\nunpaid.owed: Still owed\nunpaid.noName: Guest without a name",
+      "body": "openBooking: Open booking\ntabTable: Table {number}\ntabUnnamed: Tab without a name\nwrites.order: Order\nwrites.payment: Payment\nwrites.booking: Booking\nwrites.waiterCall: Waiter call\nwrites.waste: Waste record\nwrites.tab: New tab\nwrites.discount: Discount\nwrites.refund: Refund\nwrites.voidLine: Voided line\nwrites.tabRemoval: Tab removal\nwrites.billClose: Bill closed at zero\nwrites.savedOffline: Saved offline\nwrites.other: Change\nopeningFloat: Opening float\ncashPayments: Cash taken today\ncardPayments: Card taken today\ndeskCash: Cash taken at the court desk\ndeskCashHint: Already in the cash taken today. It is in the court desk’s cash box, so count that box too.\ndeskCard: Card taken at the court desk\ndeskCardHint: Already in the card taken today.",
       "route": "/admin/day-close"
     },
     {
@@ -34942,7 +34942,7 @@
       "ref": "label:ws.manager.dayClose#3~2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "writes.waste: تسجيل هدر\nunpaid.title: لُعبت اليوم ولم تُدفع\nunpaid.badge: غير مدفوع: {count}\nunpaid.lead: لُعبت هذه الحجوزات ولم تُستلم رسوم الملعب. لا يزال بإمكانك إغلاق اليوم.\nunpaid.owed: المستحق\nunpaid.noName: ضيف بلا اسم\ncountedCash: النقد المعدود (د.ع)\ncountedHint: كل ما في الدرج بما فيه الرصيد الافتتاحي. يُحسب المبلغ المتوقع وأي فرق عند إغلاق اليوم.\ncardBatch: إجمالي جهاز البطاقة (د.ع)\ncardBatchHint: الإجمالي المطبوع على إيصال نهاية اليوم من الجهاز. اتركه فارغًا إن لم يدفع أحد بالبطاقة.\nnotes: ملاحظات الإغلاق\nnotesHint: اختياري. أي شيء يجب أن يعرفه المالك عن عدّ اليوم.\ncloseBtn: إغلاق اليوم\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟",
+      "body": "steps.cardOptional: اختياري\ncardPayments: البطاقة المستلمة اليوم\ndeskCash: النقد المستلم في مكتب الملاعب\ndeskCashHint: محسوب ضمن النقد المستلم اليوم. وهو في صندوق نقد مكتب الملاعب، فعُدّ ذلك الصندوق أيضًا.\ndeskCard: البطاقة المستلمة في مكتب الملاعب\ndeskCardHint: محسوبة ضمن البطاقة المستلمة اليوم.\nunpaid.title: لُعبت اليوم ولم تُدفع\nunpaid.badge: غير مدفوع: {count}\nunpaid.lead: لُعبت هذه الحجوزات ولم تُستلم رسوم الملعب. لا يزال بإمكانك إغلاق اليوم.\nunpaid.owed: المستحق\nunpaid.noName: ضيف بلا اسم\ncountedCash: النقد المعدود (د.ع)\ncountedHint: كل ما في الدرج بما فيه الرصيد الافتتاحي. يُحسب المبلغ المتوقع وأي فرق عند إغلاق اليوم.\ncardBatch: إجمالي جهاز البطاقة (د.ع)\ncardBatchHint: الإجمالي المطبوع على إيصال نهاية اليوم من الجهاز. اتركه فارغًا إن لم يدفع أحد بالبطاقة.\nnotes: ملاحظات الإغلاق",
       "route": "/admin/day-close"
     },
     {
@@ -34950,7 +34950,7 @@
       "ref": "label:ws.manager.dayClose#3~2",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "writes.discount: Discount\nunpaid.badge: {count} not paid\nunpaid.lead: These bookings were played but their court fee was not taken. You can still close the day.\nunpaid.owed: Still owed\nunpaid.noName: Guest without a name\ncountedCash: Counted cash (IQD)\ncountedHint: Everything in the drawer, float included. The expected amount and any difference are worked out when the day closes.\ncardBatch: Card terminal total (IQD)\ncardBatchHint: The total on the terminal’s end-of-day slip. Leave it blank if nobody paid by card.\nnotes: Closing notes\nnotesHint: Optional. Anything the owner should know about today’s count.\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.",
+      "body": "openBooking: Open booking\ndeskCashHint: Already in the cash taken today. It is in the court desk’s cash box, so count that box too.\ndeskCard: Card taken at the court desk\ndeskCardHint: Already in the card taken today.\nunpaid.title: Played today, not paid\nunpaid.badge: {count} not paid\nunpaid.lead: These bookings were played but their court fee was not taken. You can still close the day.\nunpaid.owed: Still owed\nunpaid.noName: Guest without a name\ncountedCash: Counted cash (IQD)\ncountedHint: Everything in the drawer, float included. The expected amount and any difference are worked out when the day closes.\ncardBatch: Card terminal total (IQD)\ncardBatchHint: The total on the terminal’s end-of-day slip. Leave it blank if nobody paid by card.\nnotes: Closing notes",
       "route": "/admin/day-close"
     },
     {
@@ -34958,7 +34958,7 @@
       "ref": "label:ws.manager.dayClose#3~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "writes.waste: تسجيل هدر\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟\nconfirmBody: النقد المعدود: {cash}. جهاز البطاقة: {card}. لا يمكن التراجع عن هذا، ولن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي.\nnotEntered: لم يُدخل\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي\ncashExpected: النقد المتوقع\ncashCounted: النقد المعدود\ndifference: الفرق\ncardExpected: البطاقة المتوقعة\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر",
+      "body": "steps.cardOptional: اختياري\ncardBatch: إجمالي جهاز البطاقة (د.ع)\ncardBatchHint: الإجمالي المطبوع على إيصال نهاية اليوم من الجهاز. اتركه فارغًا إن لم يدفع أحد بالبطاقة.\nnotes: ملاحظات الإغلاق\nnotesHint: اختياري. أي شيء يجب أن يعرفه المالك عن عدّ اليوم.\ncloseBtn: إغلاق اليوم\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟\nconfirmBody: النقد المعدود: {cash}. جهاز البطاقة: {card}. لا يمكن التراجع عن هذا، ولن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي.\nnotEntered: لم يُدخل\ncloseStep.holds: يمنع الإغلاق\ncloseStep.check: راجِع قبل الإغلاق\ncloseStep.record: للسجل\ncloseStep.reviewTabs: مراجعة الحسابات",
       "route": "/admin/day-close"
     },
     {
@@ -34966,7 +34966,7 @@
       "ref": "label:ws.manager.dayClose#3~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "writes.discount: Discount\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.\nconfirmTitle: Close business day {date}?\nconfirmBody: Counted cash: {cash}. Card terminal: {card}. This cannot be undone, and the café cashier cannot take orders until the next day is opened.\nnotEntered: not entered\nclosedTitle: Business day {date} is closed\nclosedLead: These are the final figures, worked out by the server.\nnextDay: Open the next day\ncashExpected: Cash expected\ncashCounted: Cash counted\ndifference: Difference\ncardExpected: Card expected\ncardBatchShort: Card terminal\nvarianceOver: Over by {amount}\nvarianceShort: Short by {amount}\nvarianceExact: Matches",
+      "body": "openBooking: Open booking\ncardBatch: Card terminal total (IQD)\ncardBatchHint: The total on the terminal’s end-of-day slip. Leave it blank if nobody paid by card.\nnotes: Closing notes\nnotesHint: Optional. Anything the owner should know about today’s count.\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.\nconfirmTitle: Close business day {date}?\nconfirmBody: Counted cash: {cash}. Card terminal: {card}. This cannot be undone, and the café cashier cannot take orders until the next day is opened.\nnotEntered: not entered\ncloseStep.holds: Holds the close\ncloseStep.check: Check before you close\ncloseStep.record: For the record\ncloseStep.reviewTabs: Review tabs",
       "route": "/admin/day-close"
     },
     {
@@ -34974,7 +34974,7 @@
       "ref": "label:ws.manager.dayClose#3~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "writes.waste: تسجيل هدر\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر\nsummaryLead: يوم العمل هذا حتى الآن. كل سطر يفتح تلك القيود في سجل التدقيق.",
+      "body": "steps.cardOptional: اختياري\nnotEntered: لم يُدخل\ncloseStep.holds: يمنع الإغلاق\ncloseStep.check: راجِع قبل الإغلاق\ncloseStep.record: للسجل\ncloseStep.reviewTabs: مراجعة الحسابات\ncloseStep.cardMissing: لم يُدخَل مجموع جهاز البطاقات\ncloseStep.cardPayments: دفعات البطاقة اليوم: {amount}",
       "route": "/admin/day-close"
     },
     {
@@ -34982,7 +34982,7 @@
       "ref": "label:ws.manager.dayClose#3~4",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "writes.discount: Discount\ncashCounted: Cash counted\ndifference: Difference\ncardExpected: Card expected\ncardBatchShort: Card terminal\nvarianceOver: Over by {amount}\nvarianceShort: Short by {amount}\nvarianceExact: Matches\nsummaryTitle: Discounts, voids, refunds and waste",
+      "body": "openBooking: Open booking\nnotEntered: not entered\ncloseStep.holds: Holds the close\ncloseStep.check: Check before you close\ncloseStep.record: For the record\ncloseStep.reviewTabs: Review tabs\ncloseStep.cardMissing: Card terminal not entered",
       "route": "/admin/day-close"
     },
     {
@@ -34990,7 +34990,7 @@
       "ref": "label:ws.manager.dayClose#4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "recorded: المسجَّل: {count}\ndiscounts: الخصومات وتعديلات السعر\nvoids: الأسطر الملغاة\nrefunds: المبالغ المستردة\nwaste: الهدر\nauthorisers: من أدخل الرقم السري\nnoAuthoriser: لا أحد بعد\nadjustmentsTitle: كل خصم وتعديل سعر\nadjustmentsLead: احتاج كل منها إلى الرقم السري للمدير.\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة\nscopeItem: صنف واحد\npinBy: الرقم السري: {name}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم",
+      "body": "closeStep.enter: إدخال\ncloseStep.enterAria: أدخل مجموع جهاز البطاقات\ncloseStep.edit: تعديل\ncloseStep.cashCounted: النقد المعدود: {amount}\ncloseStep.cashSub: بدأ بـ {float} · نقد مستلم {cash}\ncloseStep.recount: إعادة العدّ\ncloseStep.recountAria: عُدّ النقد مرة أخرى\ncloseStep.cardEntered: جهاز البطاقات: {amount}\ncloseStep.shiftShort: وردية {name} ناقصة {amount}\ncloseStep.shiftOver: وردية {name} زائدة {amount}\ncloseStep.shiftSub: {station} · المعدود {counted}، المتوقع {expected}\ncloseStep.shiftOpen: وردية {name} ما زالت مفتوحة\ncloseStep.shiftOpenSub: {station} · إغلاق اليوم ينهيها دون عدّ\ncloseStep.shiftsUnread: تعذّرت قراءة ورديات الكاشير\ncloseStep.shiftsClosed: كل ورديات الكاشير مغلقة\ncloseStep.shiftCount.zero: لا ورديات اليوم",
       "route": "/admin/day-close"
     },
     {
@@ -34998,7 +34998,7 @@
       "ref": "label:ws.manager.dayClose#4",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\nrecorded: {count} recorded\ndiscounts: Discounts and price overrides\nvoids: Voided lines\nrefunds: Refunds\nwaste: Waste\nauthorisers: PINs entered by\nnoAuthoriser: Nobody yet\nadjustmentsTitle: Each discount and price override\nadjustmentsLead: Every one needed a manager PIN.\ntime: Time\nwhat: What\namount: Amount\nreason: Reason\nwho: Who\nkind.percent: {percent}% off\nkind.amount: Amount off\nkind.override: Price override\nkind.other: Adjustment\nscopeBill: whole bill\nscopeItem: one item\npinBy: PIN: {name}\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons",
+      "body": "closeStep.cardPayments: Card payments today: {amount}\ncloseStep.enter: Enter\ncloseStep.enterAria: Enter the card terminal total\ncloseStep.edit: Edit\ncloseStep.cashCounted: Cash counted: {amount}\ncloseStep.cashSub: Started with {float} · cash taken {cash}\ncloseStep.recount: Recount\ncloseStep.recountAria: Count the cash again\ncloseStep.cardEntered: Card terminal: {amount}\ncloseStep.shiftShort: {name}’s shift short by {amount}\ncloseStep.shiftOver: {name}’s shift over by {amount}\ncloseStep.shiftSub: {station} · counted {counted}, expected {expected}\ncloseStep.shiftOpen: {name}’s shift is still open\ncloseStep.shiftOpenSub: {station} · closing the day ends it without a count\ncloseStep.shiftsUnread: Cashier shifts could not be read",
       "route": "/admin/day-close"
     },
     {
@@ -35006,7 +35006,7 @@
       "ref": "label:ws.manager.dayClose#4~2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "recorded: المسجَّل: {count}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم\nopenDayLead: لا يوجد يوم عمل مفتوح، لذا لا يستطيع كاشير الكافيه استقبال الطلبات. عُدّ الرصيد الافتتاحي في الدرج ثم افتح اليوم.\nopeningFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)\ncsv.count: العدد\ncsv.authorisers: بتفويض من\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب",
+      "body": "closeStep.enter: إدخال\ncloseStep.shiftsUnread: تعذّرت قراءة ورديات الكاشير\ncloseStep.shiftsClosed: كل ورديات الكاشير مغلقة\ncloseStep.shiftCount.zero: لا ورديات اليوم\ncloseStep.shiftCount.one: وردية واحدة اليوم\ncloseStep.shiftCount.two: ورديتان اليوم\ncloseStep.shiftCount.few: {count} ورديات اليوم\ncloseStep.shiftCount.many: {count} وردية اليوم\ncloseStep.shiftCount.other: {count} وردية اليوم\ncloseStep.outside.zero: لم تستلم أي محطة مالاً خارج الوردية\ncloseStep.outside.one: محطة واحدة استلمت مالاً خارج الوردية\ncloseStep.outside.two: محطتان استلمتا مالاً خارج الوردية\ncloseStep.outside.few: {count} محطات استلمت مالاً خارج الوردية\ncloseStep.outside.many: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outside.other: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outsideSub: {stations}",
       "route": "/admin/day-close"
     },
     {
@@ -35014,7 +35014,7 @@
       "ref": "label:ws.manager.dayClose#4~2",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\nkind.override: Price override\nkind.other: Adjustment\nscopeBill: whole bill\nscopeItem: one item\npinBy: PIN: {name}\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons\nnoAdjustments: No discounts or price overrides this business day.\nexport: Export the day’s figures\nopenDayTitle: Open the day\nopenDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nopeningFloatInput: Cash float in the drawer (IQD)\nopenDayBtn: Open the day\nlastClose: Last close\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count",
+      "body": "closeStep.cardPayments: Card payments today: {amount}\ncloseStep.shiftOpen: {name}’s shift is still open\ncloseStep.shiftOpenSub: {station} · closing the day ends it without a count\ncloseStep.shiftsUnread: Cashier shifts could not be read\ncloseStep.shiftsClosed: All cashier shifts closed\ncloseStep.shiftCount.zero: No shifts today\ncloseStep.shiftCount.one: 1 shift today\ncloseStep.shiftCount.two: 2 shifts today\ncloseStep.shiftCount.few: {count} shifts today\ncloseStep.shiftCount.many: {count} shifts today\ncloseStep.shiftCount.other: {count} shifts today\ncloseStep.outside.zero: No station took money outside a shift\ncloseStep.outside.one: 1 station took money outside a shift\ncloseStep.outside.two: 2 stations took money outside a shift",
       "route": "/admin/day-close"
     },
     {
@@ -35022,7 +35022,7 @@
       "ref": "label:ws.manager.dayClose#4~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "recorded: المسجَّل: {count}\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب\ncsv.amount: المبلغ (د.ع)\ncsv.appliedBy: الموظف\ncsv.authorisedBy: بتفويض من\ncsv.tab: معرّف الفاتورة\nhandIn.title: تسليم النقد إلى القاصة\nhandIn.lead: يُسلَّم نقد كل درج من هذا اليوم إلى القاصة، ويبقى الرصيد الافتتاحي في الدرج.\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب\nhandIn.boxes.shop: مكتب المتجر\nhandIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة",
+      "body": "closeStep.enter: إدخال\ncloseStep.outside.many: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outside.other: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outsideSub: {stations}\ncloseStep.outsideSubMore: {stations} +{count}\ncloseStep.outsideNote: يُعدّ عند التسليم التالي هناك\ncloseStep.seeStations: عرض المحطات\ncloseStep.open: فتح\ncloseStep.shiftDetails: افتح ورديات الكاشير\ncloseStep.figShifts: الورديات\ncloseStep.figOpen: ما زالت مفتوحة\ncloseStep.figNotMatching: ناقصة أو زائدة\ncloseStep.figStations: محطات خارج الوردية\ncloseStep.colCashier: الكاشير\ncloseStep.colStation: المحطة\ncloseStep.colTime: الوقت\ncloseStep.colExpected: المتوقع\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي\ncashExpected: النقد المتوقع",
       "route": "/admin/day-close"
     },
     {
@@ -35030,7 +35030,7 @@
       "ref": "label:ws.manager.dayClose#4~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\nlastClose: Last close\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date\ncsv.time: Time\ncsv.what: What\ncsv.appliesTo: Applies to\ncsv.reason: Reason\ncsv.amount: Amount (IQD)\ncsv.appliedBy: Applied by\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.",
+      "body": "closeStep.cardPayments: Card payments today: {amount}\ncloseStep.outside.zero: No station took money outside a shift\ncloseStep.outside.one: 1 station took money outside a shift\ncloseStep.outside.two: 2 stations took money outside a shift\ncloseStep.outside.few: {count} stations took money outside a shift\ncloseStep.outside.many: {count} stations took money outside a shift\ncloseStep.outside.other: {count} stations took money outside a shift\ncloseStep.outsideSub: {stations}\ncloseStep.outsideSubMore: {stations} +{count}\ncloseStep.outsideNote: Counted at the next handover there\ncloseStep.seeStations: See stations\ncloseStep.open: Open\ncloseStep.shiftDetails: Open the cashier shifts\ncloseStep.figShifts: Shifts\ncloseStep.figOpen: Still open\ncloseStep.figNotMatching: Short or over",
       "route": "/admin/day-close"
     },
     {
@@ -35038,7 +35038,7 @@
       "ref": "label:ws.manager.dayClose#4~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "recorded: المسجَّل: {count}\nhandIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة\nhandIn.overNet: أكثر مما استلمه هذا الدرج. الزيادة تُؤخذ من الرصيد الافتتاحي.\nhandIn.handedIn: سُلِّم {amount}\nhandIn.kept: بقي في الدرج",
+      "body": "closeStep.enter: إدخال\ncloseStep.colTime: الوقت\ncloseStep.colExpected: المتوقع\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي\ncashExpected: النقد المتوقع\ncashCounted: النقد المعدود",
       "route": "/admin/day-close"
     },
     {
@@ -35046,23 +35046,95 @@
       "ref": "label:ws.manager.dayClose#4~4",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.\nhandIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.boxes.cafe: Café cashier\nhandIn.boxes.desk: Court desk\nhandIn.boxes.shop: Shop desk\nhandIn.took: Took {amount} in cash\nhandIn.tookLessRefunds: Took {amount} in cash, less {refunds} refunded\nhandIn.noCash: No cash taken\nhandIn.amountLabel: {box}: cash to the safe",
+      "body": "closeStep.cardPayments: Card payments today: {amount}\ncloseStep.open: Open\ncloseStep.shiftDetails: Open the cashier shifts\ncloseStep.figShifts: Shifts\ncloseStep.figOpen: Still open\ncloseStep.figNotMatching: Short or over\ncloseStep.figStations: Stations outside a shift\ncloseStep.colCashier: Cashier\ncloseStep.colStation: Station\ncloseStep.colTime: Time\ncloseStep.colExpected: Expected\nclosedTitle: Business day {date} is closed",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.dayClose#5",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
+      "body": "difference: الفرق\ncardExpected: البطاقة المتوقعة\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر\nsummaryLead: يوم العمل هذا حتى الآن. كل سطر يفتح تلك القيود في سجل التدقيق.\nrecorded: المسجَّل: {count}\ndiscounts: الخصومات وتعديلات السعر\nvoids: الأسطر الملغاة\nrefunds: المبالغ المستردة\nwaste: الهدر\nauthorisers: من أدخل الرقم السري\nnoAuthoriser: لا أحد بعد\nadjustmentsTitle: كل خصم وتعديل سعر\nadjustmentsLead: احتاج كل منها إلى الرقم السري للمدير.\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
+      "body": "closedLead: These are the final figures, worked out by the server.\nnextDay: Open the next day\ncashExpected: Cash expected\ncashCounted: Cash counted\ndifference: Difference\ncardExpected: Card expected\ncardBatchShort: Card terminal\nvarianceOver: Over by {amount}\nvarianceShort: Short by {amount}\nvarianceExact: Matches\nsummaryTitle: Discounts, voids, refunds and waste\nsummaryLead: This business day so far. Each line opens those entries in the audit log.\nrecorded: {count} recorded\ndiscounts: Discounts and price overrides\nvoids: Voided lines\nrefunds: Refunds\nwaste: Waste\nauthorisers: PINs entered by\nnoAuthoriser: Nobody yet\nadjustmentsTitle: Each discount and price override\nadjustmentsLead: Every one needed a manager PIN.",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5~2",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
+      "body": "difference: الفرق\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة\nscopeItem: صنف واحد\npinBy: الرقم السري: {name}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم\nopenDayLead: لا يوجد يوم عمل مفتوح، لذا لا يستطيع كاشير الكافيه استقبال الطلبات. عُدّ الرصيد الافتتاحي في الدرج ثم افتح اليوم.\nopeningFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5~2",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
+      "body": "closedLead: These are the final figures, worked out by the server.\nrefunds: Refunds\nwaste: Waste\nauthorisers: PINs entered by\nnoAuthoriser: Nobody yet\nadjustmentsTitle: Each discount and price override\nadjustmentsLead: Every one needed a manager PIN.\ntime: Time\nwhat: What\namount: Amount\nreason: Reason\nwho: Who\nkind.percent: {percent}% off\nkind.amount: Amount off\nkind.override: Price override\nkind.other: Adjustment\nscopeBill: whole bill\nscopeItem: one item\npinBy: PIN: {name}\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons\nnoAdjustments: No discounts or price overrides this business day.\nexport: Export the day’s figures\nopenDayTitle: Open the day",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5~3",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
+      "body": "difference: الفرق\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)\ncsv.count: العدد\ncsv.authorisers: بتفويض من\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب\ncsv.amount: المبلغ (د.ع)\ncsv.appliedBy: الموظف\ncsv.authorisedBy: بتفويض من\ncsv.tab: معرّف الفاتورة\nhandIn.title: تسليم النقد إلى القاصة\nhandIn.lead: يُسلَّم نقد كل درج من هذا اليوم إلى القاصة، ويبقى الرصيد الافتتاحي في الدرج.\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5~3",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
+      "body": "closedLead: These are the final figures, worked out by the server.\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons\nnoAdjustments: No discounts or price overrides this business day.\nexport: Export the day’s figures\nopenDayTitle: Open the day\nopenDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nopeningFloatInput: Cash float in the drawer (IQD)\nopenDayBtn: Open the day\nlastClose: Last close\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5~4",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
+      "body": "difference: الفرق\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب\nhandIn.boxes.shop: مكتب المتجر",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5~4",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
+      "body": "closedLead: These are the final figures, worked out by the server.\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date\ncsv.time: Time\ncsv.what: What\ncsv.appliesTo: Applies to\ncsv.reason: Reason\ncsv.amount: Amount (IQD)\ncsv.appliedBy: Applied by\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#6",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts)",
-      "body": "handIn.move: نقل {amount} إلى القاصة\nhandIn.zero: كل المبالغ صفر، فلا شيء يُنقل.\nhandIn.notNow: ليس الآن\nhandIn.later: لم يُسلَّم النقد بعد. يمكنك تسليمه من صفحة القاصة.\nhandIn.keptHint: ما بقي في الدرج يمكن تسليمه لاحقًا من صفحة القاصة.\nhandIn.allIn: وصل نقد هذا اليوم إلى القاصة.\nhandIn.openSafe: فتح صفحة القاصة\nhandIn.toast: نُقل {amount} إلى القاصة.\nhandIn.empty: لا نقد يُسلَّم من هذا اليوم.\nhandIn.error: تعذّر تحميل الأدراج.",
+      "body": "handIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة\nhandIn.overNet: أكثر مما استلمه هذا الدرج. الزيادة تُؤخذ من الرصيد الافتتاحي.\nhandIn.handedIn: سُلِّم {amount}\nhandIn.kept: بقي في الدرج\nhandIn.move: نقل {amount} إلى القاصة\nhandIn.zero: كل المبالغ صفر، فلا شيء يُنقل.\nhandIn.notNow: ليس الآن\nhandIn.later: لم يُسلَّم النقد بعد. يمكنك تسليمه من صفحة القاصة.\nhandIn.keptHint: ما بقي في الدرج يمكن تسليمه لاحقًا من صفحة القاصة.\nhandIn.allIn: وصل نقد هذا اليوم إلى القاصة.\nhandIn.openSafe: فتح صفحة القاصة\nhandIn.toast: نُقل {amount} إلى القاصة.\nhandIn.empty: لا نقد يُسلَّم من هذا اليوم.\nhandIn.error: تعذّر تحميل الأدراج.",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
-      "ref": "label:ws.manager.dayClose#5",
+      "ref": "label:ws.manager.dayClose#6",
       "lang": "en",
-      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts)",
-      "body": "handIn.overNet: More than this drawer took. The extra comes out of the float.\nhandIn.handedIn: Handed in {amount}\nhandIn.kept: Kept in the drawer\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.\nhandIn.keptHint: What stayed in a drawer can be handed in later from the Safe page.\nhandIn.allIn: This day’s cash is in the safe.\nhandIn.openSafe: Open the Safe page\nhandIn.toast: Moved {amount} to the safe.\nhandIn.empty: No cash to hand in for this day.\nhandIn.error: The drawers could not be loaded.",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 2)",
+      "body": "handIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.boxes.cafe: Café cashier\nhandIn.boxes.desk: Court desk\nhandIn.boxes.shop: Shop desk\nhandIn.took: Took {amount} in cash\nhandIn.tookLessRefunds: Took {amount} in cash, less {refunds} refunded\nhandIn.noCash: No cash taken\nhandIn.amountLabel: {box}: cash to the safe\nhandIn.overNet: More than this drawer took. The extra comes out of the float.\nhandIn.handedIn: Handed in {amount}\nhandIn.kept: Kept in the drawer\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#6~2",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 2)",
+      "body": "handIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.\nhandIn.keptHint: What stayed in a drawer can be handed in later from the Safe page.\nhandIn.allIn: This day’s cash is in the safe.\nhandIn.openSafe: Open the Safe page\nhandIn.toast: Moved {amount} to the safe.\nhandIn.empty: No cash to hand in for this day.\nhandIn.error: The drawers could not be loaded.",
       "route": "/admin/day-close"
     },
     {
@@ -51014,12 +51086,36 @@
       "ref": "doc:docs/DESIGN.md#16~3",
       "lang": "en",
       "title": "docs/DESIGN.md › Motion (part 3 of 3)",
-      "body": "## Motion\nan alarm is for.\n\nTwo asked-for exceptions, both Sait's (2026-10-19): the overview Breakdown's View more glides\nopen and closed, and a segmented control's green thumb slides (220ms) to the new choice. The\nthumb animates its inline position and size, because segments differ in width. Both stop under\n`prefers-reduced-motion`. A third needs the owner's word, not a reviewer's.\n\nUtility classes live in `GlobalStyles.tsx`: `.tp-rise`, `.tp-fade`, `.tp-attention`, `.tp-skel`,\n`.tp-spin` / `.tp-ball-spin`. Indeterminate progress is exempted from the reduced-motion kill and\nslows to 1800ms rather than freezing — a blanket `animation-iteration-count: 1` leaves a spinner\nas a dead glyph while the app is still working. Everything else respects\n`prefers-reduced-motion`.",
+      "body": "## Motion\nan alarm is for.\n\nTwo asked-for exceptions, both Sait's (2026-10-19): the overview Breakdown's View more glides\nopen and closed, and a segmented control's green thumb slides (220ms) to the new choice. The\nthumb animates its inline position and size, because segments differ in width. Both stop under\n`prefers-reduced-motion`. A third needs the owner's word, not a reviewer's.",
       "route": null
     },
     {
       "kind": "doc",
       "ref": "doc:docs/DESIGN.md#17",
+      "lang": "en",
+      "title": "docs/DESIGN.md › Motion (part 1 of 3)",
+      "body": "The third, asked for on 2026-12-08: an Analytics tab's charts fill in **once**, on the tab's first\nappearance, as its skeletons release (the data arriving is the server's). Only the charts move; the\ncards around them stay still. Recharts series animate (`useSeriesAnimation`, `'auto'` so Recharts\nitself stops under reduced motion); the rest uses `.tp-an-enter`: bars and sparklines grow from\ntheir start (`tpAnGrow`, a transform, on a mask for the sparkline), the scatter settles\n(`tpAnPop`), and the rings sweep round (`tpAnSweep`, a mask circle's `stroke-dashoffset`, the one\nnon-transform property here, and still no layout). The switch is `useFirstEntrance` in",
+      "route": null
+    },
+    {
+      "kind": "doc",
+      "ref": "doc:docs/DESIGN.md#17~2",
+      "lang": "en",
+      "title": "docs/DESIGN.md › Motion (part 2 of 3)",
+      "body": "The third, asked for on 2026-12-08: an Analytics tab's charts fill in **once**, on the tab's first\n(`tpAnPop`), and the rings sweep round (`tpAnSweep`, a mask circle's `stroke-dashoffset`, the one\nnon-transform property here, and still no layout). The switch is `useFirstEntrance` in\n`features/analytics/cards/hold.ts`, on for about a second and never again on that mount, so a date\nor filter change (the operator's click) swaps the charts still.\n\nUtility classes live in `GlobalStyles.tsx`: `.tp-rise`, `.tp-fade`, `.tp-attention`, `.tp-skel`,\n`.tp-spin` / `.tp-ball-spin`. Indeterminate progress is exempted from the reduced-motion kill and\nslows to 1800ms rather than freezing — a blanket `animation-iteration-count: 1` leaves a spinner",
+      "route": null
+    },
+    {
+      "kind": "doc",
+      "ref": "doc:docs/DESIGN.md#17~3",
+      "lang": "en",
+      "title": "docs/DESIGN.md › Motion (part 3 of 3)",
+      "body": "The third, asked for on 2026-12-08: an Analytics tab's charts fill in **once**, on the tab's first\n`.tp-spin` / `.tp-ball-spin`. Indeterminate progress is exempted from the reduced-motion kill and\nslows to 1800ms rather than freezing — a blanket `animation-iteration-count: 1` leaves a spinner\nas a dead glyph while the app is still working. Everything else respects\n`prefers-reduced-motion`.",
+      "route": null
+    },
+    {
+      "kind": "doc",
+      "ref": "doc:docs/DESIGN.md#18",
       "lang": "en",
       "title": "docs/DESIGN.md › Direction and language",
       "body": "## Direction and language\nLogical properties only (lint-enforced). `dir` on `<html>` flips the document; no mirrored\nstylesheet. Latin fragments inside Arabic strings go through `isolate()`. All formatting\nthrough `@touch/i18n` formatters.",

@@ -56,13 +56,13 @@ import { useMatchStates } from '../matches/useMatches';
 import { HoldReviewsDetail } from '../holds/HoldStandingPanels';
 import { fetchHoldReviews, holdReviewsKey } from '../holds/holdApi';
 import { currentBranchId } from '../../lib/venueScope';
-import { CheckCard, CheckCardSkeleton, DetailFrame, FrameRetry, GREEN_TABLE, IconSquare, LineFigure, LineList, LineRow, OpenTabsReview, RecordTile, TileGrid, TileSkeletons } from './DayCloseTiles';
+import { CheckCard, CheckCardSkeleton, CloseGroup, CloseItem, DetailFrame, FrameRetry, GREEN_TABLE, IconSquare, LineFigure, LineList, LineRow, OpenTabsReview, RecordTile, TileGrid, TileSkeletons } from './DayCloseTiles';
 import { HandInToSafe, useDayBoxes } from './HandInToSafe';
 import { hasPendingHandIn } from './handInLogic';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { countPhrase, formatDate, formatIQD, formatNumber, formatTime, isolate, type MessageKey } from '@touch/i18n';
+import { countPhrase, formatDate, formatIQD, formatNumber, formatTime, formatTimeRange, isolate, type MessageKey } from '@touch/i18n';
 import { supabase } from '../../lib/supabase';
 import { AppRpcError, appRpc } from '../../lib/appRpc';
 import { deviceId } from '../../lib/idem';
@@ -78,6 +78,7 @@ import {
   DataTable,
   EmptyState,
   ExportButton,
+  HeadlineFigure,
   Money,
   PageHeader,
   Panel,
@@ -90,9 +91,10 @@ import { useConfirm } from '../../components/ConfirmDialog';
 import { downloadWorkbook } from '../analytics/exportTables';
 import { dayListKey, isOverdue, type DayStateList } from '../checklists/checklistLogic';
 import { auditDrillHref } from '../ops/opsLogic';
-import { CardTitle, FigureRow, MARK_FG, RowList, Step } from '../ops/OpsVisuals';
+import { CardTitle, FigureRow, MARK_FG, RowList } from '../ops/OpsVisuals';
 import { fetchShiftList, tillShiftListKey } from '../tillShift/api';
-import { ShiftRows } from '../tillShift/ShiftRows';
+import { DifferenceWords, shiftNotes } from '../tillShift/ShiftRows';
+import { outcomeOf, type ListShift, type OutsideRow } from '../tillShift/tillShiftLogic';
 import type {
   OPEN_TAB_KINDS} from './dayCloseLogic';
 import {
@@ -153,7 +155,7 @@ type Stage = 'check' | 'cash' | 'card' | 'close';
 const STAGES = ['check', 'cash', 'card', 'close'] as const satisfies readonly Stage[];
 
 /** The right column's tiles that open a dialog (the day-record figures open the audit log instead). */
-type Detail = 'unpaid' | 'checklists' | 'holds' | 'shop' | 'online' | 'adjustments' | 'sync';
+type Detail = 'unpaid' | 'checklists' | 'holds' | 'shop' | 'online' | 'adjustments' | 'sync' | 'shifts';
 
 
 type Tr = ReturnType<typeof useLocale>['tr'];
@@ -191,7 +193,16 @@ async function fetchLastClose(): Promise<LastCloseRow | null> {
   return data as unknown as LastCloseRow | null;
 }
 
+/** Day close draws its cards white (`tp-white-cards`, GlobalStyles): the trial before the whole app. */
 export function DayClose() {
+  return (
+    <div className="tp-white-cards">
+      <DayCloseBody />
+    </div>
+  );
+}
+
+function DayCloseBody() {
   const { tr, locale } = useLocale();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -831,26 +842,31 @@ export function DayClose() {
               {/* ----------------------------------------------- 4 · close */}
               {stage === 'close' && (
                 <>
-                  <RowList chevrons={false}>
-                    <FigureRow label={tr('ws.manager.dayClose.cashCounted')} value={<Money amount={countedCash ?? undefined} />} />
-                    <FigureRow
-                      label={tr('ws.manager.dayClose.cardBatchShort')}
-                      value={cardBatch === null ? <span style={{ color: 'var(--tp-muted-fg)' }}>{tr('ws.manager.dayClose.notEntered')}</span> : <Money amount={cardBatch} />}
-                    />
-                  </RowList>
-                  {/* Till shifts (wave5-addendum §5.2): the last look before the
-                      close, because an open shift is what the close would end
-                      uncounted. A warning only, never a block. */}
-                  <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--tp-sp-4)' }}>
-                    <TillShiftsStep
-                      index={1}
-                      day={shiftDay}
-                      refundsDatedByShift={refundsDatedByShift}
-                      loaded={shiftsQ.data !== undefined}
-                      error={shiftsQ.isError ? shiftsQ.error : null}
-                      onRetry={() => void shiftsQ.refetch()}
-                    />
-                  </ol>
+                  {/* Sorted by what each thing means for the close (Saeed
+                      2026-12-09, option C): what holds it, what to check first,
+                      and what is there for the record. Till shifts (wave5-addendum
+                      §5.2) are warnings only, never a block; their full rows
+                      open in a pop-up. */}
+                  <CloseChecks
+                    openTabCount={openTabs.length}
+                    tabKindLines={tabKindLines}
+                    queueCount={queueRows.length}
+                    queueKinds={queueKinds}
+                    countedCash={countedCash}
+                    cardBatch={cardBatch}
+                    openingFloat={day?.opening_float_iqd ?? summary?.opening_float_iqd ?? null}
+                    cashPayments={summary?.cash_payments_iqd ?? null}
+                    cardPayments={summary?.card_payments_iqd ?? null}
+                    shiftDay={shiftDay}
+                    shiftsLoaded={shiftsQ.data !== undefined}
+                    shiftsError={shiftsQ.isError ? shiftsQ.error : null}
+                    refundsDatedByShift={refundsDatedByShift}
+                    onRetryShifts={() => void shiftsQ.refetch()}
+                    onReviewTabs={() => setReviewOpen(true)}
+                    onSyncDetails={() => setDetail('sync')}
+                    onShifts={() => setDetail('shifts')}
+                    onStage={setStage}
+                  />
                   <Field label={tr('ws.manager.dayClose.notes')} hint={tr('ws.manager.dayClose.notesHint')} style={{ marginBlockEnd: 0 }}>
                     <input style={inputStyle} value={notes} disabled={busy} onChange={(e) => setNotes(e.target.value)} />
                   </Field>
@@ -1026,6 +1042,11 @@ export function DayClose() {
             </>
           )}
         </DetailFrame>
+      )}
+
+      {/* Cashier shifts in full: each shift, the money taken outside a shift, the cross-day refunds. */}
+      {detail === 'shifts' && (
+        <ShiftsDetail day={shiftDay} refundsDatedByShift={refundsDatedByShift} error={shiftsQ.isError ? shiftsQ.error : null} onRetry={() => void shiftsQ.refetch()} onClose={closeDetail} />
       )}
 
       {detail === 'sync' && (
@@ -1297,86 +1318,364 @@ function UnpaidPlayed({
   );
 }
 
+/** How many stations the "outside a shift" line names before "+N". */
+const OUTSIDE_STATIONS_SHOWN = 3;
+
 /**
- * Step 5, the till shifts (wave5-addendum §5.2). Done when no shift is open;
- * an open one warns in the warn tone and says what closing the day does to it.
- * Nothing here holds the close.
+ * The Close step's body (Saeed 2026-12-09, "Close the day — step 4 options"
+ * C): three groups sorted by what each thing means for the close.
+ *
+ * - Holds the close: open tabs and writes waiting to sync, the two things
+ *   closeBlock names. Each has its button (Review tabs, See details).
+ * - Check before you close: a card total not entered, a shift that closed
+ *   short or over, a shift still open (closing the day ends it uncounted), a
+ *   shift list that could not be read. None of them holds the close.
+ * - For the record: the cash counted, the card total, the shifts all closed,
+ *   the stations that took money outside a shift, the cross-day refunds.
+ *
+ * The old step said "All closed" in green over a shift that was short; here a
+ * short shift is its own amber line. The figures are the server's: nothing
+ * here adds money up. The expected cash is not shown because the server works
+ * it out only when the day closes.
  */
-function TillShiftsStep({
-  index,
-  day,
+function CloseChecks({
+  openTabCount,
+  tabKindLines,
+  queueCount,
+  queueKinds,
+  countedCash,
+  cardBatch,
+  openingFloat,
+  cashPayments,
+  cardPayments,
+  shiftDay,
+  shiftsLoaded,
+  shiftsError,
   refundsDatedByShift,
-  loaded,
-  error,
-  onRetry,
+  onRetryShifts,
+  onReviewTabs,
+  onSyncDetails,
+  onShifts,
+  onStage,
 }: {
-  index: number;
-  day: TillShiftDay;
-  /** day_close_online's `refunds_dated_by_shift` (C-31): which cross-day sentence is true. */
+  openTabCount: number;
+  tabKindLines: readonly string[];
+  queueCount: number;
+  queueKinds: string;
+  countedCash: number | null;
+  cardBatch: number | null;
+  openingFloat: number | null;
+  cashPayments: number | null;
+  cardPayments: number | null;
+  shiftDay: TillShiftDay;
+  shiftsLoaded: boolean;
+  shiftsError: unknown;
   refundsDatedByShift: boolean | null;
-  loaded: boolean;
-  error: unknown;
-  onRetry: () => void;
+  onRetryShifts: () => void;
+  onReviewTabs: () => void;
+  onSyncDetails: () => void;
+  onShifts: () => void;
+  onStage: (stage: Stage) => void;
 }) {
   const { tr, locale } = useLocale();
   const money = (n: number) => formatIQD(n, locale);
-  const status = !loaded
-    ? undefined
-    : day.openCount > 0
-      ? tr('ws.tillShift.dayClose.openLeft', { count: formatNumber(day.openCount, locale) })
-      : day.shifts.length === 0
-        ? tr('ws.tillShift.dayClose.none')
-        : tr('ws.tillShift.dayClose.allClosed');
-  const rowStyle = {
-    paddingBlock: 'var(--tp-sp-1)',
-    paddingInline: 'var(--tp-sp-2)',
-    borderRadius: 'var(--tp-radius-ctl)',
-    background: 'var(--tp-surface-2)',
-    fontSize: 'var(--tp-fs-sm)',
-  } as const;
+  const k = (key: string) => `ws.manager.dayClose.closeStep.${key}` as MessageKey;
+  const small = (label: string, onClick: () => void, aria?: string, primary = false) => (
+    <Button size="sm" kind={primary ? 'primary' : 'default'} aria-label={aria} onClick={onClick}>
+      {label}
+    </Button>
+  );
+  const shiftsLabel = tr('ws.manager.dayClose.closeStep.shiftDetails');
+
+  const holds: ReactNode[] = [];
+  if (openTabCount > 0) {
+    holds.push(
+      <CloseItem
+        key="tabs"
+        tone="danger"
+        testId="day-close-holds-tabs"
+        main={countPhrase('ws.manager.dayClose.check.tabsOpen', openTabCount, locale)}
+        sub={tabKindLines.length > 0 ? tabKindLines.join(' · ') : undefined}
+        action={small(tr(k('reviewTabs')), onReviewTabs, tr('ws.manager.dayClose.review.open'), true)}
+      />,
+    );
+  }
+  if (queueCount > 0) {
+    holds.push(
+      <CloseItem
+        key="sync"
+        tone="danger"
+        testId="day-close-holds-sync"
+        main={countPhrase('ws.manager.dayClose.check.syncWaiting', queueCount, locale)}
+        sub={queueKinds}
+        action={small(tr('ws.manager.dayClose.check.syncDetails'), onSyncDetails, tr('ws.manager.dayClose.check.syncDetailsOpen'))}
+      />,
+    );
+  }
+
+  const checks: ReactNode[] = [];
+  if (cardBatch === null) {
+    checks.push(
+      <CloseItem
+        key="card"
+        tone="warn"
+        testId="day-close-check-card"
+        main={tr(k('cardMissing'))}
+        sub={cardPayments != null ? tr(k('cardPayments'), { amount: money(cardPayments) }) : undefined}
+        action={small(tr(k('enter')), () => onStage('card'), tr(k('enterAria')))}
+      />,
+    );
+  }
+  if (shiftsError != null) {
+    checks.push(
+      <CloseItem
+        key="shifts-error"
+        tone="warn"
+        testId="day-close-check-shifts-error"
+        main={tr(k('shiftsUnread'))}
+        sub={<ErrorText error={shiftsError} style={{ marginBlock: 0 }} />}
+        action={small(tr('ws.tillShift.dayClose.retry'), onRetryShifts)}
+      />,
+    );
+  }
+  for (const s of shiftDay.shifts) {
+    const station = isolate(s.station_id);
+    const name = isolate(s.staff_name);
+    if (s.closed_at === null) {
+      checks.push(
+        <CloseItem key={s.id} tone="warn" main={tr(k('shiftOpen'), { name })} sub={tr(k('shiftOpenSub'), { station })} action={small(tr(k('open')), onShifts, shiftsLabel)} />,
+      );
+      continue;
+    }
+    const o = outcomeOf(s.cash_variance_iqd);
+    if (!o || o.sign === 'exact') continue;
+    const sub = [
+      tr(k('shiftSub'), { station, counted: money(s.cash_counted_iqd ?? 0), expected: money(s.cash_expected_iqd) }),
+      s.closed_via === 'manager_pin' && s.authorized_by_name ? tr('ws.tillShift.row.byManager', { name: isolate(s.authorized_by_name) }) : null,
+    ].filter((p): p is string => p !== null);
+    checks.push(
+      <CloseItem
+        key={s.id}
+        tone="warn"
+        main={tr(o.sign === 'short' ? k('shiftShort') : k('shiftOver'), { name, amount: money(o.magnitude) })}
+        sub={sub.join(' · ')}
+        action={small(tr(k('open')), onShifts, shiftsLabel)}
+      />,
+    );
+  }
+
+  const record: ReactNode[] = [];
+  record.push(
+    <CloseItem
+      key="cash"
+      tone="ok"
+      testId="day-close-record-cash"
+      main={tr(k('cashCounted'), { amount: countedCash === null ? '—' : money(countedCash) })}
+      sub={openingFloat != null && cashPayments != null ? tr(k('cashSub'), { float: money(openingFloat), cash: money(cashPayments) }) : undefined}
+      action={small(tr(k('recount')), () => onStage('cash'), tr(k('recountAria')))}
+    />,
+  );
+  if (cardBatch !== null) {
+    record.push(
+      <CloseItem
+        key="card"
+        tone="ok"
+        main={tr(k('cardEntered'), { amount: money(cardBatch) })}
+        sub={cardPayments != null ? tr(k('cardPayments'), { amount: money(cardPayments) }) : undefined}
+        action={small(tr(k('edit')), () => onStage('card'), tr(k('enterAria')))}
+      />,
+    );
+  }
+  if (shiftsLoaded && shiftsError == null) {
+    if (shiftDay.shifts.length === 0) {
+      record.push(<CloseItem key="shifts" tone="ok" main={tr('ws.tillShift.dayClose.none')} />);
+    } else if (shiftDay.openCount === 0) {
+      record.push(
+        <CloseItem
+          key="shifts"
+          tone="ok"
+          main={tr(k('shiftsClosed'))}
+          sub={countPhrase('ws.manager.dayClose.closeStep.shiftCount', shiftDay.shifts.length, locale)}
+          action={small(tr(k('open')), onShifts, shiftsLabel)}
+        />,
+      );
+    }
+  }
+  if (shiftDay.outside.length > 0) {
+    const names = shiftDay.outside.map((o) => o.station_id ?? tr('ws.tillShift.row.noStation'));
+    const shown = names.slice(0, OUTSIDE_STATIONS_SHOWN).map(isolate).join(', ');
+    const more = names.length - OUTSIDE_STATIONS_SHOWN;
+    record.push(
+      <CloseItem
+        key="outside"
+        tone="ok"
+        testId="day-close-record-outside"
+        main={countPhrase('ws.manager.dayClose.closeStep.outside', names.length, locale)}
+        // The stations on one line, what happens to that money on the next (Saeed 2026-12-09).
+        sub={
+          <span style={{ display: 'grid' }}>
+            <span>{more > 0 ? tr(k('outsideSubMore'), { stations: shown, count: formatNumber(more, locale) }) : tr(k('outsideSub'), { stations: shown })}</span>
+            <span>{tr(k('outsideNote'))}</span>
+          </span>
+        }
+        action={small(tr(k('seeStations')), onShifts, shiftsLabel)}
+      />,
+    );
+  }
+  if (shiftDay.earlierDaysCashRefundsIqd !== 0) {
+    record.push(<CloseItem key="cross" tone="ok" main={tr(crossDayKey(refundsDatedByShift), { amount: money(shiftDay.earlierDaysCashRefundsIqd) })} />);
+  }
+
   return (
-    <Step index={index} title={tr('ws.tillShift.dayClose.title')} done={loaded && day.openCount === 0} tone="warn" status={status}>
-      {(error != null || day.shifts.length > 0 || day.outside.length > 0 || day.earlierDaysCashRefundsIqd !== 0) && (
-        <div data-testid="day-close-shifts" style={{ display: 'grid', gap: 'var(--tp-sp-3)' }}>
-          {error != null && (
-            <div style={{ display: 'flex', gap: 'var(--tp-sp-2)', alignItems: 'center', flexWrap: 'wrap' }}>
-              <ErrorText error={error} style={{ marginBlock: 0 }} />
-              <Button size="sm" icon="refresh" onClick={onRetry}>
-                {tr('ws.tillShift.dayClose.retry')}
-              </Button>
-            </div>
+    <div data-testid="day-close-close-checks" style={{ display: 'grid', gap: 'var(--tp-sp-3)' }}>
+      {holds.length > 0 && (
+        <CloseGroup tone="danger" title={tr(k('holds'))} testId="day-close-group-holds">
+          {holds}
+        </CloseGroup>
+      )}
+      {checks.length > 0 && (
+        <CloseGroup tone="warn" title={tr(k('check'))} testId="day-close-group-check">
+          {checks}
+        </CloseGroup>
+      )}
+      <CloseGroup tone="ok" title={tr(k('record'))} testId="day-close-group-record">
+        {record}
+      </CloseGroup>
+    </div>
+  );
+}
+
+/**
+ * The till shifts in full (wave5-addendum §5.2), the Close step's pop-up, in
+ * the day close's shared frame: the counts fixed at the top, then the shifts
+ * and the stations that took money outside a shift as two tables (the frame
+ * has the width the staff shift report has, so the figures line up in
+ * columns instead of a grey card per row). The cross-day refunds sentence is
+ * the footer's note. Nothing here holds the close.
+ */
+function ShiftsDetail({
+  day,
+  refundsDatedByShift,
+  error,
+  onRetry,
+  onClose,
+}: {
+  day: TillShiftDay;
+  /** day_close_online's `refunds_dated_by_shift` (C-31): which cross-day sentence is true. */
+  refundsDatedByShift: boolean | null;
+  error: unknown;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
+  const { tr, locale } = useLocale();
+  const money = (n: number) => formatIQD(n, locale);
+  const k = (key: string) => `ws.manager.dayClose.closeStep.${key}` as MessageKey;
+  const empty = error == null && day.shifts.length === 0 && day.outside.length === 0 && day.earlierDaysCashRefundsIqd === 0;
+  const notMatching = day.shifts.filter((s) => {
+    const o = s.closed_at === null ? null : outcomeOf(s.cash_variance_iqd);
+    return o != null && o.sign !== 'exact';
+  }).length;
+  // The counts as the Day close page's headline tiles (Saeed 2026-12-09), amber while they ask for a look.
+  const tiles = empty ? null : (
+    <TileGrid>
+      <HeadlineFigure label={tr(k('figShifts'))} value={formatNumber(day.shifts.length, locale)} data-testid="day-close-shifts-fig-shifts" />
+      <HeadlineFigure label={tr(k('figOpen'))} value={formatNumber(day.openCount, locale)} tone={day.openCount > 0 ? 'warn' : 'neutral'} />
+      <HeadlineFigure label={tr(k('figNotMatching'))} value={formatNumber(notMatching, locale)} tone={notMatching > 0 ? 'warn' : 'neutral'} />
+      <HeadlineFigure label={tr(k('figStations'))} value={formatNumber(day.outside.length, locale)} />
+    </TileGrid>
+  );
+  // The two sections' names, big, bold and in the page's ink (Saeed 2026-12-09).
+  const heading = { margin: 0, fontSize: 'var(--tp-fs-lg)', fontWeight: 700, color: 'var(--tp-fg)' } as const;
+  const shiftColumns: Column<ListShift>[] = [
+    {
+      key: 'who',
+      header: tr(k('colCashier')),
+      render: (s) => {
+        const notes = shiftNotes(tr, locale, s);
+        return (
+          <span style={{ display: 'grid' }}>
+            <bdi style={{ fontWeight: 600 }}>{s.staff_name}</bdi>
+            {notes.length > 0 && <bdi style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)' }}>{notes.join(' · ')}</bdi>}
+          </span>
+        );
+      },
+    },
+    { key: 'station', header: tr(k('colStation')), render: (s) => <bdi>{s.station_id}</bdi> },
+    {
+      key: 'when',
+      header: tr(k('colTime')),
+      render: (s) => (
+        <bdi style={{ whiteSpace: 'nowrap' }}>
+          {s.closed_at === null ? tr('ws.tillShift.drawer.since', { time: formatTime(new Date(s.opened_at), locale) }) : formatTimeRange(new Date(s.opened_at), new Date(s.closed_at), locale)}
+        </bdi>
+      ),
+    },
+    { key: 'float', header: tr('ws.tillShift.figures.float'), numeric: true, render: (s) => <Money amount={s.opening_float_iqd} /> },
+    { key: 'expected', header: tr(k('colExpected')), numeric: true, render: (s) => <Money amount={s.cash_expected_iqd} /> },
+    { key: 'counted', header: tr('ws.tillShift.figures.counted'), numeric: true, render: (s) => (s.cash_counted_iqd === null ? '—' : <Money amount={s.cash_counted_iqd} />) },
+    {
+      key: 'difference',
+      header: tr('ws.tillShift.figures.difference'),
+      align: 'end',
+      render: (s) =>
+        s.closed_at === null ? (
+          <StatusBadge size="sm" tone="info" label={tr('ws.tillShift.row.open')} />
+        ) : s.closed_via === 'day_close' ? (
+          <span style={{ color: MARK_FG.warn, fontWeight: 600 }}>{tr('ws.tillShift.row.endedWithDay')}</span>
+        ) : (
+          <DifferenceWords variance={s.cash_variance_iqd} />
+        ),
+    },
+  ];
+  const outsideColumns: Column<OutsideRow>[] = [
+    { key: 'station', header: tr(k('colStation')), render: (o) => <bdi style={{ fontWeight: 600 }}>{o.station_id ?? tr('ws.tillShift.row.noStation')}</bdi> },
+    { key: 'cashIn', header: tr('ws.tillShift.figures.cashIn'), numeric: true, render: (o) => (o.cash_payments_iqd === 0 ? '—' : <Money amount={o.cash_payments_iqd} />) },
+    { key: 'cashOut', header: tr('ws.tillShift.figures.cashOut'), numeric: true, render: (o) => (o.cash_refunds_iqd === 0 ? '—' : <Money amount={o.cash_refunds_iqd} />) },
+    { key: 'card', header: tr('ws.tillShift.figures.card'), numeric: true, render: (o) => (o.card_payments_iqd === 0 ? '—' : <Money amount={o.card_payments_iqd} />) },
+  ];
+  return (
+    <DetailFrame
+      title={tr('ws.tillShift.dayClose.title')}
+      onClose={onClose}
+      badge={day.openCount > 0 ? <StatusBadge tone="warn" label={tr('ws.tillShift.dayClose.openLeft', { count: formatNumber(day.openCount, locale) })} /> : undefined}
+      top={tiles ?? undefined}
+      note={day.earlierDaysCashRefundsIqd !== 0 ? tr(crossDayKey(refundsDatedByShift), { amount: money(day.earlierDaysCashRefundsIqd) }) : undefined}
+    >
+      {empty ? (
+        <EmptyState compact kind="nothingToDo" icon="check" title={tr('ws.tillShift.dayClose.none')} />
+      ) : (
+        <div data-testid="day-close-shifts" style={{ display: 'grid', gap: 'var(--tp-sp-4)', alignContent: 'start' }}>
+          {error != null && <FrameRetry error={error} onRetry={onRetry} />}
+          {day.shifts.length > 0 && (
+            <section aria-label={tr(k('figShifts'))} data-testid="day-close-shifts-table" style={{ display: 'grid', gap: 'var(--tp-sp-2)' }}>
+              <h3 style={heading}>{tr(k('figShifts'))}</h3>
+              {day.openCount > 0 && <p style={{ margin: 0, fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-warn-fg)' }}>{tr('ws.tillShift.dayClose.openHint')}</p>}
+              <div style={GREEN_TABLE}>
+                <DataTable<ListShift> dense rows={day.shifts} rowKey={(s) => s.id} columns={shiftColumns} aria-label={tr('ws.tillShift.dayClose.title')} />
+              </div>
+            </section>
           )}
-          {day.openCount > 0 && <p style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>{tr('ws.tillShift.dayClose.openHint')}</p>}
-          {day.shifts.length > 0 && <ShiftRows shifts={day.shifts} />}
           {day.outside.length > 0 && (
-            <div style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
-              <strong style={{ fontSize: 'var(--tp-fs-sm)' }}>{tr('ws.tillShift.dayClose.outsideTitle')}</strong>
-              <p style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)' }}>{tr('ws.tillShift.dayClose.outsideLead')}</p>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--tp-sp-1)' }}>
-                {day.outside.map((o) => {
-                  const parts = [
-                    o.cash_payments_iqd !== 0 ? `${tr('ws.tillShift.figures.cashIn')} ${money(o.cash_payments_iqd)}` : null,
-                    o.cash_refunds_iqd !== 0 ? `${tr('ws.tillShift.figures.cashOut')} ${money(o.cash_refunds_iqd)}` : null,
-                    o.card_payments_iqd !== 0 ? `${tr('ws.tillShift.figures.card')} ${money(o.card_payments_iqd)}` : null,
-                  ].filter((p): p is string => p !== null);
-                  return (
-                    <li key={`${o.day_session_id}:${o.station_id ?? ''}`} style={{ ...rowStyle, display: 'flex', gap: 'var(--tp-sp-2)', flexWrap: 'wrap' }}>
-                      <bdi style={{ fontWeight: 600 }}>{o.station_id ?? tr('ws.tillShift.row.noStation')}</bdi>
-                      <bdi style={{ color: 'var(--tp-muted-fg)', fontVariantNumeric: 'tabular-nums' }}>{parts.join(' · ')}</bdi>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+            <section aria-label={tr('ws.tillShift.dayClose.outsideTitle')} data-testid="day-close-outside-table" style={{ display: 'grid', gap: 'var(--tp-sp-2)' }}>
+              <h3 style={heading}>{tr('ws.tillShift.dayClose.outsideTitle')}</h3>
+              <p style={{ margin: 0, fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>{tr('ws.tillShift.dayClose.outsideLead')}</p>
+              <div style={GREEN_TABLE}>
+                <DataTable<OutsideRow>
+                  dense
+                  rows={day.outside}
+                  rowKey={(o) => `${o.day_session_id}:${o.station_id ?? ''}`}
+                  columns={outsideColumns}
+                  aria-label={tr('ws.tillShift.dayClose.outsideTitle')}
+                />
+              </div>
+            </section>
           )}
-          {day.earlierDaysCashRefundsIqd !== 0 && (
-            <p style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>
-              {tr(crossDayKey(refundsDatedByShift), { amount: money(day.earlierDaysCashRefundsIqd) })}
-            </p>
+          {day.earlierDaysCashRefundsIqd !== 0 && day.shifts.length === 0 && day.outside.length === 0 && (
+            <p style={{ margin: 0, fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>{tr(crossDayKey(refundsDatedByShift), { amount: money(day.earlierDaysCashRefundsIqd) })}</p>
           )}
         </div>
       )}
-    </Step>
+    </DetailFrame>
   );
 }
 

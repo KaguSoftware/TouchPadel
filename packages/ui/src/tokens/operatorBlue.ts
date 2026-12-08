@@ -113,6 +113,7 @@ export const operatorBlueVars = {
   '--tp-panel-head-fg': 'var(--tp-brand-white)',
   '--tp-panel-body': '#1D2A42',
   '--tp-panel-edge': '#2E4573',
+  '--tp-card-white': '#1D2A42',
   // The group band and its frame wear the same navy (Sait, 2026-10-21).
   '--tp-group-head': 'var(--tp-panel-head)',
   '--tp-group-head-fg': 'var(--tp-panel-head-fg)',

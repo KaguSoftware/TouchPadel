@@ -212,6 +212,10 @@ test.describe('operator till shifts', () => {
     await counted.fill('1');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
+    // The close step lists the short and the open shift under "Check before you close";
+    // their full rows open in the cashier shifts pop-up.
+    await expect(page.getByTestId('day-close-group-check')).toContainText('still open', { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Open the cashier shifts' }).first().click();
     const step = page.getByTestId('day-close-shifts');
     await expect(step).toBeVisible({ timeout: 30_000 });
     await expect(step.getByText('Short by 1,000 IQD').first()).toBeVisible();

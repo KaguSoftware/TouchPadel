@@ -1756,6 +1756,8 @@ export function HeadlineFigure({
   );
   const base: CSSProperties = {
     ...card,
+    // A page can set the tiles' ground (`.tp-white-cards`, GlobalStyles); else the card's surface.
+    background: 'var(--tp-headline-bg, var(--tp-surface))',
     display: 'block',
     textAlign: 'start',
     inlineSize: '100%',
