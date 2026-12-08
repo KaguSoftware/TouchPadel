@@ -62,7 +62,7 @@ export function MenuScatter({ items, qtyLine, marginLine, f }: { items: readonly
   return (
     <div style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
       <div dir="ltr" onPointerLeave={() => setAt(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={tr('ws.analytics.viz.scatter.label', { n: f.num(items.length) })} style={{ display: 'block', overflow: 'visible' }}>
+        <svg className="tp-an-pop" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={tr('ws.analytics.viz.scatter.label', { n: f.num(items.length) })} style={{ display: 'block', overflow: 'visible' }}>
           {/* The popular-and-profitable corner, faintly lit. */}
           <rect x={lx} y={PAD.top} width={Math.max(0, W - PAD.right - lx)} height={Math.max(0, ly - PAD.top)} fill={HEAT_RAMP[1]} opacity={0.55} />
           <line x1={PAD.left} x2={W - PAD.right} y1={H - PAD.bottom} y2={H - PAD.bottom} stroke={GRID} />

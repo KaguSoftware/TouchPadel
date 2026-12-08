@@ -1,5 +1,5 @@
 {
-  "generated_from": "f93222ded56e0981f52c54109449a94ce6349eb7",
+  "generated_from": "183ee280b7e11cd480650709cdb9fd86a0ee5ceb",
   "chunks": [
     {
       "kind": "page",
@@ -29742,15 +29742,15 @@
       "ref": "label:ws.coaching.coachesAdmin",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 1 of 4)",
-      "body": "title: المدرّبون\nlead: المدرّبون والحصص التي يقدّمونها وأوقات تدريبهم في هذا الفرع.\ntabs.coaches: المدرّبون\ntabs.types: أنواع الحصص\ntabs.hours: أوقات التدريب\ncoachingOff: الحصص متوقفة في هذا الفرع. يمكن إعداد المدرّبين وأنواع الحصص الآن، ولا يرى الزبائن شيئًا حتى يفعّل المالك الحصص.\nmakeCoach: تعيين مدرّب\ncolumns.photo: الصورة\ncolumns.coach: المدرّب\ncolumns.status: الحالة\ncolumns.here: في هذا الفرع\ncolumns.actions: الإجراءات\nphotoAlt: صورة {name}\nnoPhoto: بلا صورة\nwaitingAccept: بانتظار موافقة المدرّب\naccountDeleted: حُذف الحساب\nbranchesCount: الفروع {count}\ntypesCount: أنواع الحصص {count}\nnoHours: لا أوقات تدريب بعد\nupcomingCount: الحصص القادمة {count}\nshowRetired: إظهار المدرّبين المتقاعدين ({count})\nhideRetired: إخفاء المدرّبين المتقاعدين\nopen: فتح",
+      "body": "title: المدرّبون\nlead: المدرّبون والحصص التي يقدّمونها وأوقات تدريبهم في هذا الفرع.\ntabs.coaches: المدرّبون\ntabs.types: أنواع الحصص\ntabs.hours: أوقات التدريب\ncoachingOff: الحصص متوقفة في هذا الفرع. يمكن إعداد المدرّبين وأنواع الحصص الآن، ولا يرى الزبائن شيئًا حتى يفعّل المالك الحصص.\nmakeCoach: تعيين مدرّب\ncolumns.branches: الفروع\ncolumns.types: أنواع الحصص\ncolumns.upcoming: الحصص القادمة\ncolumns.hours: الساعات\ncolumns.hoursSet: محددة\ncolumns.photo: الصورة\ncolumns.coach: المدرّب\ncolumns.status: الحالة\ncolumns.here: في هذا الفرع\ncolumns.actions: الإجراءات\nphotoAlt: صورة {name}\nnoPhoto: بلا صورة\nwaitingAccept: بانتظار موافقة المدرّب\naccountDeleted: حُذف الحساب\nbranchesCount: الفروع {count}\ntypesCount: أنواع الحصص {count}\nnoHours: لا أوقات تدريب بعد",
       "route": "/admin/coaches"
     },
     {
       "kind": "label",
       "ref": "label:ws.coaching.coachesAdmin",
       "lang": "en",
-      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 1 of 4)",
-      "body": "title: Coaches\nlead: Coaches, the lessons they teach and their hours at this branch.\ntabs.coaches: Coaches\ntabs.types: Lesson types\ntabs.hours: Hours\ncoachingOff: Lessons are switched off at this branch. Coaches and lesson types can be set up now; guests see nothing until the owner switches lessons on.\nmakeCoach: Make a coach\ncolumns.photo: Photo\ncolumns.coach: Coach\ncolumns.status: Status\ncolumns.here: At this branch\ncolumns.actions: Actions\nphotoAlt: {name}'s photo\nnoPhoto: No photo\nwaitingAccept: Waiting for the coach to accept\naccountDeleted: Account deleted\nbranchesCount: Branches {count}\ntypesCount: Lesson types {count}\nnoHours: No hours yet\nupcomingCount: Upcoming lessons {count}\nshowRetired: Show retired coaches ({count})\nhideRetired: Hide retired coaches",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 1 of 3)",
+      "body": "title: Coaches\nlead: Coaches, the lessons they teach and their hours at this branch.\ntabs.coaches: Coaches\ntabs.types: Lesson types\ntabs.hours: Hours\ncoachingOff: Lessons are switched off at this branch. Coaches and lesson types can be set up now; guests see nothing until the owner switches lessons on.\nmakeCoach: Make a coach\ncolumns.branches: Branches\ncolumns.types: Lesson types\ncolumns.upcoming: Upcoming lessons\ncolumns.hours: Hours\ncolumns.hoursSet: Set\ncolumns.photo: Photo\ncolumns.coach: Coach\ncolumns.status: Status\ncolumns.here: At this branch\ncolumns.actions: Actions\nphotoAlt: {name}'s photo\nnoPhoto: No photo\nwaitingAccept: Waiting for the coach to accept\naccountDeleted: Account deleted\nbranchesCount: Branches {count}\ntypesCount: Lesson types {count}",
       "route": "/admin/coaches"
     },
     {
@@ -29758,7 +29758,7 @@
       "ref": "label:ws.coaching.coachesAdmin#2",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 1 of 4)",
-      "body": "promote.teaching: الفروع والحصص\npromote.teachingNote: {branches} · {types}\npromote.branchCount.zero: لا فروع\npromote.branchCount.one: فرع واحد\npromote.branchCount.two: فرعان\npromote.branchCount.few: {count} فروع\npromote.branchCount.many: {count} فرعًا\npromote.branchCount.other: {count} فرع\npromote.typeCount.zero: لا أنواع\npromote.typeCount.one: نوع واحد\npromote.typeCount.two: نوعان\npromote.typeCount.few: {count} أنواع\npromote.typeCount.many: {count} نوعًا\npromote.typeCount.other: {count} نوع\npromote.reviewAccount: الحساب\npromote.reviewShownAs: يظهر باسم\npromote.reviewTeaches: يدرّب\neditor.close: إغلاق\neditor.unsaved: غير محفوظ\neditor.account: الحساب\neditor.accountName: اسم الحساب\neditor.phone: الهاتف\neditor.noPhone: لا هاتف",
+      "body": "promote.typesNeedBranch: حدّد هذا الفرع لاختيار أنواع حصصه.\npromote.lead: حوّل حساب زبون إلى مدرّب.\npromote.profile: الملف الشخصي\npromote.teaching: الفروع والحصص\npromote.teachingNote: {branches} · {types}\npromote.branchCount.zero: لا فروع\npromote.branchCount.one: فرع واحد\npromote.branchCount.two: فرعان\npromote.branchCount.few: {count} فروع\npromote.branchCount.many: {count} فرعًا\npromote.branchCount.other: {count} فرع\npromote.typeCount.zero: لا أنواع\npromote.typeCount.one: نوع واحد\npromote.typeCount.two: نوعان\npromote.typeCount.few: {count} أنواع\npromote.typeCount.many: {count} نوعًا\npromote.typeCount.other: {count} نوع\npromote.reviewAccount: الحساب\npromote.reviewShownAs: يظهر باسم\npromote.reviewTeaches: يدرّب\neditor.edit: تعديل",
       "route": "/admin/coaches"
     },
     {
@@ -29766,7 +29766,7 @@
       "ref": "label:ws.coaching.coachesAdmin#2",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 1 of 4)",
-      "body": "promote.lead: Turn a guest account into a coach.\npromote.profile: Profile\npromote.teaching: Branches & lessons\npromote.teachingNote: {branches} · {types}\npromote.branchCount.zero: 0 branches\npromote.branchCount.one: 1 branch\npromote.branchCount.two: 2 branches\npromote.branchCount.few: {count} branches\npromote.branchCount.many: {count} branches\npromote.branchCount.other: {count} branches\npromote.typeCount.zero: 0 types\npromote.typeCount.one: 1 type\npromote.typeCount.two: 2 types\npromote.typeCount.few: {count} types\npromote.typeCount.many: {count} types\npromote.typeCount.other: {count} types\npromote.reviewAccount: Account\npromote.reviewShownAs: Shown as\npromote.reviewTeaches: Teaches\neditor.close: Close\neditor.unsaved: Unsaved",
+      "body": "promote.otherBranches: Their other branches are left to the managers there.\npromote.typesNeedBranch: Tick this branch to choose its lesson types.\npromote.lead: Turn a guest account into a coach.\npromote.profile: Profile\npromote.teaching: Branches & lessons\npromote.teachingNote: {branches} · {types}\npromote.branchCount.zero: 0 branches\npromote.branchCount.one: 1 branch\npromote.branchCount.two: 2 branches\npromote.branchCount.few: {count} branches\npromote.branchCount.many: {count} branches\npromote.branchCount.other: {count} branches\npromote.typeCount.zero: 0 types\npromote.typeCount.one: 1 type\npromote.typeCount.two: 2 types\npromote.typeCount.few: {count} types\npromote.typeCount.many: {count} types",
       "route": "/admin/coaches"
     },
     {
@@ -29774,7 +29774,7 @@
       "ref": "label:ws.coaching.coachesAdmin#2~2",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 2 of 4)",
-      "body": "promote.teaching: الفروع والحصص\npromote.reviewTeaches: يدرّب\neditor.close: إغلاق\neditor.unsaved: غير محفوظ\neditor.account: الحساب\neditor.accountName: اسم الحساب\neditor.phone: الهاتف\neditor.noPhone: لا هاتف\neditor.openCustomer: فتح ملف الزبون\neditor.deletedLine: حُذف الحساب: مُسحت النبذة والصورة، ويبقى الاسم المعروض في كشوف حسابه.\neditor.notAccepted: لم يوافق {name} على ملف عام بعد، فلا يراه الزبائن حتى يوافق في التطبيق، وتعمل الحصص المحجوزة من الاستقبال أو من المدرّب الآن.\neditor.profile: الملف العام\neditor.order: الترتيب في القائمة\neditor.orderHint: يرى الزبائن المدرّبين بهذا الترتيب في كل فرع يدرّبون فيه.\neditor.slug: اسم الرابط\neditor.slugHint: رابط المشاركة الخاص به: {link}. تغييره يوقف الرابط القديم.",
+      "body": "promote.typesNeedBranch: حدّد هذا الفرع لاختيار أنواع حصصه.\npromote.typeCount.many: {count} نوعًا\npromote.typeCount.other: {count} نوع\npromote.reviewAccount: الحساب\npromote.reviewShownAs: يظهر باسم\npromote.reviewTeaches: يدرّب\neditor.edit: تعديل\neditor.editLead: تُحفظ الأسعار عند الضغط على «حفظ» في المراجعة. في الخطوات الأخرى اضغط زر الحفظ في الخطوة قبل الانتقال.\neditor.finish: حفظ\neditor.priceDefault: سعر نوع الحصة\neditor.close: إغلاق\neditor.unsaved: غير محفوظ\neditor.account: الحساب\neditor.accountName: اسم الحساب\neditor.phone: الهاتف\neditor.noPhone: لا هاتف\neditor.openCustomer: فتح ملف الزبون\neditor.deletedLine: حُذف الحساب: مُسحت النبذة والصورة، ويبقى الاسم المعروض في كشوف حسابه.",
       "route": "/admin/coaches"
     },
     {
@@ -29782,7 +29782,7 @@
       "ref": "label:ws.coaching.coachesAdmin#2~2",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 2 of 4)",
-      "body": "promote.lead: Turn a guest account into a coach.\npromote.typeCount.other: {count} types\npromote.reviewAccount: Account\npromote.reviewShownAs: Shown as\npromote.reviewTeaches: Teaches\neditor.close: Close\neditor.unsaved: Unsaved\neditor.account: Account\neditor.accountName: Account name\neditor.phone: Phone\neditor.noPhone: No phone\neditor.openCustomer: Open customer\neditor.deletedLine: Account deleted: the bio and photo were cleared; the display name stays on their statements.\neditor.notAccepted: {name} hasn't accepted a public profile yet. Guests don't see them until they accept in the app; lessons booked at the desk or by the coach work now.\neditor.profile: Public profile\neditor.order: Place in the list\neditor.orderHint: Guests see coaches in this order, at every branch they teach at.",
+      "body": "promote.otherBranches: Their other branches are left to the managers there.\npromote.typeCount.zero: 0 types\npromote.typeCount.one: 1 type\npromote.typeCount.two: 2 types\npromote.typeCount.few: {count} types\npromote.typeCount.many: {count} types\npromote.typeCount.other: {count} types\npromote.reviewAccount: Account\npromote.reviewShownAs: Shown as\npromote.reviewTeaches: Teaches\neditor.edit: Edit\neditor.editLead: Prices save when you press Save on Review. On the other steps, press that step's save button before moving on.\neditor.finish: Save\neditor.priceDefault: Lesson type's price\neditor.close: Close\neditor.unsaved: Unsaved\neditor.account: Account\neditor.accountName: Account name\neditor.phone: Phone\neditor.noPhone: No phone\neditor.openCustomer: Open customer",
       "route": "/admin/coaches"
     },
     {
@@ -29790,7 +29790,7 @@
       "ref": "label:ws.coaching.coachesAdmin#2~3",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 3 of 4)",
-      "body": "promote.teaching: الفروع والحصص\neditor.orderHint: يرى الزبائن المدرّبين بهذا الترتيب في كل فرع يدرّبون فيه.\neditor.slug: اسم الرابط\neditor.slugHint: رابط المشاركة الخاص به: {link}. تغييره يوقف الرابط القديم.\neditor.slugBad: استخدم من 2 إلى 48 حرفًا إنجليزيًا صغيرًا أو رقمًا أو شرطة، يبدأ بحرف أو رقم.\neditor.levels: المستويات التي يدرّبها\neditor.level.beginner: فئة C\neditor.level.intermediate: فئة B\neditor.level.advanced: فئة A\neditor.notHere: لا يدرّب في هذا الفرع. لا تتغيّر أنواع حصصه وأسعاره هنا حتى يُحدَّد هذا الفرع من جديد ضمن الفروع.\neditor.save: حفظ الملف\neditor.saved: حُفظ الملف.\neditor.discard: تجاهل التغييرات\neditor.branches: الفروع\neditor.branchesHint: الفروع التي يدرّب فيها هذا المدرّب.\neditor.saveBranches: حفظ الفروع\neditor.branchesSaved: حُفظت الفروع.",
+      "body": "promote.typesNeedBranch: حدّد هذا الفرع لاختيار أنواع حصصه.\neditor.phone: الهاتف\neditor.noPhone: لا هاتف\neditor.openCustomer: فتح ملف الزبون\neditor.deletedLine: حُذف الحساب: مُسحت النبذة والصورة، ويبقى الاسم المعروض في كشوف حسابه.\neditor.notAccepted: لم يوافق {name} على ملف عام بعد، فلا يراه الزبائن حتى يوافق في التطبيق، وتعمل الحصص المحجوزة من الاستقبال أو من المدرّب الآن.\neditor.profile: الملف العام\neditor.order: الترتيب في القائمة\neditor.orderHint: يرى الزبائن المدرّبين بهذا الترتيب في كل فرع يدرّبون فيه.\neditor.slug: اسم الرابط\neditor.slugHint: رابط المشاركة الخاص به: {link}. تغييره يوقف الرابط القديم.\neditor.slugBad: استخدم من 2 إلى 48 حرفًا إنجليزيًا صغيرًا أو رقمًا أو شرطة، يبدأ بحرف أو رقم.\neditor.levels: المستويات التي يدرّبها\neditor.level.beginner: فئة C",
       "route": "/admin/coaches"
     },
     {
@@ -29798,7 +29798,7 @@
       "ref": "label:ws.coaching.coachesAdmin#2~3",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 3 of 4)",
-      "body": "promote.lead: Turn a guest account into a coach.\neditor.profile: Public profile\neditor.order: Place in the list\neditor.orderHint: Guests see coaches in this order, at every branch they teach at.\neditor.slug: Link name\neditor.slugHint: Their share link: {link}. Changing it stops the old link working.\neditor.slugBad: Use 2 to 48 lowercase letters, numbers and dashes, starting with a letter or number.\neditor.levels: Levels they coach\neditor.level.beginner: Type C\neditor.level.intermediate: Type B\neditor.level.advanced: Type A\neditor.notHere: Not teaching at this branch. Their lesson types and prices here can't change until this branch is ticked again under Branches.\neditor.save: Save profile\neditor.saved: Profile saved.\neditor.discard: Discard\neditor.branches: Branches",
+      "body": "promote.otherBranches: Their other branches are left to the managers there.\neditor.close: Close\neditor.unsaved: Unsaved\neditor.account: Account\neditor.accountName: Account name\neditor.phone: Phone\neditor.noPhone: No phone\neditor.openCustomer: Open customer\neditor.deletedLine: Account deleted: the bio and photo were cleared; the display name stays on their statements.\neditor.notAccepted: {name} hasn't accepted a public profile yet. Guests don't see them until they accept in the app; lessons booked at the desk or by the coach work now.\neditor.profile: Public profile\neditor.order: Place in the list\neditor.orderHint: Guests see coaches in this order, at every branch they teach at.\neditor.slug: Link name\neditor.slugHint: Their share link: {link}. Changing it stops the old link working.",
       "route": "/admin/coaches"
     },
     {
@@ -29806,7 +29806,7 @@
       "ref": "label:ws.coaching.coachesAdmin#2~4",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 4 of 4)",
-      "body": "promote.teaching: الفروع والحصص\neditor.discard: تجاهل التغييرات\neditor.branches: الفروع\neditor.branchesHint: الفروع التي يدرّب فيها هذا المدرّب.\neditor.saveBranches: حفظ الفروع\neditor.branchesSaved: حُفظت الفروع.\neditor.types: أنواع الحصص هنا\neditor.noTypesHere: لا أنواع حصص في هذا الفرع بعد.\neditor.saveTypes: حفظ أنواع الحصص\neditor.typesSaved: حُفظت أنواع الحصص.",
+      "body": "promote.typesNeedBranch: حدّد هذا الفرع لاختيار أنواع حصصه.\neditor.slugBad: استخدم من 2 إلى 48 حرفًا إنجليزيًا صغيرًا أو رقمًا أو شرطة، يبدأ بحرف أو رقم.\neditor.levels: المستويات التي يدرّبها\neditor.level.beginner: فئة C\neditor.level.intermediate: فئة B\neditor.level.advanced: فئة A\neditor.notHere: لا يدرّب في هذا الفرع. لا تتغيّر أنواع حصصه وأسعاره هنا حتى يُحدَّد هذا الفرع من جديد ضمن الفروع.\neditor.save: حفظ الملف\neditor.saved: حُفظ الملف.\neditor.discard: تجاهل التغييرات",
       "route": "/admin/coaches"
     },
     {
@@ -29814,15 +29814,15 @@
       "ref": "label:ws.coaching.coachesAdmin#2~4",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 4 of 4)",
-      "body": "promote.lead: Turn a guest account into a coach.\neditor.save: Save profile\neditor.saved: Profile saved.\neditor.discard: Discard\neditor.branches: Branches\neditor.branchesHint: Where this coach teaches.\neditor.saveBranches: Save branches",
+      "body": "promote.otherBranches: Their other branches are left to the managers there.\neditor.orderHint: Guests see coaches in this order, at every branch they teach at.\neditor.slug: Link name\neditor.slugHint: Their share link: {link}. Changing it stops the old link working.\neditor.slugBad: Use 2 to 48 lowercase letters, numbers and dashes, starting with a letter or number.\neditor.levels: Levels they coach\neditor.level.beginner: Type C\neditor.level.intermediate: Type B\neditor.level.advanced: Type A",
       "route": "/admin/coaches"
     },
     {
       "kind": "label",
       "ref": "label:ws.coaching.coachesAdmin#3",
       "lang": "ar",
-      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 1 of 3)",
-      "body": "editor.untickTitle: حذف السعر الخاص بـ{coach}؟\neditor.untickBody: إلغاء تحديد {type} يحذف أيضًا السعر الخاص بـ{coach} له.\neditor.untickConfirm: إلغاء التحديد وحذف السعر\neditor.prices: أسعار هذا المدرّب\neditor.typePrice: سعر الحصة {price}\neditor.noTypePrice: بلا سعر بعد\neditor.ownPrice: سعر {coach} {price}\neditor.priceHint: يُترك فارغًا لاعتماد سعر نوع الحصة.\neditor.priceAria: سعر {coach} لـ{type}\neditor.setPrice: تحديد\neditor.priceSaved: حُفظ السعر.\neditor.priceRemoved: يعتمد {coach} الآن سعر نوع الحصة.\neditor.proposePrice: اقتراح سعر لـ{coach}\neditor.priceLock: تتغيّر الأسعار بموافقة المالك.\neditor.noTypesTaught: لا يقدّم هذا المدرّب أي نوع حصة هنا بعد.\neditor.status: الحالة\neditor.pause: إيقاف مؤقت",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 1 of 4)",
+      "body": "editor.branches: الفروع\neditor.branchesHint: الفروع التي يدرّب فيها هذا المدرّب.\neditor.saveBranches: حفظ الفروع\neditor.branchesSaved: حُفظت الفروع.\neditor.types: أنواع الحصص هنا\neditor.noTypesHere: لا أنواع حصص في هذا الفرع بعد.\neditor.saveTypes: حفظ أنواع الحصص\neditor.typesSaved: حُفظت أنواع الحصص.\neditor.untickTitle: حذف السعر الخاص بـ{coach}؟\neditor.untickBody: إلغاء تحديد {type} يحذف أيضًا السعر الخاص بـ{coach} له.\neditor.untickConfirm: إلغاء التحديد وحذف السعر\neditor.prices: أسعار هذا المدرّب\neditor.typePrice: سعر الحصة {price}\neditor.noTypePrice: بلا سعر بعد\neditor.ownPrice: سعر {coach} {price}\neditor.priceHint: يُترك فارغًا لاعتماد سعر نوع الحصة.\neditor.priceAria: سعر {coach} لـ{type}\neditor.priceSaved: حُفظ السعر.",
       "route": "/admin/coaches"
     },
     {
@@ -29830,15 +29830,15 @@
       "ref": "label:ws.coaching.coachesAdmin#3",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 1 of 4)",
-      "body": "editor.branchesSaved: Branches saved.\neditor.types: Lesson types here\neditor.noTypesHere: No lesson types at this branch yet.\neditor.saveTypes: Save lesson types\neditor.typesSaved: Lesson types saved.\neditor.untickTitle: Remove {coach}'s own price?\neditor.untickBody: Unticking {type} also removes {coach}'s own price for it.\neditor.untickConfirm: Untick and remove the price\neditor.prices: Prices for this coach\neditor.typePrice: Lesson price {price}\neditor.noTypePrice: No price yet\neditor.ownPrice: {coach}'s price {price}\neditor.priceHint: Leave empty to use the lesson type's price.\neditor.priceAria: {coach}'s price for {type}\neditor.setPrice: Set\neditor.priceSaved: Price saved.\neditor.priceRemoved: {coach} now uses the lesson type's price.",
+      "body": "editor.notHere: Not teaching at this branch. Their lesson types and prices here can't change until this branch is ticked again under Branches.\neditor.save: Save profile\neditor.saved: Profile saved.\neditor.discard: Discard\neditor.branches: Branches\neditor.branchesHint: Where this coach teaches.\neditor.saveBranches: Save branches\neditor.branchesSaved: Branches saved.\neditor.types: Lesson types here\neditor.noTypesHere: No lesson types at this branch yet.\neditor.saveTypes: Save lesson types\neditor.typesSaved: Lesson types saved.\neditor.untickTitle: Remove {coach}'s own price?\neditor.untickBody: Unticking {type} also removes {coach}'s own price for it.",
       "route": "/admin/coaches"
     },
     {
       "kind": "label",
       "ref": "label:ws.coaching.coachesAdmin#3~2",
       "lang": "ar",
-      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 2 of 3)",
-      "body": "editor.untickTitle: حذف السعر الخاص بـ{coach}؟\neditor.priceLock: تتغيّر الأسعار بموافقة المالك.\neditor.noTypesTaught: لا يقدّم هذا المدرّب أي نوع حصة هنا بعد.\neditor.status: الحالة\neditor.pause: إيقاف مؤقت\neditor.pauseHint: لا يمكن الحجز معه ولا يظهر للزبائن، وتبقى الحصص المحجوزة.\neditor.resume: استئناف\neditor.retire: إحالة إلى التقاعد\neditor.paused: أُوقف {name} مؤقتًا.\neditor.resumed: عاد {name} نشطًا.\neditor.pauseNote: ملاحظة (اختيارية)\neditor.retireTitle: إحالة {name} إلى التقاعد؟\neditor.retireBody: تُلغى الحصص القادمة ({lessons}) كإلغاء من المدرّب: يُبلَّغ جميع المسجّلين، وتعود المبالغ الإلكترونية، ويصبح المدفوع في الاستقبال مستحق الرد. تُزال صورته من التطبيق والموقع، ولا يرى بعدها إلا كشوف حسابه المعتمدة والمدفوعة.",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 2 of 4)",
+      "body": "editor.branches: الفروع\neditor.noTypePrice: بلا سعر بعد\neditor.ownPrice: سعر {coach} {price}\neditor.priceHint: يُترك فارغًا لاعتماد سعر نوع الحصة.\neditor.priceAria: سعر {coach} لـ{type}\neditor.priceSaved: حُفظ السعر.\neditor.priceRemoved: يعتمد {coach} الآن سعر نوع الحصة.\neditor.proposePrice: اقتراح سعر لـ{coach}\neditor.priceLock: تتغيّر الأسعار بموافقة المالك.\neditor.noTypesTaught: لا يقدّم هذا المدرّب أي نوع حصة هنا بعد.\neditor.status: الحالة\neditor.pause: إيقاف مؤقت\neditor.pauseHint: لا يمكن الحجز معه ولا يظهر للزبائن، وتبقى الحصص المحجوزة.\neditor.resume: استئناف\neditor.retire: إحالة إلى التقاعد\neditor.paused: أُوقف {name} مؤقتًا.\neditor.resumed: عاد {name} نشطًا.\neditor.pauseNote: ملاحظة (اختيارية)\neditor.retireTitle: إحالة {name} إلى التقاعد؟",
       "route": "/admin/coaches"
     },
     {
@@ -29846,15 +29846,15 @@
       "ref": "label:ws.coaching.coachesAdmin#3~2",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 2 of 4)",
-      "body": "editor.branchesSaved: Branches saved.\neditor.priceAria: {coach}'s price for {type}\neditor.setPrice: Set\neditor.priceSaved: Price saved.\neditor.priceRemoved: {coach} now uses the lesson type's price.\neditor.proposePrice: Propose a price for {coach}\neditor.priceLock: Prices change through the owner's approval.\neditor.noTypesTaught: This coach teaches no lesson types here yet.\neditor.status: Status\neditor.pause: Pause\neditor.pauseHint: Not bookable and hidden from guests. Lessons already booked stay.\neditor.resume: Resume\neditor.retire: Retire\neditor.paused: {name} is paused.\neditor.resumed: {name} is active again.\neditor.pauseNote: Note (optional)\neditor.retireTitle: Retire {name}?",
+      "body": "editor.notHere: Not teaching at this branch. Their lesson types and prices here can't change until this branch is ticked again under Branches.\neditor.saveTypes: Save lesson types\neditor.typesSaved: Lesson types saved.\neditor.untickTitle: Remove {coach}'s own price?\neditor.untickBody: Unticking {type} also removes {coach}'s own price for it.\neditor.untickConfirm: Untick and remove the price\neditor.prices: Prices for this coach\neditor.typePrice: Lesson price {price}\neditor.noTypePrice: No price yet\neditor.ownPrice: {coach}'s price {price}\neditor.priceHint: Leave empty to use the lesson type's price.\neditor.priceAria: {coach}'s price for {type}\neditor.priceSaved: Price saved.\neditor.priceRemoved: {coach} now uses the lesson type's price.\neditor.proposePrice: Propose a price for {coach}",
       "route": "/admin/coaches"
     },
     {
       "kind": "label",
       "ref": "label:ws.coaching.coachesAdmin#3~3",
       "lang": "ar",
-      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 3 of 3)",
-      "body": "editor.untickTitle: حذف السعر الخاص بـ{coach}؟\neditor.retireBodyCourses: تُلغى الحصص القادمة ({lessons}) وأي دورة جارية كإلغاء من المدرّب: يُبلَّغ جميع المسجّلين، وتعود المبالغ الإلكترونية، ويصبح المدفوع في الاستقبال مستحق الرد. تُزال صورته من التطبيق والموقع، ولا يرى بعدها إلا كشوف حسابه المعتمدة والمدفوعة.\neditor.retireNote: السبب\neditor.retireNoteHint: يلزم ذكر سبب لإحالة المدرّب إلى التقاعد.\neditor.retireConfirm: إحالة إلى التقاعد\neditor.retired: أُحيل {name} إلى التقاعد، والحصص الملغاة: {lessons}.\neditor.retiredLine: متقاعد. تبقى كشوف حسابه في مستحقات المدرّبين.\neditor.makeAgain: إعادة التعيين مدرّبًا",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 3 of 4)",
+      "body": "editor.branches: الفروع\neditor.retire: إحالة إلى التقاعد\neditor.paused: أُوقف {name} مؤقتًا.\neditor.resumed: عاد {name} نشطًا.\neditor.pauseNote: ملاحظة (اختيارية)\neditor.retireTitle: إحالة {name} إلى التقاعد؟\neditor.retireBody: تُلغى الحصص القادمة ({lessons}) كإلغاء من المدرّب: يُبلَّغ جميع المسجّلين، وتعود المبالغ الإلكترونية، ويصبح المدفوع في الاستقبال مستحق الرد. تُزال صورته من التطبيق والموقع، ولا يرى بعدها إلا كشوف حسابه المعتمدة والمدفوعة.\neditor.retireBodyCourses: تُلغى الحصص القادمة ({lessons}) وأي دورة جارية كإلغاء من المدرّب: يُبلَّغ جميع المسجّلين، وتعود المبالغ الإلكترونية، ويصبح المدفوع في الاستقبال مستحق الرد. تُزال صورته من التطبيق والموقع، ولا يرى بعدها إلا كشوف حسابه المعتمدة والمدفوعة.\neditor.retireNote: السبب",
       "route": "/admin/coaches"
     },
     {
@@ -29862,7 +29862,15 @@
       "ref": "label:ws.coaching.coachesAdmin#3~3",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 3 of 4)",
-      "body": "editor.branchesSaved: Branches saved.\neditor.resume: Resume\neditor.retire: Retire\neditor.paused: {name} is paused.\neditor.resumed: {name} is active again.\neditor.pauseNote: Note (optional)\neditor.retireTitle: Retire {name}?\neditor.retireBody: Their lessons to come ({lessons}) are cancelled as coach cancels: everyone booked is told, online money goes back and desk money becomes a refund due. Their photo comes off the app and the website. They keep seeing their approved and paid statements, nothing else.",
+      "body": "editor.notHere: Not teaching at this branch. Their lesson types and prices here can't change until this branch is ticked again under Branches.\neditor.priceAria: {coach}'s price for {type}\neditor.priceSaved: Price saved.\neditor.priceRemoved: {coach} now uses the lesson type's price.\neditor.proposePrice: Propose a price for {coach}\neditor.priceLock: Prices change through the owner's approval.\neditor.noTypesTaught: This coach teaches no lesson types here yet.\neditor.status: Status\neditor.pause: Pause\neditor.pauseHint: Not bookable and hidden from guests. Lessons already booked stay.\neditor.resume: Resume\neditor.retire: Retire\neditor.paused: {name} is paused.\neditor.resumed: {name} is active again.\neditor.pauseNote: Note (optional)\neditor.retireTitle: Retire {name}?",
+      "route": "/admin/coaches"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.coaching.coachesAdmin#3~4",
+      "lang": "ar",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 4 of 4)",
+      "body": "editor.branches: الفروع\neditor.retireNote: السبب\neditor.retireNoteHint: يلزم ذكر سبب لإحالة المدرّب إلى التقاعد.\neditor.retireConfirm: إحالة إلى التقاعد\neditor.retired: أُحيل {name} إلى التقاعد، والحصص الملغاة: {lessons}.",
       "route": "/admin/coaches"
     },
     {
@@ -29870,7 +29878,15 @@
       "ref": "label:ws.coaching.coachesAdmin#3~4",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 4 of 4)",
-      "body": "editor.branchesSaved: Branches saved.\neditor.retireBodyCourses: Their lessons to come ({lessons}) and any running course are cancelled as coach cancels: everyone booked is told, online money goes back and desk money becomes a refund due. Their photo comes off the app and the website. They keep seeing their approved and paid statements, nothing else.\neditor.retireNote: Why\neditor.retireNoteHint: A note is needed to retire a coach.\neditor.retireConfirm: Retire",
+      "body": "editor.notHere: Not teaching at this branch. Their lesson types and prices here can't change until this branch is ticked again under Branches.\neditor.resume: Resume\neditor.retire: Retire\neditor.paused: {name} is paused.\neditor.resumed: {name} is active again.\neditor.pauseNote: Note (optional)\neditor.retireTitle: Retire {name}?\neditor.retireBody: Their lessons to come ({lessons}) are cancelled as coach cancels: everyone booked is told, online money goes back and desk money becomes a refund due. Their photo comes off the app and the website. They keep seeing their approved and paid statements, nothing else.",
+      "route": "/admin/coaches"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.coaching.coachesAdmin#4",
+      "lang": "ar",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts)",
+      "body": "editor.retiredLine: متقاعد. تبقى كشوف حسابه في مستحقات المدرّبين.\neditor.makeAgain: إعادة التعيين مدرّبًا",
       "route": "/admin/coaches"
     },
     {
@@ -29878,7 +29894,7 @@
       "ref": "label:ws.coaching.coachesAdmin#4",
       "lang": "en",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts)",
-      "body": "editor.retired: {name} is retired: {lessons} cancelled.\neditor.retiredLine: Retired. Their statements stay under Coach pay.\neditor.makeAgain: Make a coach again",
+      "body": "editor.retireBodyCourses: Their lessons to come ({lessons}) and any running course are cancelled as coach cancels: everyone booked is told, online money goes back and desk money becomes a refund due. Their photo comes off the app and the website. They keep seeing their approved and paid statements, nothing else.\neditor.retireNote: Why\neditor.retireNoteHint: A note is needed to retire a coach.\neditor.retireConfirm: Retire\neditor.retired: {name} is retired: {lessons} cancelled.\neditor.retiredLine: Retired. Their statements stay under Coach pay.\neditor.makeAgain: Make a coach again",
       "route": "/admin/coaches"
     },
     {
@@ -29886,15 +29902,15 @@
       "ref": "label:ws.coaching.coachesAdmin~2",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 2 of 4)",
-      "body": "title: المدرّبون\ntypesCount: أنواع الحصص {count}\nnoHours: لا أوقات تدريب بعد\nupcomingCount: الحصص القادمة {count}\nshowRetired: إظهار المدرّبين المتقاعدين ({count})\nhideRetired: إخفاء المدرّبين المتقاعدين\nopen: فتح\nemptyTitle: لا مدرّبين بعد\nemptyBody: يُعيَّن المدرّب من حساب زبون، فيقدّم أنواع الحصص المحدّدة في الفروع المختارة.\npromote.title: تعيين مدرّب\npromote.account: حساب الزبون\npromote.accountHint: يرى الزبائن الاسم المعروض الذي تحدّده في الخطوة التالية، لا اسم الحساب.\npromote.nameEn: الاسم المعروض (بالإنجليزية)\npromote.nameAr: الاسم المعروض (بالعربية)\npromote.bioEn: النبذة (بالإنجليزية)\npromote.bioAr: النبذة (بالعربية)\npromote.photo: الصورة\npromote.branches: الفروع\npromote.types: أنواع الحصص في هذا الفرع\npromote.noTypes: لا أنواع حصص في هذا الفرع بعد. تُضاف من تبويب أنواع الحصص.",
+      "body": "title: المدرّبون\nphotoAlt: صورة {name}\nnoPhoto: بلا صورة\nwaitingAccept: بانتظار موافقة المدرّب\naccountDeleted: حُذف الحساب\nbranchesCount: الفروع {count}\ntypesCount: أنواع الحصص {count}\nnoHours: لا أوقات تدريب بعد\nupcomingCount: الحصص القادمة {count}\nshowRetired: إظهار المدرّبين المتقاعدين ({count})\nhideRetired: إخفاء المدرّبين المتقاعدين\nopen: فتح\nemptyTitle: لا مدرّبين بعد\nemptyBody: يُعيَّن المدرّب من حساب زبون، فيقدّم أنواع الحصص المحدّدة في الفروع المختارة.\npromote.title: تعيين مدرّب\npromote.account: حساب الزبون\npromote.accountHint: يرى الزبائن الاسم المعروض الذي تحدّده في الخطوة التالية، لا اسم الحساب.\npromote.nameEn: الاسم المعروض (بالإنجليزية)\npromote.nameAr: الاسم المعروض (بالعربية)\npromote.bioEn: النبذة (بالإنجليزية)\npromote.bioAr: النبذة (بالعربية)\npromote.photo: الصورة",
       "route": "/admin/coaches"
     },
     {
       "kind": "label",
       "ref": "label:ws.coaching.coachesAdmin~2",
       "lang": "en",
-      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 2 of 4)",
-      "body": "title: Coaches\ntypesCount: Lesson types {count}\nnoHours: No hours yet\nupcomingCount: Upcoming lessons {count}\nshowRetired: Show retired coaches ({count})\nhideRetired: Hide retired coaches\nopen: Open\nemptyTitle: No coaches yet\nemptyBody: Make a coach from a guest account: they teach the lesson types you tick, at the branches you choose.\npromote.title: Make a coach\npromote.account: Guest account\npromote.accountHint: Guests see the display name you set next, never the account name.\npromote.nameEn: Display name (English)\npromote.nameAr: Display name (Arabic)\npromote.bioEn: Bio (English)\npromote.bioAr: Bio (Arabic)\npromote.photo: Photo\npromote.branches: Branches\npromote.types: Lesson types at this branch\npromote.noTypes: No lesson types at this branch yet. Add them on the Lesson types tab.",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 2 of 3)",
+      "body": "title: Coaches\nphotoAlt: {name}'s photo\nnoPhoto: No photo\nwaitingAccept: Waiting for the coach to accept\naccountDeleted: Account deleted\nbranchesCount: Branches {count}\ntypesCount: Lesson types {count}\nnoHours: No hours yet\nupcomingCount: Upcoming lessons {count}\nshowRetired: Show retired coaches ({count})\nhideRetired: Hide retired coaches\nopen: Open\nemptyTitle: No coaches yet\nemptyBody: Make a coach from a guest account: they teach the lesson types you tick, at the branches you choose.\npromote.title: Make a coach\npromote.account: Guest account\npromote.accountHint: Guests see the display name you set next, never the account name.\npromote.nameEn: Display name (English)\npromote.nameAr: Display name (Arabic)\npromote.bioEn: Bio (English)\npromote.bioAr: Bio (Arabic)\npromote.photo: Photo",
       "route": "/admin/coaches"
     },
     {
@@ -29902,15 +29918,15 @@
       "ref": "label:ws.coaching.coachesAdmin~3",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 3 of 4)",
-      "body": "title: المدرّبون\npromote.bioAr: النبذة (بالعربية)\npromote.photo: الصورة\npromote.branches: الفروع\npromote.types: أنواع الحصص في هذا الفرع\npromote.noTypes: لا أنواع حصص في هذا الفرع بعد. تُضاف من تبويب أنواع الحصص.\npromote.acceptNote: يُطلب من المدرّب في التطبيق الموافقة على ظهوره للعموم، ولا يراه الزبائن قبل ذلك.\npromote.submit: تعيين مدرّب\npromote.made: أصبح {name} مدرّبًا.\npromote.openExisting: فتح {name}\npromote.typesFailed: أصبح {name} مدرّبًا، لكن لم تُحفظ أنواع حصصه. يُرجى تحديدها مجددًا أدناه.\npromote.needAccount: يلزم اختيار حساب زبون أولًا.\npromote.needNames: يلزم الاسمان المعروضان كلاهما.\npromote.needBranch: يلزم تحديد فرع واحد على الأقل.\npromote.otherBranches: فروعه الأخرى يتولّاها مديرو تلك الفروع.\npromote.typesNeedBranch: حدّد هذا الفرع لاختيار أنواع حصصه.",
+      "body": "title: المدرّبون\npromote.nameEn: الاسم المعروض (بالإنجليزية)\npromote.nameAr: الاسم المعروض (بالعربية)\npromote.bioEn: النبذة (بالإنجليزية)\npromote.bioAr: النبذة (بالعربية)\npromote.photo: الصورة\npromote.branches: الفروع\npromote.types: أنواع الحصص في هذا الفرع\npromote.noTypes: لا أنواع حصص في هذا الفرع بعد. تُضاف من تبويب أنواع الحصص.\npromote.acceptNote: يُطلب من المدرّب في التطبيق الموافقة على ظهوره للعموم، ولا يراه الزبائن قبل ذلك.\npromote.submit: تعيين مدرّب\npromote.made: أصبح {name} مدرّبًا.\npromote.openExisting: فتح {name}\npromote.typesFailed: أصبح {name} مدرّبًا، لكن لم تُحفظ أنواع حصصه. يُرجى تحديدها مجددًا أدناه.\npromote.needAccount: يلزم اختيار حساب زبون أولًا.\npromote.needNames: يلزم الاسمان المعروضان كلاهما.\npromote.needBranch: يلزم تحديد فرع واحد على الأقل.",
       "route": "/admin/coaches"
     },
     {
       "kind": "label",
       "ref": "label:ws.coaching.coachesAdmin~3",
       "lang": "en",
-      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 3 of 4)",
-      "body": "title: Coaches\npromote.photo: Photo\npromote.branches: Branches\npromote.types: Lesson types at this branch\npromote.noTypes: No lesson types at this branch yet. Add them on the Lesson types tab.\npromote.acceptNote: The coach is asked in the app to accept being shown publicly. Until then guests don’t see them.\npromote.submit: Make coach\npromote.made: {name} is now a coach.\npromote.openExisting: Open {name}\npromote.typesFailed: {name} is a coach now, but their lesson types weren't saved. Tick them again below.\npromote.needAccount: Pick a guest account first.\npromote.needNames: Both display names are needed.\npromote.needBranch: Tick at least one branch.\npromote.otherBranches: Their other branches are left to the managers there.",
+      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 3 of 3)",
+      "body": "title: Coaches\npromote.nameEn: Display name (English)\npromote.nameAr: Display name (Arabic)\npromote.bioEn: Bio (English)\npromote.bioAr: Bio (Arabic)\npromote.photo: Photo\npromote.branches: Branches\npromote.types: Lesson types at this branch\npromote.noTypes: No lesson types at this branch yet. Add them on the Lesson types tab.\npromote.acceptNote: The coach is asked in the app to accept being shown publicly. Until then guests don’t see them.\npromote.submit: Make coach\npromote.made: {name} is now a coach.\npromote.openExisting: Open {name}\npromote.typesFailed: {name} is a coach now, but their lesson types weren't saved. Tick them again below.\npromote.needAccount: Pick a guest account first.\npromote.needNames: Both display names are needed.\npromote.needBranch: Tick at least one branch.",
       "route": "/admin/coaches"
     },
     {
@@ -29918,15 +29934,7 @@
       "ref": "label:ws.coaching.coachesAdmin~4",
       "lang": "ar",
       "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.ar.ts) (part 4 of 4)",
-      "body": "title: المدرّبون\npromote.needBranch: يلزم تحديد فرع واحد على الأقل.\npromote.otherBranches: فروعه الأخرى يتولّاها مديرو تلك الفروع.\npromote.typesNeedBranch: حدّد هذا الفرع لاختيار أنواع حصصه.\npromote.lead: حوّل حساب زبون إلى مدرّب.\npromote.profile: الملف الشخصي",
-      "route": "/admin/coaches"
-    },
-    {
-      "kind": "label",
-      "ref": "label:ws.coaching.coachesAdmin~4",
-      "lang": "en",
-      "title": "ws.coaching.coachesAdmin (packages/i18n/src/catalogs/ws/coachingAdmin.en.ts) (part 4 of 4)",
-      "body": "title: Coaches\npromote.needNames: Both display names are needed.\npromote.needBranch: Tick at least one branch.\npromote.otherBranches: Their other branches are left to the managers there.\npromote.typesNeedBranch: Tick this branch to choose its lesson types.",
+      "body": "title: المدرّبون\npromote.needAccount: يلزم اختيار حساب زبون أولًا.\npromote.needNames: يلزم الاسمان المعروضان كلاهما.\npromote.needBranch: يلزم تحديد فرع واحد على الأقل.\npromote.otherBranches: فروعه الأخرى يتولّاها مديرو تلك الفروع.",
       "route": "/admin/coaches"
     },
     {
@@ -34838,7 +34846,7 @@
       "ref": "label:ws.manager.dayClose",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "title: إغلاق اليوم\nsubtitle: يوم العمل {date} · مفتوح منذ {time} · الرصيد الافتتاحي {float}\nstate.ready: جاهز للإغلاق\nstate.blockedByOpenTabs: بقيت فواتير مفتوحة\nstate.blockedByUnsyncedQueue: بانتظار المزامنة\nstate.closed: أُغلق اليوم\nstepsTitle: خطوات إغلاق اليوم\nstage.cash: النقد\nstage.card: البطاقة\nstage.close: الإغلاق\nnext: التالي\nback: رجوع\nshowFigures: اعرض أرقام اليوم\nhideFigures: أخفِ أرقام اليوم\nchecksClear: لا فواتير مفتوحة، وهذه المحطة متزامنة.\nsteps.tabs: سوِّ كل فاتورة مفتوحة أو ألغِها\nsteps.tabsDone: لا فواتير مفتوحة\nsteps.tabsLeft: لا تزال مفتوحة: {count}\nsteps.tabsHint: افتح كل فاتورة في كاشير الكافيه، ثم استلم دفعتها أو ألغِها. تُحدَّث هذه القائمة تلقائيًا.\nsteps.sync: انتظر حتى تُكمل هذه المحطة المزامنة\nsteps.syncDone: تمت مزامنة كل شيء",
+      "body": "title: إغلاق اليوم\nsubtitle: يوم العمل {date} · مفتوح منذ {time} · الرصيد الافتتاحي {float}\nstate.ready: جاهز للإغلاق\nstate.blockedByOpenTabs: بقيت فواتير مفتوحة\nstate.blockedByUnsyncedQueue: بانتظار المزامنة\nstate.closed: أُغلق اليوم\nstepsTitle: خطوات إغلاق اليوم\nstage.check: التحقق\nstage.cash: النقد\nstage.card: البطاقة\nstage.close: الإغلاق\nreview.open: راجع الفواتير المفتوحة\nreview.button: مراجعة\nreview.title: الفواتير المفتوحة\nreview.lead: سوِّ كل فاتورة في كاشير الكافيه أو ألغِها. تخرج الفاتورة من هذه القائمة تلقائيًا بعد تسويتها.\nreview.search: ابحث عن فاتورة\nreview.none: لا فاتورة مفتوحة تطابق البحث.\nreview.allDone: سُوّيت كل الفواتير.\nreview.kinds.all: الكل\nreview.kinds.booking: الحجوزات\nreview.kinds.table: طاولات الكافيه\nreview.kinds.other: فواتير أخرى",
       "route": "/admin/day-close"
     },
     {
@@ -34846,7 +34854,7 @@
       "ref": "label:ws.manager.dayClose",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 3)",
-      "body": "title: Day close\nsubtitle: Business day {date} · open since {time} · float {float}\nstate.ready: Ready to close\nstate.blockedByOpenTabs: Open tabs left\nstate.blockedByUnsyncedQueue: Waiting to sync\nstate.closed: Day closed\nstepsTitle: Close the day\nstage.cash: Cash\nstage.card: Card\nstage.close: Close\nnext: Next\nback: Back\nshowFigures: Show today’s figures\nhideFigures: Hide today’s figures\nchecksClear: No open tabs, and this station is synced.\nsteps.tabs: Settle or void every open tab\nsteps.tabsDone: No open tabs\nsteps.tabsLeft: {count} still open\nsteps.tabsHint: Open each one at the café cashier and take the payment or void it. This list updates by itself.\nsteps.sync: Let this station finish syncing\nsteps.syncDone: Everything is synced\nsteps.syncLeft: {count} waiting",
+      "body": "title: Day close\nsubtitle: Business day {date} · open since {time} · float {float}\nstate.ready: Ready to close\nstate.blockedByOpenTabs: Open tabs left\nstate.blockedByUnsyncedQueue: Waiting to sync\nstate.closed: Day closed\nstepsTitle: Close the day\nstage.check: Check\nstage.cash: Cash\nstage.card: Card\nstage.close: Close\nreview.open: Review open tabs\nreview.button: Review\nreview.title: Open tabs\nreview.lead: Settle each one at the café cashier or void it. A tab leaves this list by itself once it is settled.\nreview.search: Find a tab\nreview.none: No open tab matches.\nreview.allDone: Every tab is settled.\nreview.kinds.all: All\nreview.kinds.booking: Bookings\nreview.kinds.table: Café tables\nreview.kinds.other: Other tabs\nreview.badge: {count} open\nreview.cols.name: Name",
       "route": "/admin/day-close"
     },
     {
@@ -34854,7 +34862,7 @@
       "ref": "label:ws.manager.dayClose#2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "countedHint: كل ما في الدرج بما فيه الرصيد الافتتاحي. يُحسب المبلغ المتوقع وأي فرق عند إغلاق اليوم.\ncardBatch: إجمالي جهاز البطاقة (د.ع)\ncardBatchHint: الإجمالي المطبوع على إيصال نهاية اليوم من الجهاز. اتركه فارغًا إن لم يدفع أحد بالبطاقة.\nnotes: ملاحظات الإغلاق\nnotesHint: اختياري. أي شيء يجب أن يعرفه المالك عن عدّ اليوم.\ncloseBtn: إغلاق اليوم\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟\nconfirmBody: النقد المعدود: {cash}. جهاز البطاقة: {card}. لا يمكن التراجع عن هذا، ولن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي.\nnotEntered: لم يُدخل",
+      "body": "record.linesLeft.many: {count} بندًا متبقيًا\nrecord.linesLeft.other: {count} بند متبقٍ\nrecord.adjustments.zero: لا تعديلات بالرمز السري\nrecord.adjustments.one: تعديل واحد بالرمز السري\nrecord.adjustments.two: تعديلان بالرمز السري\nrecord.adjustments.few: {count} تعديلات بالرمز السري\nrecord.adjustments.many: {count} تعديلًا بالرمز السري\nrecord.adjustments.other: {count} تعديل بالرمز السري\ncheck.tabsOpen.zero: سُوّيت كل الفواتير\ncheck.tabsOpen.one: فاتورة واحدة لا تزال مفتوحة\ncheck.tabsOpen.two: فاتورتان لا تزالان مفتوحتين\ncheck.tabsOpen.few: {count} فواتير لا تزال مفتوحة\ncheck.tabsOpen.many: {count} فاتورة لا تزال مفتوحة\ncheck.tabsOpen.other: {count} فاتورة لا تزال مفتوحة\ncheck.tabsClear: لم يبقَ شيء في كاشير الكافيه.",
       "route": "/admin/day-close"
     },
     {
@@ -34862,7 +34870,7 @@
       "ref": "label:ws.manager.dayClose#2",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "countedHint: Everything in the drawer, float included. The expected amount and any difference are worked out when the day closes.\ncardBatch: Card terminal total (IQD)\ncardBatchHint: The total on the terminal’s end-of-day slip. Leave it blank if nobody paid by card.\nnotes: Closing notes\nnotesHint: Optional. Anything the owner should know about today’s count.\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.\nconfirmTitle: Close business day {date}?",
+      "body": "record.adjustments.zero: No PIN-authorised adjustments\nrecord.adjustments.one: 1 PIN-authorised adjustment\nrecord.adjustments.two: 2 PIN-authorised adjustments\nrecord.adjustments.few: {count} PIN-authorised adjustments\nrecord.adjustments.many: {count} PIN-authorised adjustments\nrecord.adjustments.other: {count} PIN-authorised adjustments\ncheck.tabsOpen.zero: All tabs settled\ncheck.tabsOpen.one: 1 tab still open\ncheck.tabsOpen.two: 2 tabs still open\ncheck.tabsOpen.few: {count} tabs still open\ncheck.tabsOpen.many: {count} tabs still open\ncheck.tabsOpen.other: {count} tabs still open\ncheck.tabsClear: Nothing left at the café cashier.\ncheck.syncWaiting.zero: Station synced\ncheck.syncWaiting.one: 1 change waiting to sync",
       "route": "/admin/day-close"
     },
     {
@@ -34870,7 +34878,7 @@
       "ref": "label:ws.manager.dayClose#2~2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "countedHint: كل ما في الدرج بما فيه الرصيد الافتتاحي. يُحسب المبلغ المتوقع وأي فرق عند إغلاق اليوم.\nconfirmTitle: إغلاق يوم العمل {date}؟\nconfirmBody: النقد المعدود: {cash}. جهاز البطاقة: {card}. لا يمكن التراجع عن هذا، ولن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي.\nnotEntered: لم يُدخل\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي\ncashExpected: النقد المتوقع\ncashCounted: النقد المعدود\ndifference: الفرق\ncardExpected: البطاقة المتوقعة\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر\nsummaryLead: يوم العمل هذا حتى الآن. كل سطر يفتح تلك القيود في سجل التدقيق.\nrecorded: المسجَّل: {count}",
+      "body": "record.linesLeft.many: {count} بندًا متبقيًا\ncheck.tabsOpen.few: {count} فواتير لا تزال مفتوحة\ncheck.tabsOpen.many: {count} فاتورة لا تزال مفتوحة\ncheck.tabsOpen.other: {count} فاتورة لا تزال مفتوحة\ncheck.tabsClear: لم يبقَ شيء في كاشير الكافيه.\ncheck.syncWaiting.zero: المحطة متزامنة\ncheck.syncWaiting.one: تغيير واحد بانتظار المزامنة\ncheck.syncWaiting.two: تغييران بانتظار المزامنة\ncheck.syncWaiting.few: {count} تغييرات بانتظار المزامنة\ncheck.syncWaiting.many: {count} تغييرًا بانتظار المزامنة\ncheck.syncWaiting.other: {count} تغيير بانتظار المزامنة\ncheck.syncClear: لا شيء بالانتظار.\ncheck.syncLabel: مزامنة المحطة\ncheck.cashFirst: يمكنك عدّ النقد الآن. ينتظر الإغلاق هذه البنود.\nnext: التالي\nback: رجوع\nshowFigures: اعرض أرقام اليوم\nhideFigures: أخفِ أرقام اليوم",
       "route": "/admin/day-close"
     },
     {
@@ -34878,7 +34886,7 @@
       "ref": "label:ws.manager.dayClose#2~2",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "countedHint: Everything in the drawer, float included. The expected amount and any difference are worked out when the day closes.\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.\nconfirmTitle: Close business day {date}?\nconfirmBody: Counted cash: {cash}. Card terminal: {card}. This cannot be undone, and the café cashier cannot take orders until the next day is opened.\nnotEntered: not entered\nclosedTitle: Business day {date} is closed\nclosedLead: These are the final figures, worked out by the server.\nnextDay: Open the next day\ncashExpected: Cash expected\ncashCounted: Cash counted\ndifference: Difference\ncardExpected: Card expected\ncardBatchShort: Card terminal",
+      "body": "record.adjustments.zero: No PIN-authorised adjustments\ncheck.tabsOpen.other: {count} tabs still open\ncheck.tabsClear: Nothing left at the café cashier.\ncheck.syncWaiting.zero: Station synced\ncheck.syncWaiting.one: 1 change waiting to sync\ncheck.syncWaiting.two: 2 changes waiting to sync\ncheck.syncWaiting.few: {count} changes waiting to sync\ncheck.syncWaiting.many: {count} changes waiting to sync\ncheck.syncWaiting.other: {count} changes waiting to sync\ncheck.syncClear: Nothing waiting.\ncheck.syncLabel: Station sync\ncheck.cashFirst: You can count the cash now. The close waits for these.\nnext: Next\nback: Back\nshowFigures: Show today’s figures\nhideFigures: Hide today’s figures\nchecksClear: No open tabs, and this station is synced.\nsteps.tabs: Settle or void every open tab",
       "route": "/admin/day-close"
     },
     {
@@ -34886,7 +34894,7 @@
       "ref": "label:ws.manager.dayClose#2~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "countedHint: كل ما في الدرج بما فيه الرصيد الافتتاحي. يُحسب المبلغ المتوقع وأي فرق عند إغلاق اليوم.\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر\nsummaryLead: يوم العمل هذا حتى الآن. كل سطر يفتح تلك القيود في سجل التدقيق.\nrecorded: المسجَّل: {count}\ndiscounts: الخصومات وتعديلات السعر\nvoids: الأسطر الملغاة\nrefunds: المبالغ المستردة\nwaste: الهدر\nauthorisers: من أدخل الرقم السري\nnoAuthoriser: لا أحد بعد\nadjustmentsTitle: كل خصم وتعديل سعر\nadjustmentsLead: احتاج كل منها إلى الرقم السري للمدير.\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة\nscopeItem: صنف واحد\npinBy: الرقم السري: {name}\nreasonPromotion: عرض",
+      "body": "record.linesLeft.many: {count} بندًا متبقيًا\ncheck.syncLabel: مزامنة المحطة\ncheck.cashFirst: يمكنك عدّ النقد الآن. ينتظر الإغلاق هذه البنود.\nnext: التالي\nback: رجوع\nshowFigures: اعرض أرقام اليوم\nhideFigures: أخفِ أرقام اليوم\nchecksClear: لا فواتير مفتوحة، وهذه المحطة متزامنة.\nsteps.tabs: سوِّ كل فاتورة مفتوحة أو ألغِها\nsteps.tabsDone: لا فواتير مفتوحة\nsteps.tabsLeft: لا تزال مفتوحة: {count}\nsteps.tabsHint: افتح كل فاتورة في كاشير الكافيه، ثم استلم دفعتها أو ألغِها. تُحدَّث هذه القائمة تلقائيًا.\nsteps.sync: انتظر حتى تُكمل هذه المحطة المزامنة\nsteps.syncDone: تمت مزامنة كل شيء\nsteps.syncLeft: بانتظار المزامنة: {count}\nsteps.count: عُدّ النقد في الدرج\nsteps.countDone: تم العدّ\nsteps.card: أدخل إجمالي جهاز البطاقة\nsteps.cardOptional: اختياري\nsteps.close: أغلق اليوم",
       "route": "/admin/day-close"
     },
     {
@@ -34894,7 +34902,7 @@
       "ref": "label:ws.manager.dayClose#2~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "countedHint: Everything in the drawer, float included. The expected amount and any difference are worked out when the day closes.\nnextDay: Open the next day\ncashExpected: Cash expected\ncashCounted: Cash counted\ndifference: Difference\ncardExpected: Card expected\ncardBatchShort: Card terminal\nvarianceOver: Over by {amount}\nvarianceShort: Short by {amount}\nvarianceExact: Matches\nsummaryTitle: Discounts, voids, refunds and waste\nsummaryLead: This business day so far. Each line opens those entries in the audit log.\nrecorded: {count} recorded\ndiscounts: Discounts and price overrides\nvoids: Voided lines\nrefunds: Refunds\nwaste: Waste\nauthorisers: PINs entered by\nnoAuthoriser: Nobody yet\nadjustmentsTitle: Each discount and price override\nadjustmentsLead: Every one needed a manager PIN.\ntime: Time",
+      "body": "record.adjustments.zero: No PIN-authorised adjustments\nnext: Next\nback: Back\nshowFigures: Show today’s figures\nhideFigures: Hide today’s figures\nchecksClear: No open tabs, and this station is synced.\nsteps.tabs: Settle or void every open tab\nsteps.tabsDone: No open tabs\nsteps.tabsLeft: {count} still open\nsteps.tabsHint: Open each one at the café cashier and take the payment or void it. This list updates by itself.\nsteps.sync: Let this station finish syncing\nsteps.syncDone: Everything is synced\nsteps.syncLeft: {count} waiting\nsteps.count: Count the cash in the drawer\nsteps.countDone: Counted\nsteps.card: Enter the card terminal total\nsteps.cardOptional: Optional\nsteps.close: Close the day\nopenTab: Open at the café cashier\nopenBooking: Open booking\ntabTable: Table {number}",
       "route": "/admin/day-close"
     },
     {
@@ -34902,7 +34910,7 @@
       "ref": "label:ws.manager.dayClose#2~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "countedHint: كل ما في الدرج بما فيه الرصيد الافتتاحي. يُحسب المبلغ المتوقع وأي فرق عند إغلاق اليوم.\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة\nscopeItem: صنف واحد\npinBy: الرقم السري: {name}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم\nopenDayLead: لا يوجد يوم عمل مفتوح، لذا لا يستطيع كاشير الكافيه استقبال الطلبات. عُدّ الرصيد الافتتاحي في الدرج ثم افتح اليوم.",
+      "body": "record.linesLeft.many: {count} بندًا متبقيًا\nsteps.syncLeft: بانتظار المزامنة: {count}\nsteps.count: عُدّ النقد في الدرج\nsteps.countDone: تم العدّ\nsteps.card: أدخل إجمالي جهاز البطاقة\nsteps.cardOptional: اختياري\nsteps.close: أغلق اليوم\nopenTab: فتح في كاشير الكافيه\nopenBooking: فتح الحجز\ntabTable: طاولة {number}\ntabUnnamed: فاتورة بلا اسم\nwrites.order: طلب\nwrites.payment: دفعة\nwrites.booking: حجز\nwrites.waiterCall: نداء النادل",
       "route": "/admin/day-close"
     },
     {
@@ -34910,15 +34918,15 @@
       "ref": "label:ws.manager.dayClose#2~4",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "countedHint: Everything in the drawer, float included. The expected amount and any difference are worked out when the day closes.\nrefunds: Refunds\nwaste: Waste\nauthorisers: PINs entered by\nnoAuthoriser: Nobody yet\nadjustmentsTitle: Each discount and price override\nadjustmentsLead: Every one needed a manager PIN.\ntime: Time\nwhat: What\namount: Amount\nreason: Reason\nwho: Who\nkind.percent: {percent}% off\nkind.amount: Amount off\nkind.override: Price override\nkind.other: Adjustment\nscopeBill: whole bill\nscopeItem: one item\npinBy: PIN: {name}\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons\nnoAdjustments: No discounts or price overrides this business day.\nexport: Export the day’s figures\nopenDayTitle: Open the day",
+      "body": "record.adjustments.zero: No PIN-authorised adjustments\nsteps.card: Enter the card terminal total\nsteps.cardOptional: Optional\nsteps.close: Close the day\nopenTab: Open at the café cashier\nopenBooking: Open booking\ntabTable: Table {number}\ntabUnnamed: Tab without a name\nwrites.order: Order\nwrites.payment: Payment\nwrites.booking: Booking\nwrites.waiterCall: Waiter call\nwrites.waste: Waste record\nwrites.tab: New tab",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.dayClose#3",
       "lang": "ar",
-      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 3)",
-      "body": "openingFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)\ncsv.count: العدد\ncsv.authorisers: بتفويض من\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب\ncsv.amount: المبلغ (د.ع)\ncsv.appliedBy: الموظف\ncsv.authorisedBy: بتفويض من\ncsv.tab: معرّف الفاتورة\nhandIn.title: تسليم النقد إلى القاصة\nhandIn.lead: يُسلَّم نقد كل درج من هذا اليوم إلى القاصة، ويبقى الرصيد الافتتاحي في الدرج.",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
+      "body": "writes.waste: تسجيل هدر\nwrites.tab: فاتورة جديدة\nwrites.discount: خصم\nwrites.refund: استرداد\nwrites.voidLine: سطر ملغى\nwrites.tabRemoval: حذف فاتورة\nwrites.billClose: إغلاق فاتورة بمبلغ صفر\nwrites.savedOffline: حُفظ دون اتصال\nwrites.other: تغيير\nopeningFloat: الرصيد الافتتاحي\ncashPayments: النقد المستلم اليوم\ncardPayments: البطاقة المستلمة اليوم\ndeskCash: النقد المستلم في مكتب الملاعب\ndeskCashHint: محسوب ضمن النقد المستلم اليوم. وهو في صندوق نقد مكتب الملاعب، فعُدّ ذلك الصندوق أيضًا.\ndeskCard: البطاقة المستلمة في مكتب الملاعب\ndeskCardHint: محسوبة ضمن البطاقة المستلمة اليوم.\nunpaid.title: لُعبت اليوم ولم تُدفع\nunpaid.badge: غير مدفوع: {count}\nunpaid.lead: لُعبت هذه الحجوزات ولم تُستلم رسوم الملعب. لا يزال بإمكانك إغلاق اليوم.\nunpaid.owed: المستحق",
       "route": "/admin/day-close"
     },
     {
@@ -34926,15 +34934,15 @@
       "ref": "label:ws.manager.dayClose#3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "openDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nopeningFloatInput: Cash float in the drawer (IQD)\nopenDayBtn: Open the day\nlastClose: Last close\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date\ncsv.time: Time\ncsv.what: What\ncsv.appliesTo: Applies to\ncsv.reason: Reason\ncsv.amount: Amount (IQD)\ncsv.appliedBy: Applied by",
+      "body": "writes.discount: Discount\nwrites.refund: Refund\nwrites.voidLine: Voided line\nwrites.tabRemoval: Tab removal\nwrites.billClose: Bill closed at zero\nwrites.savedOffline: Saved offline\nwrites.other: Change\nopeningFloat: Opening float\ncashPayments: Cash taken today\ncardPayments: Card taken today\ndeskCash: Cash taken at the court desk\ndeskCashHint: Already in the cash taken today. It is in the court desk’s cash box, so count that box too.\ndeskCard: Card taken at the court desk\ndeskCardHint: Already in the card taken today.\nunpaid.title: Played today, not paid\nunpaid.badge: {count} not paid\nunpaid.lead: These bookings were played but their court fee was not taken. You can still close the day.\nunpaid.owed: Still owed\nunpaid.noName: Guest without a name",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.dayClose#3~2",
       "lang": "ar",
-      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 3)",
-      "body": "openingFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\ncsv.authorisedBy: بتفويض من\ncsv.tab: معرّف الفاتورة\nhandIn.title: تسليم النقد إلى القاصة\nhandIn.lead: يُسلَّم نقد كل درج من هذا اليوم إلى القاصة، ويبقى الرصيد الافتتاحي في الدرج.\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب\nhandIn.boxes.shop: مكتب المتجر\nhandIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة\nhandIn.overNet: أكثر مما استلمه هذا الدرج. الزيادة تُؤخذ من الرصيد الافتتاحي.\nhandIn.handedIn: سُلِّم {amount}\nhandIn.kept: بقي في الدرج\nhandIn.move: نقل {amount} إلى القاصة",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
+      "body": "writes.waste: تسجيل هدر\nunpaid.title: لُعبت اليوم ولم تُدفع\nunpaid.badge: غير مدفوع: {count}\nunpaid.lead: لُعبت هذه الحجوزات ولم تُستلم رسوم الملعب. لا يزال بإمكانك إغلاق اليوم.\nunpaid.owed: المستحق\nunpaid.noName: ضيف بلا اسم\ncountedCash: النقد المعدود (د.ع)\ncountedHint: كل ما في الدرج بما فيه الرصيد الافتتاحي. يُحسب المبلغ المتوقع وأي فرق عند إغلاق اليوم.\ncardBatch: إجمالي جهاز البطاقة (د.ع)\ncardBatchHint: الإجمالي المطبوع على إيصال نهاية اليوم من الجهاز. اتركه فارغًا إن لم يدفع أحد بالبطاقة.\nnotes: ملاحظات الإغلاق\nnotesHint: اختياري. أي شيء يجب أن يعرفه المالك عن عدّ اليوم.\ncloseBtn: إغلاق اليوم\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟",
       "route": "/admin/day-close"
     },
     {
@@ -34942,15 +34950,15 @@
       "ref": "label:ws.manager.dayClose#3~2",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "openDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\ncsv.adjustments: Adjustments\ncsv.date: Date\ncsv.time: Time\ncsv.what: What\ncsv.appliesTo: Applies to\ncsv.reason: Reason\ncsv.amount: Amount (IQD)\ncsv.appliedBy: Applied by\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.\nhandIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.boxes.cafe: Café cashier\nhandIn.boxes.desk: Court desk\nhandIn.boxes.shop: Shop desk\nhandIn.took: Took {amount} in cash\nhandIn.tookLessRefunds: Took {amount} in cash, less {refunds} refunded",
+      "body": "writes.discount: Discount\nunpaid.badge: {count} not paid\nunpaid.lead: These bookings were played but their court fee was not taken. You can still close the day.\nunpaid.owed: Still owed\nunpaid.noName: Guest without a name\ncountedCash: Counted cash (IQD)\ncountedHint: Everything in the drawer, float included. The expected amount and any difference are worked out when the day closes.\ncardBatch: Card terminal total (IQD)\ncardBatchHint: The total on the terminal’s end-of-day slip. Leave it blank if nobody paid by card.\nnotes: Closing notes\nnotesHint: Optional. Anything the owner should know about today’s count.\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.dayClose#3~3",
       "lang": "ar",
-      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 3)",
-      "body": "openingFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nhandIn.overNet: أكثر مما استلمه هذا الدرج. الزيادة تُؤخذ من الرصيد الافتتاحي.\nhandIn.handedIn: سُلِّم {amount}\nhandIn.kept: بقي في الدرج\nhandIn.move: نقل {amount} إلى القاصة\nhandIn.zero: كل المبالغ صفر، فلا شيء يُنقل.\nhandIn.notNow: ليس الآن\nhandIn.later: لم يُسلَّم النقد بعد. يمكنك تسليمه من صفحة القاصة.\nhandIn.keptHint: ما بقي في الدرج يمكن تسليمه لاحقًا من صفحة القاصة.\nhandIn.allIn: وصل نقد هذا اليوم إلى القاصة.\nhandIn.openSafe: فتح صفحة القاصة\nhandIn.toast: نُقل {amount} إلى القاصة.\nhandIn.empty: لا نقد يُسلَّم من هذا اليوم.\nhandIn.error: تعذّر تحميل الأدراج.",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
+      "body": "writes.waste: تسجيل هدر\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟\nconfirmBody: النقد المعدود: {cash}. جهاز البطاقة: {card}. لا يمكن التراجع عن هذا، ولن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي.\nnotEntered: لم يُدخل\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي\ncashExpected: النقد المتوقع\ncashCounted: النقد المعدود\ndifference: الفرق\ncardExpected: البطاقة المتوقعة\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر",
       "route": "/admin/day-close"
     },
     {
@@ -34958,7 +34966,15 @@
       "ref": "label:ws.manager.dayClose#3~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "openDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nhandIn.boxes.cafe: Café cashier\nhandIn.boxes.desk: Court desk\nhandIn.boxes.shop: Shop desk\nhandIn.took: Took {amount} in cash\nhandIn.tookLessRefunds: Took {amount} in cash, less {refunds} refunded\nhandIn.noCash: No cash taken\nhandIn.amountLabel: {box}: cash to the safe\nhandIn.overNet: More than this drawer took. The extra comes out of the float.\nhandIn.handedIn: Handed in {amount}\nhandIn.kept: Kept in the drawer\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.",
+      "body": "writes.discount: Discount\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.\nconfirmTitle: Close business day {date}?\nconfirmBody: Counted cash: {cash}. Card terminal: {card}. This cannot be undone, and the café cashier cannot take orders until the next day is opened.\nnotEntered: not entered\nclosedTitle: Business day {date} is closed\nclosedLead: These are the final figures, worked out by the server.\nnextDay: Open the next day\ncashExpected: Cash expected\ncashCounted: Cash counted\ndifference: Difference\ncardExpected: Card expected\ncardBatchShort: Card terminal\nvarianceOver: Over by {amount}\nvarianceShort: Short by {amount}\nvarianceExact: Matches",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#3~4",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
+      "body": "writes.waste: تسجيل هدر\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر\nsummaryLead: يوم العمل هذا حتى الآن. كل سطر يفتح تلك القيود في سجل التدقيق.",
       "route": "/admin/day-close"
     },
     {
@@ -34966,7 +34982,87 @@
       "ref": "label:ws.manager.dayClose#3~4",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "openDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.\nhandIn.keptHint: What stayed in a drawer can be handed in later from the Safe page.\nhandIn.allIn: This day’s cash is in the safe.\nhandIn.openSafe: Open the Safe page\nhandIn.toast: Moved {amount} to the safe.\nhandIn.empty: No cash to hand in for this day.\nhandIn.error: The drawers could not be loaded.",
+      "body": "writes.discount: Discount\ncashCounted: Cash counted\ndifference: Difference\ncardExpected: Card expected\ncardBatchShort: Card terminal\nvarianceOver: Over by {amount}\nvarianceShort: Short by {amount}\nvarianceExact: Matches\nsummaryTitle: Discounts, voids, refunds and waste",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
+      "body": "recorded: المسجَّل: {count}\ndiscounts: الخصومات وتعديلات السعر\nvoids: الأسطر الملغاة\nrefunds: المبالغ المستردة\nwaste: الهدر\nauthorisers: من أدخل الرقم السري\nnoAuthoriser: لا أحد بعد\nadjustmentsTitle: كل خصم وتعديل سعر\nadjustmentsLead: احتاج كل منها إلى الرقم السري للمدير.\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة\nscopeItem: صنف واحد\npinBy: الرقم السري: {name}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
+      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\nrecorded: {count} recorded\ndiscounts: Discounts and price overrides\nvoids: Voided lines\nrefunds: Refunds\nwaste: Waste\nauthorisers: PINs entered by\nnoAuthoriser: Nobody yet\nadjustmentsTitle: Each discount and price override\nadjustmentsLead: Every one needed a manager PIN.\ntime: Time\nwhat: What\namount: Amount\nreason: Reason\nwho: Who\nkind.percent: {percent}% off\nkind.amount: Amount off\nkind.override: Price override\nkind.other: Adjustment\nscopeBill: whole bill\nscopeItem: one item\npinBy: PIN: {name}\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4~2",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
+      "body": "recorded: المسجَّل: {count}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم\nopenDayLead: لا يوجد يوم عمل مفتوح، لذا لا يستطيع كاشير الكافيه استقبال الطلبات. عُدّ الرصيد الافتتاحي في الدرج ثم افتح اليوم.\nopeningFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)\ncsv.count: العدد\ncsv.authorisers: بتفويض من\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4~2",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
+      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\nkind.override: Price override\nkind.other: Adjustment\nscopeBill: whole bill\nscopeItem: one item\npinBy: PIN: {name}\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons\nnoAdjustments: No discounts or price overrides this business day.\nexport: Export the day’s figures\nopenDayTitle: Open the day\nopenDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nopeningFloatInput: Cash float in the drawer (IQD)\nopenDayBtn: Open the day\nlastClose: Last close\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4~3",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
+      "body": "recorded: المسجَّل: {count}\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب\ncsv.amount: المبلغ (د.ع)\ncsv.appliedBy: الموظف\ncsv.authorisedBy: بتفويض من\ncsv.tab: معرّف الفاتورة\nhandIn.title: تسليم النقد إلى القاصة\nhandIn.lead: يُسلَّم نقد كل درج من هذا اليوم إلى القاصة، ويبقى الرصيد الافتتاحي في الدرج.\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب\nhandIn.boxes.shop: مكتب المتجر\nhandIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4~3",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
+      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\nlastClose: Last close\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date\ncsv.time: Time\ncsv.what: What\ncsv.appliesTo: Applies to\ncsv.reason: Reason\ncsv.amount: Amount (IQD)\ncsv.appliedBy: Applied by\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4~4",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
+      "body": "recorded: المسجَّل: {count}\nhandIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة\nhandIn.overNet: أكثر مما استلمه هذا الدرج. الزيادة تُؤخذ من الرصيد الافتتاحي.\nhandIn.handedIn: سُلِّم {amount}\nhandIn.kept: بقي في الدرج",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#4~4",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
+      "body": "summaryLead: This business day so far. Each line opens those entries in the audit log.\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.\nhandIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.boxes.cafe: Café cashier\nhandIn.boxes.desk: Court desk\nhandIn.boxes.shop: Shop desk\nhandIn.took: Took {amount} in cash\nhandIn.tookLessRefunds: Took {amount} in cash, less {refunds} refunded\nhandIn.noCash: No cash taken\nhandIn.amountLabel: {box}: cash to the safe",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts)",
+      "body": "handIn.move: نقل {amount} إلى القاصة\nhandIn.zero: كل المبالغ صفر، فلا شيء يُنقل.\nhandIn.notNow: ليس الآن\nhandIn.later: لم يُسلَّم النقد بعد. يمكنك تسليمه من صفحة القاصة.\nhandIn.keptHint: ما بقي في الدرج يمكن تسليمه لاحقًا من صفحة القاصة.\nhandIn.allIn: وصل نقد هذا اليوم إلى القاصة.\nhandIn.openSafe: فتح صفحة القاصة\nhandIn.toast: نُقل {amount} إلى القاصة.\nhandIn.empty: لا نقد يُسلَّم من هذا اليوم.\nhandIn.error: تعذّر تحميل الأدراج.",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#5",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts)",
+      "body": "handIn.overNet: More than this drawer took. The extra comes out of the float.\nhandIn.handedIn: Handed in {amount}\nhandIn.kept: Kept in the drawer\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.\nhandIn.keptHint: What stayed in a drawer can be handed in later from the Safe page.\nhandIn.allIn: This day’s cash is in the safe.\nhandIn.openSafe: Open the Safe page\nhandIn.toast: Moved {amount} to the safe.\nhandIn.empty: No cash to hand in for this day.\nhandIn.error: The drawers could not be loaded.",
       "route": "/admin/day-close"
     },
     {
@@ -34974,7 +35070,7 @@
       "ref": "label:ws.manager.dayClose~2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "title: إغلاق اليوم\nsteps.tabsHint: افتح كل فاتورة في كاشير الكافيه، ثم استلم دفعتها أو ألغِها. تُحدَّث هذه القائمة تلقائيًا.\nsteps.sync: انتظر حتى تُكمل هذه المحطة المزامنة\nsteps.syncDone: تمت مزامنة كل شيء\nsteps.syncLeft: بانتظار المزامنة: {count}\nsteps.count: عُدّ النقد في الدرج\nsteps.countDone: تم العدّ\nsteps.card: أدخل إجمالي جهاز البطاقة\nsteps.cardOptional: اختياري\nsteps.close: أغلق اليوم\nopenTab: فتح في كاشير الكافيه\nopenBooking: فتح الحجز\ntabTable: طاولة {number}\ntabUnnamed: فاتورة بلا اسم\nwrites.order: طلب\nwrites.payment: دفعة\nwrites.booking: حجز\nwrites.waiterCall: نداء النادل\nwrites.waste: تسجيل هدر\nwrites.tab: فاتورة جديدة\nwrites.discount: خصم\nwrites.refund: استرداد\nwrites.voidLine: سطر ملغى\nwrites.tabRemoval: حذف فاتورة\nwrites.billClose: إغلاق فاتورة بمبلغ صفر",
+      "body": "title: إغلاق اليوم\nreview.none: لا فاتورة مفتوحة تطابق البحث.\nreview.allDone: سُوّيت كل الفواتير.\nreview.kinds.all: الكل\nreview.kinds.booking: الحجوزات\nreview.kinds.table: طاولات الكافيه\nreview.kinds.other: فواتير أخرى\nreview.badge: {count} مفتوحة\nreview.cols.name: الاسم\nreview.cols.kind: النوع\nframe.bookings: الحجوزات\nframe.owed: المستحق\nframe.lists: القوائم\nframe.linesLeft: البنود المتبقية\nframe.guests: ضيوف بانتظار المراجعة\nframe.entries: القيود\nframe.total: المجموع\nframe.authorisedBy: بتفويض من\nframe.received: المستلم أونلاين\nframe.owedToPlayers: مستحق للاعبين\nframe.toCoaches: مستحق للمدربين\nframe.byMethod: حسب طريقة الدفع\nrecord.attention: يحتاج انتباهك\nrecord.attentionBadge: للمراجعة: {count}\nrecord.otherMoney: أموال أخرى\nrecord.dayRecord: سجل اليوم",
       "route": "/admin/day-close"
     },
     {
@@ -34982,7 +35078,7 @@
       "ref": "label:ws.manager.dayClose~2",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 3)",
-      "body": "title: Day close\nsteps.sync: Let this station finish syncing\nsteps.syncDone: Everything is synced\nsteps.syncLeft: {count} waiting\nsteps.count: Count the cash in the drawer\nsteps.countDone: Counted\nsteps.card: Enter the card terminal total\nsteps.cardOptional: Optional\nsteps.close: Close the day\nopenTab: Open at the café cashier\nopenBooking: Open booking\ntabTable: Table {number}\ntabUnnamed: Tab without a name\nwrites.order: Order\nwrites.payment: Payment\nwrites.booking: Booking\nwrites.waiterCall: Waiter call\nwrites.waste: Waste record\nwrites.tab: New tab\nwrites.discount: Discount\nwrites.refund: Refund\nwrites.voidLine: Voided line\nwrites.tabRemoval: Tab removal\nwrites.billClose: Bill closed at zero\nwrites.savedOffline: Saved offline\nwrites.other: Change\nopeningFloat: Opening float",
+      "body": "title: Day close\nreview.kinds.all: All\nreview.kinds.booking: Bookings\nreview.kinds.table: Café tables\nreview.kinds.other: Other tabs\nreview.badge: {count} open\nreview.cols.name: Name\nreview.cols.kind: Kind\nframe.bookings: Bookings\nframe.owed: Owed\nframe.lists: Lists\nframe.linesLeft: Lines left\nframe.guests: Guests to review\nframe.entries: Entries\nframe.total: Total\nframe.authorisedBy: Authorised by\nframe.received: Received online\nframe.owedToPlayers: Owed to players\nframe.toCoaches: Owed to coaches\nframe.byMethod: By method\nrecord.attention: Needs attention\nrecord.attentionBadge: {count} to check\nrecord.otherMoney: Other money\nrecord.dayRecord: Day record\nrecord.owedTotal: {amount} owed\nrecord.toCoaches: {amount} to coaches\nrecord.reviewHint: Waiting for a review\nrecord.open: Open",
       "route": "/admin/day-close"
     },
     {
@@ -34990,7 +35086,7 @@
       "ref": "label:ws.manager.dayClose~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "title: إغلاق اليوم\nwrites.waste: تسجيل هدر\nwrites.tab: فاتورة جديدة\nwrites.discount: خصم\nwrites.refund: استرداد\nwrites.voidLine: سطر ملغى\nwrites.tabRemoval: حذف فاتورة\nwrites.billClose: إغلاق فاتورة بمبلغ صفر\nwrites.savedOffline: حُفظ دون اتصال\nwrites.other: تغيير\nopeningFloat: الرصيد الافتتاحي\ncashPayments: النقد المستلم اليوم\ncardPayments: البطاقة المستلمة اليوم\ndeskCash: النقد المستلم في مكتب الملاعب\ndeskCashHint: محسوب ضمن النقد المستلم اليوم. وهو في صندوق نقد مكتب الملاعب، فعُدّ ذلك الصندوق أيضًا.\ndeskCard: البطاقة المستلمة في مكتب الملاعب\ndeskCardHint: محسوبة ضمن البطاقة المستلمة اليوم.\nunpaid.title: لُعبت اليوم ولم تُدفع\nunpaid.badge: غير مدفوع: {count}\nunpaid.lead: لُعبت هذه الحجوزات ولم تُستلم رسوم الملعب. لا يزال بإمكانك إغلاق اليوم.\nunpaid.owed: المستحق",
+      "body": "title: إغلاق اليوم\nframe.toCoaches: مستحق للمدربين\nframe.byMethod: حسب طريقة الدفع\nrecord.attention: يحتاج انتباهك\nrecord.attentionBadge: للمراجعة: {count}\nrecord.otherMoney: أموال أخرى\nrecord.dayRecord: سجل اليوم\nrecord.owedTotal: المستحق: {amount}\nrecord.toCoaches: للمدربين: {amount}\nrecord.reviewHint: بانتظار المراجعة\nrecord.open: افتح\nrecord.tiles.unpaid: حجوزات غير مدفوعة\nrecord.tiles.checklists: قوائم التحقق\nrecord.tiles.holds: مراجعات الحجز\nrecord.tiles.shop: متجر تتش\nrecord.tiles.online: الإنترنت والمباريات\nrecord.tiles.lessons: الدروس\nrecord.tiles.discounts: الخصومات\nrecord.tiles.voids: البنود الملغاة\nrecord.tiles.refundsWaste: المبالغ المستردة · الهدر\nrecord.tiles.adjustments: تعديلات برقم سري\nrecord.linesLeft.zero: لا بنود متبقية\nrecord.linesLeft.one: بند واحد متبقٍ",
       "route": "/admin/day-close"
     },
     {
@@ -34998,7 +35094,7 @@
       "ref": "label:ws.manager.dayClose~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 3)",
-      "body": "title: Day close\nwrites.voidLine: Voided line\nwrites.tabRemoval: Tab removal\nwrites.billClose: Bill closed at zero\nwrites.savedOffline: Saved offline\nwrites.other: Change\nopeningFloat: Opening float\ncashPayments: Cash taken today\ncardPayments: Card taken today\ndeskCash: Cash taken at the court desk\ndeskCashHint: Already in the cash taken today. It is in the court desk’s cash box, so count that box too.\ndeskCard: Card taken at the court desk\ndeskCardHint: Already in the card taken today.\nunpaid.title: Played today, not paid\nunpaid.badge: {count} not paid\nunpaid.lead: These bookings were played but their court fee was not taken. You can still close the day.\nunpaid.owed: Still owed\nunpaid.noName: Guest without a name\ncountedCash: Counted cash (IQD)",
+      "body": "title: Day close\nrecord.otherMoney: Other money\nrecord.dayRecord: Day record\nrecord.owedTotal: {amount} owed\nrecord.toCoaches: {amount} to coaches\nrecord.reviewHint: Waiting for a review\nrecord.open: Open\nrecord.tiles.unpaid: Unpaid bookings\nrecord.tiles.checklists: Checklists\nrecord.tiles.holds: Hold reviews\nrecord.tiles.shop: Touch Shop\nrecord.tiles.online: Online and matches\nrecord.tiles.lessons: Lessons\nrecord.tiles.discounts: Discounts\nrecord.tiles.voids: Voids\nrecord.tiles.refundsWaste: Refunds · Waste\nrecord.tiles.adjustments: PIN adjustments\nrecord.linesLeft.zero: No lines left\nrecord.linesLeft.one: 1 line left\nrecord.linesLeft.two: 2 lines left\nrecord.linesLeft.few: {count} lines left\nrecord.linesLeft.many: {count} lines left\nrecord.linesLeft.other: {count} lines left",
       "route": "/admin/day-close"
     },
     {
@@ -35006,7 +35102,7 @@
       "ref": "label:ws.manager.dayClose~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "title: إغلاق اليوم\nunpaid.title: لُعبت اليوم ولم تُدفع\nunpaid.badge: غير مدفوع: {count}\nunpaid.lead: لُعبت هذه الحجوزات ولم تُستلم رسوم الملعب. لا يزال بإمكانك إغلاق اليوم.\nunpaid.owed: المستحق\nunpaid.noName: ضيف بلا اسم\ncountedCash: النقد المعدود (د.ع)",
+      "body": "title: إغلاق اليوم\nrecord.tiles.refundsWaste: المبالغ المستردة · الهدر\nrecord.tiles.adjustments: تعديلات برقم سري\nrecord.linesLeft.zero: لا بنود متبقية\nrecord.linesLeft.one: بند واحد متبقٍ\nrecord.linesLeft.two: بندان متبقيان\nrecord.linesLeft.few: {count} بنود متبقية",
       "route": "/admin/day-close"
     },
     {
@@ -42294,7 +42390,7 @@
       "ref": "label:ws.safe.balance",
       "lang": "ar",
       "title": "ws.safe.balance (packages/i18n/src/catalogs/ws/safe.ar.ts)",
-      "body": "label: في القاصة\ntoday: اليوم: دخل {in}، وخرج {out}\nlastCount: عدّها {name} {when}\nlastCountNoName: عُدّت {when}\nmatched: وكانت مطابقة\nshort: بنقص {amount}\nover: بزيادة {amount}\nnever: لم تُعدّ بعد. عُدّها مرة واحدة لتبدأ من رقم حقيقي.\nbelowZero: الرصيد تحت الصفر: سُجّل دفع لمال لم يدخل. عُدّ القاصة لتصحيحه.",
+      "body": "label: في القاصة\ntodayIn: دخل اليوم\ntodayOut: خرج اليوم\ncosts: المصاريف\nlastCount: عدّها {name} {when}\nlastCountNoName: عُدّت {when}\nmatched: وكانت مطابقة\nshort: بنقص {amount}\nover: بزيادة {amount}\nnever: لم تُعدّ بعد. عُدّها مرة واحدة لتبدأ من رقم حقيقي.\nbelowZero: الرصيد تحت الصفر: سُجّل دفع لمال لم يدخل. عُدّ القاصة لتصحيحه.",
       "route": null
     },
     {
@@ -42302,7 +42398,7 @@
       "ref": "label:ws.safe.balance",
       "lang": "en",
       "title": "ws.safe.balance (packages/i18n/src/catalogs/ws/safe.en.ts)",
-      "body": "label: In the safe\ntoday: Today: {in} in, {out} out\nlastCount: Counted {when} by {name}\nlastCountNoName: Counted {when}\nmatched: it matched\nshort: {amount} short\nover: {amount} over\nnever: Not counted yet. Count it once to start from a real figure.\nbelowZero: Below zero: something was paid that never came in. Count the safe to set it right.",
+      "body": "label: In the safe\ntodayIn: In today\ntodayOut: Out today\ncosts: Costs\nlastCount: Counted {when} by {name}\nlastCountNoName: Counted {when}\nmatched: it matched\nshort: {amount} short\nover: {amount} over\nnever: Not counted yet. Count it once to start from a real figure.\nbelowZero: Below zero: something was paid that never came in. Count the safe to set it right.",
       "route": null
     },
     {
@@ -42358,7 +42454,7 @@
       "ref": "label:ws.safe.counting",
       "lang": "ar",
       "title": "ws.safe.counting (packages/i18n/src/catalogs/ws/safe.ar.ts)",
-      "body": "lead: عُدّ النقد الذي في القاصة واكتب المجموع. يصبح الرصيد ما عددته، ويبقى أي فرق مسجّلًا في القائمة.\nexpected: يجب أن يكون في القاصة\ncounted: ما عددته\nnote: ملاحظة\nnotePlaceholder: اختياري\nsubmit: احفظ العدّ\nblock: اكتب ما عددته.\ndoneMatch: تم العدّ، والقاصة مطابقة.\ndoneShort: تم العدّ، وفيها نقص {amount}. أصبح الرصيد ما عددته.\ndoneOver: تم العدّ، وفيها زيادة {amount}. أصبح الرصيد ما عددته.",
+      "body": "lead: عُدّ النقد الذي في القاصة واكتب المجموع. يصبح الرصيد ما عددته، ويبقى أي فرق مسجّلًا في القائمة.\nexpected: يجب أن يكون في القاصة\ndifference: الفرق\ndiffMatch: مطابق\ndiffShort: بنقص {amount}\ndiffOver: بزيادة {amount}\ncounted: ما عددته\nnote: ملاحظة\nnotePlaceholder: اختياري\nsubmit: احفظ العدّ\nblock: اكتب ما عددته.\ndoneMatch: تم العدّ، والقاصة مطابقة.\ndoneShort: تم العدّ، وفيها نقص {amount}. أصبح الرصيد ما عددته.\ndoneOver: تم العدّ، وفيها زيادة {amount}. أصبح الرصيد ما عددته.",
       "route": null
     },
     {
@@ -42366,7 +42462,7 @@
       "ref": "label:ws.safe.counting",
       "lang": "en",
       "title": "ws.safe.counting (packages/i18n/src/catalogs/ws/safe.en.ts)",
-      "body": "lead: Count the cash in the safe and type the total. The balance becomes what you counted, and any difference stays in the list.\nexpected: The safe should hold\ncounted: You counted\nnote: Note\nnotePlaceholder: Optional\nsubmit: Save the count\nblock: Type what you counted.\ndoneMatch: Counted. The safe matches.\ndoneShort: Counted. {amount} short. The balance is now what you counted.\ndoneOver: Counted. {amount} over. The balance is now what you counted.",
+      "body": "lead: Count the cash in the safe and type the total. The balance becomes what you counted, and any difference stays in the list.\nexpected: The safe should hold\ndifference: Difference\ndiffMatch: It matches\ndiffShort: {amount} short\ndiffOver: {amount} over\ncounted: You counted\nnote: Note\nnotePlaceholder: Optional\nsubmit: Save the count\nblock: Type what you counted.\ndoneMatch: Counted. The safe matches.\ndoneShort: Counted. {amount} short. The balance is now what you counted.\ndoneOver: Counted. {amount} over. The balance is now what you counted.",
       "route": null
     },
     {
@@ -42374,7 +42470,7 @@
       "ref": "label:ws.safe.ledger",
       "lang": "ar",
       "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 1 of 2)",
-      "body": "title: كل الحركات\nfilters.label: اعرض\nfilters.all: الكل\nfilters.payments: المدفوعات\nfilters.moves: النقل والعدّ\nemptyTitle: لا شيء مسجّل هذا الشهر\nemptyBody: ادفع مصروفًا أو انقل نقدًا وسيظهر هنا مع الرصيد بعده.\nbalanceAfter: الرصيد {amount}\nby: بواسطة {name}\nhiddenPerson: أحد الموظفين\ndayClose: عند إغلاق اليوم\nkinds.paymentSafe: دُفع من القاصة\nkinds.paymentBank: دُفع بتحويل بنكي\nkinds.hand_in: وارد من {box}\nkinds.to_drawer: رصيد افتتاحي إلى {box}\nkinds.owner_in: أضاف المالك نقدًا\nkinds.owner_out: أخذ المالك نقدًا\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}\nlinkedHint: ألغِه من صفحة {page} وستتبعه القاصة.\npages.wage: الرواتب",
+      "body": "title: كل الحركات\nfilters.label: اعرض\nfilters.all: الكل\nfilters.payments: المدفوعات\nfilters.moves: النقل والعدّ\nemptyTitle: لا شيء مسجّل هذا الشهر\nemptyBody: ادفع مصروفًا أو انقل نقدًا وسيظهر هنا مع الرصيد بعده.\nbalanceAfter: الرصيد {amount}\ntoday: اليوم\nyesterday: أمس\ndayNet: الصافي {amount}\nby: بواسطة {name}\nhiddenPerson: أحد الموظفين\ndayClose: عند إغلاق اليوم\nkinds.paymentSafe: دُفع من القاصة\nkinds.paymentBank: دُفع بتحويل بنكي\nkinds.hand_in: وارد من {box}\nkinds.to_drawer: رصيد افتتاحي إلى {box}\nkinds.owner_in: أضاف المالك نقدًا\nkinds.owner_out: أخذ المالك نقدًا\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}",
       "route": null
     },
     {
@@ -42382,7 +42478,7 @@
       "ref": "label:ws.safe.ledger",
       "lang": "en",
       "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 1 of 2)",
-      "body": "title: Every movement\nfilters.label: Show\nfilters.all: All\nfilters.payments: Payments\nfilters.moves: Moves and counts\nemptyTitle: Nothing logged this month\nemptyBody: Pay a cost or move cash and it shows here, with the balance after it.\nbalanceAfter: Balance {amount}\nby: by {name}\nhiddenPerson: A staff member\ndayClose: at day close\nkinds.paymentSafe: Paid from the safe\nkinds.paymentBank: Paid by bank\nkinds.hand_in: In from the {box}\nkinds.to_drawer: Float out to the {box}\nkinds.owner_in: The owner put cash in\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk\nboxes.shop: shop desk\nvoided: Taken back by {name}: {reason}",
+      "body": "title: Every movement\nfilters.label: Show\nfilters.all: All\nfilters.payments: Payments\nfilters.moves: Moves and counts\nemptyTitle: Nothing logged this month\nemptyBody: Pay a cost or move cash and it shows here, with the balance after it.\nbalanceAfter: Balance {amount}\ntoday: Today\nyesterday: Yesterday\ndayNet: Net {amount}\nby: by {name}\nhiddenPerson: A staff member\ndayClose: at day close\nkinds.paymentSafe: Paid from the safe\nkinds.paymentBank: Paid by bank\nkinds.hand_in: In from the {box}\nkinds.to_drawer: Float out to the {box}\nkinds.owner_in: The owner put cash in\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk",
       "route": null
     },
     {
@@ -42390,7 +42486,7 @@
       "ref": "label:ws.safe.ledger~2",
       "lang": "ar",
       "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 2 of 2)",
-      "body": "title: كل الحركات\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}\nlinkedHint: ألغِه من صفحة {page} وستتبعه القاصة.\npages.wage: الرواتب\npages.wage_advance: الرواتب\npages.coach_pay: أجور المدرّبين\nvoid.action: إلغاء القيد\nvoid.actionFor: إلغاء {what}\nvoid.title: إلغاء هذا القيد؟\nvoid.body: يبقى في القائمة مشطوبًا، ولا يُحسب بعد الآن في الرصيد.\nvoid.reason: السبب\nvoid.reasonPlaceholder: مثلًا: سُجّل مرتين\nvoid.confirm: ألغِ القيد\nvoid.keep: أبقِه\nvoid.done: أُلغي القيد.",
+      "body": "title: كل الحركات\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}\nlinkedHint: ألغِه من صفحة {page} وستتبعه القاصة.\npages.wage: الرواتب\npages.wage_advance: الرواتب\npages.coach_pay: أجور المدرّبين\nvoid.action: إلغاء القيد\nvoid.actionFor: إلغاء {what}\nvoid.title: إلغاء هذا القيد؟\nvoid.body: يبقى في القائمة مشطوبًا، ولا يُحسب بعد الآن في الرصيد.\nvoid.reason: السبب\nvoid.reasonPlaceholder: مثلًا: سُجّل مرتين\nvoid.confirm: ألغِ القيد\nvoid.keep: أبقِه\nvoid.done: أُلغي القيد.",
       "route": null
     },
     {
@@ -42398,7 +42494,7 @@
       "ref": "label:ws.safe.ledger~2",
       "lang": "en",
       "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 2 of 2)",
-      "body": "title: Every movement\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk\nboxes.shop: shop desk\nvoided: Taken back by {name}: {reason}\nlinkedHint: Undo it on the {page} page and the safe follows.\npages.wage: Wages\npages.wage_advance: Wages\npages.coach_pay: Coach pay\nvoid.action: Take back\nvoid.actionFor: Take back {what}\nvoid.title: Take back this entry?\nvoid.body: It stays in the list, crossed out, and stops counting toward the balance.\nvoid.reason: Why\nvoid.reasonPlaceholder: For example: logged twice\nvoid.confirm: Take back\nvoid.keep: Keep it\nvoid.done: Taken back.",
+      "body": "title: Every movement\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk\nboxes.shop: shop desk\nvoided: Taken back by {name}: {reason}\nlinkedHint: Undo it on the {page} page and the safe follows.\npages.wage: Wages\npages.wage_advance: Wages\npages.coach_pay: Coach pay\nvoid.action: Take back\nvoid.actionFor: Take back {what}\nvoid.title: Take back this entry?\nvoid.body: It stays in the list, crossed out, and stops counting toward the balance.\nvoid.reason: Why\nvoid.reasonPlaceholder: For example: logged twice\nvoid.confirm: Take back\nvoid.keep: Keep it\nvoid.done: Taken back.",
       "route": null
     },
     {
@@ -42438,7 +42534,7 @@
       "ref": "label:ws.safe.move",
       "lang": "ar",
       "title": "ws.safe.move (packages/i18n/src/catalogs/ws/safe.ar.ts)",
-      "body": "direction: الاتجاه\nin: إلى القاصة\nout: من القاصة\nfrom: من\nto: إلى\nparties.cafe: كاشير الكافيه\nparties.desk: مكتب الملاعب\nparties.shop: متجر تتش\nparties.bank: البنك\nparties.owner: المالك\namount: المبلغ\nnote: ملاحظة\nnotePlaceholder: اختياري\nsubmitIn: انقل {amount} إلى القاصة\nsubmitOut: انقل {amount} من القاصة\nsubmitEmpty: انقل\nblock.partyIn: اختر من أين يأتي النقد.\nblock.partyOut: اختر إلى أين يذهب النقد.\nblock.amount: اكتب المبلغ أولًا.\nblock.noteLong: اجعل الملاحظة أقل من 300 حرف.\ndone: نُقل {amount}.",
+      "body": "direction: الاتجاه\nin: إلى القاصة\nout: من القاصة\nfrom: من\nto: إلى\nparties.cafe: كاشير الكافيه\nparties.desk: مكتب الملاعب\nparties.shop: متجر تتش\nparties.bank: البنك\nparties.owner: المالك\namount: المبلغ\nnote: ملاحظة\nnotePlaceholder: اختياري\nsubmitIn: انقل {amount} إلى القاصة\nsubmitOut: انقل {amount} من القاصة\nsubmitEmpty: انقل\nblock.partyIn: اختر من أين يأتي النقد.\nblock.partyOut: اختر إلى أين يذهب النقد.\nblock.amount: اكتب المبلغ أولًا.\nblock.noteLong: اجعل الملاحظة أقل من 300 حرف.\ndone: نُقل {amount}.\nbelowZero: في القاصة {balance}، وهذا النقل يُنزل الرصيد تحت الصفر. سجّله على أي حال إن كان المال قد خرج فعلًا.",
       "route": null
     },
     {
@@ -42446,39 +42542,23 @@
       "ref": "label:ws.safe.move",
       "lang": "en",
       "title": "ws.safe.move (packages/i18n/src/catalogs/ws/safe.en.ts)",
-      "body": "direction: Which way\nin: Into the safe\nout: Out of the safe\nfrom: From\nto: To\nparties.cafe: Café cashier\nparties.desk: Court desk\nparties.shop: Shop desk\nparties.bank: Bank\nparties.owner: Owner\namount: How much\nnote: Note\nnotePlaceholder: Optional\nsubmitIn: Move {amount} into the safe\nsubmitOut: Move {amount} out of the safe\nsubmitEmpty: Move\nblock.partyIn: Choose where the cash comes from.\nblock.partyOut: Choose where the cash goes.\nblock.amount: Type the amount first.\nblock.noteLong: Keep the note under 300 characters.\ndone: Moved {amount}.",
+      "body": "direction: Which way\nin: Into the safe\nout: Out of the safe\nfrom: From\nto: To\nparties.cafe: Café cashier\nparties.desk: Court desk\nparties.shop: Shop desk\nparties.bank: Bank\nparties.owner: Owner\namount: How much\nnote: Note\nnotePlaceholder: Optional\nsubmitIn: Move {amount} into the safe\nsubmitOut: Move {amount} out of the safe\nsubmitEmpty: Move\nblock.partyIn: Choose where the cash comes from.\nblock.partyOut: Choose where the cash goes.\nblock.amount: Type the amount first.\nblock.noteLong: Keep the note under 300 characters.\ndone: Moved {amount}.\nbelowZero: The safe shows {balance}. This move takes it below zero. Log it anyway if the cash left.",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.safe.pay",
       "lang": "ar",
-      "title": "ws.safe.pay (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 1 of 2)",
-      "body": "amount: المبلغ\ncategory: مقابل ماذا\npayee: دُفع إلى\npayeePlaceholder: محل أو شخص أو شركة\nfrom: دُفع من\nfromSafe: القاصة\nfromBank: تحويل بنكي\nbankHint: يُسجَّل مع المصاريف، ولا يتغيّر رصيد القاصة.\nnote: ملاحظة\nnotePlaceholder: اختياري\nsubmitSafe: ادفع {amount} من القاصة\nsubmitBank: سجّل {amount} مدفوعة بتحويل بنكي\nsubmitEmpty: ادفع\nblock.amount: اكتب المبلغ أولًا.\nblock.category: اختر مقابل ماذا دُفع.\nblock.payeeLong: اجعل الاسم أقل من 80 حرفًا.\nblock.noteLong: اجعل الملاحظة أقل من 300 حرف.\nbelowZero: في القاصة {balance}، وهذا الدفع يُنزل الرصيد تحت الصفر. سجّله على أي حال إن كان المال قد خرج فعلًا.\ndoneSafe: دُفع {amount} من القاصة.\ndoneBank: سُجّل {amount} مدفوعة بتحويل بنكي.\nownPages: الرواتب والسلف وأجور المدرّبين تُدفع من صفحاتها، حتى لا يُحسب المبلغ مرتين.",
+      "title": "ws.safe.pay (packages/i18n/src/catalogs/ws/safe.ar.ts)",
+      "body": "amount: المبلغ\ncategory: مقابل ماذا\ncategoryPlaceholder: اختر فئة\npayee: دُفع إلى\npayeePlaceholder: محل أو شخص أو شركة\nfrom: دُفع من\nfromSafe: القاصة\nfromBank: تحويل بنكي\nbankHint: يُسجَّل مع المصاريف، ولا يتغيّر رصيد القاصة.\nnote: ملاحظة\nnotePlaceholder: اختياري\nsubmitSafe: ادفع {amount} من القاصة\nsubmitBank: سجّل {amount} مدفوعة بتحويل بنكي\nsubmitEmpty: ادفع\nblock.amount: اكتب المبلغ أولًا.\nblock.category: اختر مقابل ماذا دُفع.\nblock.payeeLong: اجعل الاسم أقل من 80 حرفًا.\nblock.noteLong: اجعل الملاحظة أقل من 300 حرف.\nbelowZero: في القاصة {balance}، وهذا الدفع يُنزل الرصيد تحت الصفر. سجّله على أي حال إن كان المال قد خرج فعلًا.\ndoneSafe: دُفع {amount} من القاصة.\ndoneBank: سُجّل {amount} مدفوعة بتحويل بنكي.",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.safe.pay",
       "lang": "en",
-      "title": "ws.safe.pay (packages/i18n/src/catalogs/ws/safe.en.ts) (part 1 of 2)",
-      "body": "amount: How much\ncategory: What for\npayee: Paid to\npayeePlaceholder: Shop, person or company\nfrom: Paid from\nfromSafe: Safe\nfromBank: Bank transfer\nbankHint: Listed with the costs. The safe does not change.\nnote: Note\nnotePlaceholder: Optional\nsubmitSafe: Pay {amount} from the safe\nsubmitBank: Log {amount} paid by bank\nsubmitEmpty: Pay\nblock.amount: Type the amount first.\nblock.category: Choose what it was for.\nblock.payeeLong: Keep the name under 80 characters.\nblock.noteLong: Keep the note under 300 characters.\nbelowZero: The safe shows {balance}. This payment takes it below zero. Log it anyway if the money left.\ndoneSafe: Paid {amount} from the safe.\ndoneBank: Logged {amount} paid by bank.",
-      "route": null
-    },
-    {
-      "kind": "label",
-      "ref": "label:ws.safe.pay~2",
-      "lang": "ar",
-      "title": "ws.safe.pay (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 2 of 2)",
-      "body": "amount: المبلغ\ndoneSafe: دُفع {amount} من القاصة.\ndoneBank: سُجّل {amount} مدفوعة بتحويل بنكي.\nownPages: الرواتب والسلف وأجور المدرّبين تُدفع من صفحاتها، حتى لا يُحسب المبلغ مرتين.\nwagesLink: الرواتب\ncoachLink: أجور المدرّبين",
-      "route": null
-    },
-    {
-      "kind": "label",
-      "ref": "label:ws.safe.pay~2",
-      "lang": "en",
-      "title": "ws.safe.pay (packages/i18n/src/catalogs/ws/safe.en.ts) (part 2 of 2)",
-      "body": "amount: How much\nbelowZero: The safe shows {balance}. This payment takes it below zero. Log it anyway if the money left.\ndoneSafe: Paid {amount} from the safe.\ndoneBank: Logged {amount} paid by bank.\nownPages: Wages, advances and coach pay are paid from their own pages, so each is counted once.\nwagesLink: Wages\ncoachLink: Coach pay",
+      "title": "ws.safe.pay (packages/i18n/src/catalogs/ws/safe.en.ts)",
+      "body": "amount: How much\ncategory: What for\ncategoryPlaceholder: Choose a category\npayee: Paid to\npayeePlaceholder: Shop, person or company\nfrom: Paid from\nfromSafe: Safe\nfromBank: Bank transfer\nbankHint: Listed with the costs. The safe does not change.\nnote: Note\nnotePlaceholder: Optional\nsubmitSafe: Pay {amount} from the safe\nsubmitBank: Log {amount} paid by bank\nsubmitEmpty: Pay\nblock.amount: Type the amount first.\nblock.category: Choose what it was for.\nblock.payeeLong: Keep the name under 80 characters.\nblock.noteLong: Keep the note under 300 characters.\nbelowZero: The safe shows {balance}. This payment takes it below zero. Log it anyway if the money left.\ndoneSafe: Paid {amount} from the safe.\ndoneBank: Logged {amount} paid by bank.",
       "route": null
     },
     {

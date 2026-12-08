@@ -11,10 +11,11 @@
  * percentage, so they stay round at any width. Time runs left to right in
  * both languages, as on every other time axis on the page.
  */
-import { useState, type PointerEvent } from 'react';
+import { useId, useState, type PointerEvent } from 'react';
 import { nearestIndex, sparkPaths, sparkPoints } from './geometry';
 import { useLocale } from '../../../lib/i18n';
 import { useChartColors } from './colors';
+import { useChartsEntering } from '../cards/hold';
 
 const W = 240;
 
@@ -29,6 +30,8 @@ export interface SparkSeries {
 
 export function Sparkline({ series, height = 36, label }: { series: SparkSeries; height?: number; label: string }) {
   const { SERIES_1, SURFACE } = useChartColors();
+  const entering = useChartsEntering();
+  const maskId = `spark-draw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   // The box is dir=ltr (time runs left to right); the reading goes to the corner
   // away from the tile's figure, which sits at the page's start side.
   const { dir } = useLocale();
@@ -55,8 +58,18 @@ export function Sparkline({ series, height = 36, label }: { series: SparkSeries;
       style={{ position: 'relative', blockSize: height, inlineSize: '100%', marginBlockStart: 'var(--tp-sp-1)', cursor: 'crosshair' }}
     >
       <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" width="100%" height={height} aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}>
-        <path d={area} fill={SERIES_1} fillOpacity={0.12} />
-        <path d={line} fill="none" stroke={SERIES_1} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        {/* A tab's first appearance only (cards/hold.ts): the line draws in from its start. */}
+        {entering && (
+          <defs>
+            <mask id={maskId} maskUnits="userSpaceOnUse" x={-4} y={-4} width={W + 8} height={height + 8}>
+              <rect className="tp-an-grow" x={-4} y={-4} width={W + 8} height={height + 8} fill="white" />
+            </mask>
+          </defs>
+        )}
+        <g mask={entering ? `url(#${maskId})` : undefined}>
+          <path d={area} fill={SERIES_1} fillOpacity={0.12} />
+          <path d={line} fill="none" stroke={SERIES_1} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </g>
         {at != null && <line x1={dot.x} x2={dot.x} y1={0} y2={height} stroke={SERIES_1} strokeOpacity={0.35} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
       </svg>
       <span

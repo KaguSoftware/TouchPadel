@@ -18,6 +18,7 @@ import { Panel } from '../../components/kit';
 import { Icon } from '../../components/icons';
 import { useLocale } from '../../lib/i18n';
 import { BreakdownLook } from './cards/CardShell';
+import { useCardsHeld } from './cards/hold';
 
 export interface ZoneDef {
   id: string;
@@ -175,9 +176,10 @@ const ZoneHead = createContext<{ id: string; title: string; desc: string } | nul
 export function ZoneFrame({ lead, children }: { lead?: ReactNode; children: ReactNode }) {
   const { tr } = useLocale();
   const head = useContext(ZoneHead);
+  const held = useCardsHeld();
   if (!head) throw new Error('ZoneFrame needs a <Zone headInFrame> around it');
   return (
-    <BreakdownFrame title={head.title} titleId={head.id} tip={head.desc} tipLabel={tr('ws.analytics.tips.about', { title: head.title })} lead={lead}>
+    <BreakdownFrame title={head.title} titleId={head.id} tip={head.desc} tipLabel={tr('ws.analytics.tips.about', { title: head.title })} lead={held ? undefined : lead}>
       {children}
     </BreakdownFrame>
   );
@@ -192,7 +194,7 @@ const MoreSlot = createContext<{ node: HTMLElement | null; buttonNode: HTMLEleme
 
 export function Zone({
   zone,
-  lead,
+  lead: givenLead,
   actions,
   headInFrame,
   children,
@@ -208,6 +210,8 @@ export function Zone({
 }) {
   const { tr } = useLocale();
   const title = tr(zone.titleKey);
+  // The answer waits with the cards while the tab is held (cards/hold.ts).
+  const lead = useCardsHeld() ? undefined : givenLead;
   const [moreNode, setMoreNode] = useState<HTMLElement | null>(null);
   const [buttonNode, setButtonNode] = useState<HTMLElement | null>(null);
   const [claims, setClaims] = useState(0);

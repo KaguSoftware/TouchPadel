@@ -17,7 +17,7 @@ import { formatDate, formatIQD, formatNumber, formatTime, formatTimeRange } from
 import { useLocale } from '../../lib/i18n';
 import { Button } from '../../components/ui';
 import { DataTable, EmptyState, HeadlineFigure, Money, Panel, StatusBadge, AsyncStateWrapper, asyncStatus, type Column } from '../../components/kit';
-import { ChevronBack, ChevronForward } from '../../components/icons';
+import { PeriodStepper } from '../../components/PeriodStepper';
 import { CardTitle, MARK_FG } from '../ops/OpsVisuals';
 import { addDays } from '../deductions/venueDate';
 import { fetchShiftList, tillShiftListKey } from './api';
@@ -34,11 +34,18 @@ export function DrawerDay({
   openDayDate,
   openDayFloat,
   actions,
+  header,
   whenOpenDay,
 }: {
   openDayDate: string | null;
   openDayFloat: number | null;
   actions?: ReactNode;
+  /**
+   * The page places the day controls (the stepper, and Latest once stepped
+   * away) itself, in its header beside its own buttons. Without it the
+   * controls and `actions` share a row above the figures.
+   */
+  header?: (dayControls: ReactNode) => ReactNode;
   /** Shown under the shifts only while the open day is the day shown (the drawer's own activity log). */
   whenOpenDay?: ReactNode;
 }) {
@@ -62,25 +69,39 @@ export function DrawerDay({
   const onOpenDay = shown !== null && shown === openDayDate;
   const dayName = shown ? formatDate(new Date(`${shown}T12:00:00Z`), locale, 'UTC') : tr('common.loading');
 
+  const dayControls = (
+    <>
+      <PeriodStepper
+        label={dayName}
+        prevLabel={tr('ws.tillShift.dayView.prevDay')}
+        nextLabel={tr('ws.tillShift.dayView.nextDay')}
+        canBack={shown !== null}
+        canForward={canStepForward(shown, latest)}
+        onBack={() => shown && stepTo(addDays(shown, -1))}
+        onForward={() => shown && stepTo(addDays(shown, 1))}
+        labelId="drawer-day"
+        labelAs="h2"
+        labelWidth="11rem"
+        testIds={{ prev: 'drawer.day.prev', label: 'drawer.day.name', next: 'drawer.day.next' }}
+      />
+      {date !== null && (
+        <Button kind="ghost" size="sm" onClick={() => setDate(null)}>
+          {tr('ws.tillShift.dayView.latest')}
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <div style={{ display: 'grid', gap: 'var(--tp-sp-3)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tp-sp-2)', flexWrap: 'wrap' }}>
-        <Button aria-label={tr('ws.tillShift.dayView.prevDay')} disabled={shown === null} onClick={() => shown && stepTo(addDays(shown, -1))} data-testid="drawer.day.prev">
-          <ChevronBack size={16} />
-        </Button>
-        <h2 id="drawer-day" style={{ fontSize: 'var(--tp-fs-lg)', fontWeight: 700, minInlineSize: '11rem', textAlign: 'center', margin: 0 }} data-testid="drawer.day.name">
-          <bdi>{dayName}</bdi>
-        </h2>
-        <Button aria-label={tr('ws.tillShift.dayView.nextDay')} disabled={!canStepForward(shown, latest)} onClick={() => shown && stepTo(addDays(shown, 1))} data-testid="drawer.day.next">
-          <ChevronForward size={16} />
-        </Button>
-        {date !== null && (
-          <Button kind="ghost" size="sm" onClick={() => setDate(null)}>
-            {tr('ws.tillShift.dayView.latest')}
-          </Button>
-        )}
-        {actions && <span style={{ marginInlineStart: 'auto', display: 'inline-flex', gap: 'var(--tp-sp-2)' }}>{actions}</span>}
-      </div>
+      {header ? (
+        header(dayControls)
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tp-sp-2)', flexWrap: 'wrap' }}>
+          {dayControls}
+          {actions && <span style={{ marginInlineStart: 'auto', display: 'inline-flex', gap: 'var(--tp-sp-2)' }}>{actions}</span>}
+        </div>
+      )}
 
       <AsyncStateWrapper
         status={asyncStatus(q, () => false)}

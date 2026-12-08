@@ -11,8 +11,10 @@ import { pickLocale } from '@touch/core';
 import { useLocale } from '../../../lib/i18n';
 import type { Formatters } from '../format';
 import { useChartColors } from './colors';
+import { useSeriesAnimation } from '../cards/hold';
 
 export function AbandonedViewsChart({ rows, f }: { rows: readonly AbandonedView[]; f: Formatters }) {
+  const anim = useSeriesAnimation();
   const { AXIS, DWELL, GRID } = useChartColors();
   const { tr, dir, locale } = useLocale();
   const data = rows.slice(0, 8).map((r) => ({
@@ -29,9 +31,9 @@ export function AbandonedViewsChart({ rows, f }: { rows: readonly AbandonedView[
         <YAxis type="category" dataKey="label" width={130} tick={{ fontSize: 11, fill: AXIS }} stroke={GRID} interval={0} />
         <Tooltip wrapperStyle={{ direction: dir }} contentStyle={{ fontSize: 'var(--tp-fs-sm)' }} formatter={(value) => f.num(Number(value))} />
         <Legend wrapperStyle={{ fontSize: 'var(--tp-fs-xs)', direction: dir }} />
-        <Bar dataKey="short" stackId="d" name={tr('analytics.cards.dwellShort')} fill={DWELL[0]} />
-        <Bar dataKey="medium" stackId="d" name={tr('analytics.cards.dwellMedium')} fill={DWELL[1]} />
-        <Bar dataKey="long" stackId="d" name={tr('analytics.cards.dwellLong')} fill={DWELL[2]} />
+        <Bar {...anim} dataKey="short" stackId="d" name={tr('analytics.cards.dwellShort')} fill={DWELL[0]} />
+        <Bar {...anim} dataKey="medium" stackId="d" name={tr('analytics.cards.dwellMedium')} fill={DWELL[1]} />
+        <Bar {...anim} dataKey="long" stackId="d" name={tr('analytics.cards.dwellLong')} fill={DWELL[2]} />
       </BarChart>
     </ResponsiveContainer>
   );

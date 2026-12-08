@@ -22,17 +22,18 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { keyForValues } from '../../lib/valueKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { countPhrase, formatDate, formatIQD, formatTime, isolate, type MessageKey } from '@touch/i18n';
 import { useLocale } from '../../lib/i18n';
 import { useToast } from '../../components/toast';
-import { Button, ErrorText, Field, Modal, Skeleton, inputStyle } from '../../components/ui';
+import { Button, ErrorText, Field, Modal, Select, Skeleton, inputStyle } from '../../components/ui';
 import { MoneyInput } from '../../components/inputs';
-import { AsyncStateWrapper, EmptyState, MessagePresenter, Money, PageHeader, Panel, SegmentedControl, ViewMore, useListCap } from '../../components/kit';
-import { Icon } from '../../components/icons';
+import { AsyncStateWrapper, EmptyState, HeadlineFigure, MessagePresenter, Money, PageHeader, Panel, SegmentedControl, ViewMore, useListCap } from '../../components/kit';
+import { Icon, type IconName } from '../../components/icons';
+import { PeriodStepper } from '../../components/PeriodStepper';
 import { CardTitle } from '../ops/OpsVisuals';
 import { refusalCode } from '../protocols/errors';
-import { monthLabel } from '../deductions/venueDate';
+import { addDays, dayLabel, monthLabel, venueToday } from '../deductions/venueDate';
 import { SK, countSafe, fetchOverview, moveCash, payCost, voidEntry } from './api';
 import {
   EMPTY_MOVE,
@@ -44,6 +45,9 @@ import {
   canStepForward,
   canVoid,
   countArgs,
+  countDifference,
+  groupByDay,
+  moveTakesSafeBelowZero,
   entryTone,
   filterEntries,
   moveArgs,
@@ -61,6 +65,7 @@ import {
   type MoveDraft,
   type PaidFrom,
   type Party,
+  type PayCategory,
   type PayDraft,
   type SafeEntry,
   type SafeOverview,
@@ -76,50 +81,42 @@ export function SafePageScreen() {
   const q = useQuery({ queryKey: SK.overview(month), queryFn: () => fetchOverview(month), refetchInterval: 60_000 });
   const ov = readOverview(q.data);
   const shown = ov.month ?? month;
+  const loading = q.data === undefined && !q.isError;
+  const status = q.isError && q.data === undefined ? 'error' : q.data === undefined ? 'loading' : 'ready';
 
   return (
-    <div style={{ maxInlineSize: '96rem' }}>
-      <PageHeader title={tr('ws.safe.title')} subtitle={tr('ws.safe.lead')} />
+    <div style={{ maxInlineSize: '96rem', display: 'grid', gap: 'var(--tp-sp-5)' }}>
+      <PageHeader
+        title={tr('ws.safe.title')}
+        subtitle={tr('ws.safe.lead')}
+        style={{ marginBlockEnd: 0 }}
+        actions={
+          <PeriodStepper
+            label={shown ? monthLabel(shown, locale) : tr('common.loading')}
+            prevLabel={tr('ws.safe.month.prev')}
+            nextLabel={tr('ws.safe.month.next')}
+            canBack={shown !== null}
+            canForward={canStepForward(shown, ov.currentMonth)}
+            onBack={() => shown && setMonth(shiftMonth(shown, -1))}
+            onForward={() => shown && setMonth(shiftMonth(shown, 1) === ov.currentMonth ? null : shiftMonth(shown, 1))}
+            testIds={{ prev: 'safe.month.prev', label: 'safe.month', next: 'safe.month.next' }}
+          />
+        }
+      />
+
+      {/* The figures: what is in the safe, today's flow, the month's costs. */}
+      <Figures ov={ov} loading={loading} monthText={shown ? monthLabel(shown, locale) : ''} />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--tp-sp-5)', alignItems: 'flex-start' }}>
-        {/* The desk: the balance, then the always-open form. */}
+        {/* The desk: the always-open form, then where the month's money went. */}
         <div style={{ flex: '1 1 22rem', maxInlineSize: '30rem', minInlineSize: 0, display: 'grid', gap: 'var(--tp-sp-4)' }}>
-          <Balance ov={ov} loading={q.data === undefined && !q.isError} />
           <Composer ov={ov} ready={q.data !== undefined} />
+          {status === 'ready' && <Costs ov={ov} />}
         </div>
 
-        {/* The record: the month's costs and every movement. */}
+        {/* The record: every movement, the page's widest column. */}
         <div style={{ flex: '3 1 34rem', minInlineSize: 0, display: 'grid', gap: 'var(--tp-sp-4)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tp-sp-2)' }}>
-            <Button
-              kind="ghost"
-              size="sm"
-              icon="chevronStart"
-              aria-label={tr('ws.safe.month.prev')}
-              disabled={shown === null}
-              onClick={() => shown && setMonth(shiftMonth(shown, -1))}
-              data-testid="safe.month.prev"
-            />
-            <h2 style={{ fontSize: 'var(--tp-fs-lg)', fontWeight: 700, minInlineSize: '10rem', textAlign: 'center' }} data-testid="safe.month">
-              {shown ? monthLabel(shown, locale) : tr('common.loading')}
-            </h2>
-            <Button
-              kind="ghost"
-              size="sm"
-              icon="chevronEnd"
-              aria-label={tr('ws.safe.month.next')}
-              disabled={!canStepForward(shown, ov.currentMonth)}
-              onClick={() => shown && setMonth(shiftMonth(shown, 1) === ov.currentMonth ? null : shiftMonth(shown, 1))}
-              data-testid="safe.month.next"
-            />
-          </div>
-          <AsyncStateWrapper
-            status={q.isError && q.data === undefined ? 'error' : q.data === undefined ? 'loading' : 'ready'}
-            error={q.error}
-            onRetry={() => void q.refetch()}
-            skeleton={<Skeleton lines={6} blockSize="2rem" />}
-          >
-            <Costs ov={ov} />
+          <AsyncStateWrapper status={status} error={q.error} onRetry={() => void q.refetch()} skeleton={<Skeleton lines={6} blockSize="2rem" />}>
             <Ledger ov={ov} />
           </AsyncStateWrapper>
         </div>
@@ -129,10 +126,10 @@ export function SafePageScreen() {
 }
 
 // ---------------------------------------------------------------------------
-// The balance
+// The figures
 // ---------------------------------------------------------------------------
 
-function Balance({ ov, loading }: { ov: SafeOverview; loading: boolean }) {
+function Figures({ ov, loading, monthText }: { ov: SafeOverview; loading: boolean; monthText: string }) {
   const { tr, locale } = useLocale();
   const c = ov.lastCount;
   const when = c?.at ? `${formatDate(new Date(c.at), locale)} ${formatTime(new Date(c.at), locale)}` : '';
@@ -140,33 +137,40 @@ function Balance({ ov, loading }: { ov: SafeOverview; loading: boolean }) {
     ? tr('ws.safe.balance.short', { amount: formatIQD(-c.differenceIqd, locale) })
     : tr('ws.safe.balance.over', { amount: formatIQD(c.differenceIqd, locale) });
   const negative = ov.balanceIqd !== null && ov.balanceIqd < 0;
+  const signed = (n: number, sign: '+' | '−') => (
+    <span dir="ltr" style={{ color: n === 0 ? 'var(--tp-muted-fg)' : sign === '+' ? 'var(--tp-success-fg)' : 'var(--tp-danger-fg)' }}>
+      {n > 0 ? sign : ''}
+      {formatIQD(n, locale)}
+    </span>
+  );
 
   return (
-    <section aria-labelledby="safe-balance-label" style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
-      <span id="safe-balance-label" style={{ ...muted, fontWeight: 600 }}>
-        {tr('ws.safe.balance.label')}
-      </span>
-      {loading ? (
-        <Skeleton lines={1} blockSize="2.25rem" style={{ maxInlineSize: '14rem' }} />
-      ) : (
-        <Money
-          amount={ov.balanceIqd}
-          strong
-          style={{ fontSize: 'var(--tp-fs-3xl)', lineHeight: 1.15, color: negative ? 'var(--tp-danger-fg)' : undefined }}
+    <section aria-label={tr('ws.safe.balance.label')} style={{ display: 'grid', gap: 'var(--tp-sp-3)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))', gap: 'var(--tp-sp-3)' }}>
+        <HeadlineFigure
+          label={tr('ws.safe.balance.label')}
+          busy={loading}
+          tone={negative ? 'danger' : 'neutral'}
+          value={<Money amount={ov.balanceIqd} strong style={{ fontSize: 'inherit', color: 'inherit' }} />}
+          hint={
+            <span data-testid="safe.lastCount">
+              {c
+                ? `${c.byName ? tr('ws.safe.balance.lastCount', { when, name: isolate(c.byName) }) : tr('ws.safe.balance.lastCountNoName', { when })}, ${outcome}`
+                : tr('ws.safe.balance.never')}
+            </span>
+          }
+          data-testid="safe.balance"
         />
-      )}
-      {!loading && (
-        <span style={muted} data-testid="safe.today">
-          {tr('ws.safe.balance.today', { in: formatIQD(ov.todayIn, locale), out: formatIQD(ov.todayOut, locale) })}
-        </span>
-      )}
-      {!loading && (
-        <span style={muted} data-testid="safe.lastCount">
-          {c
-            ? `${c.byName ? tr('ws.safe.balance.lastCount', { when, name: isolate(c.byName) }) : tr('ws.safe.balance.lastCountNoName', { when })}, ${outcome}`
-            : tr('ws.safe.balance.never')}
-        </span>
-      )}
+        <HeadlineFigure label={tr('ws.safe.balance.todayIn')} busy={loading} value={signed(ov.todayIn, '+')} data-testid="safe.today" />
+        <HeadlineFigure label={tr('ws.safe.balance.todayOut')} busy={loading} value={signed(ov.todayOut, '−')} data-testid="safe.todayOut" />
+        <HeadlineFigure
+          label={tr('ws.safe.balance.costs')}
+          busy={loading}
+          value={<Money amount={ov.costsTotalIqd} strong style={{ fontSize: 'inherit' }} />}
+          hint={monthText}
+          data-testid="safe.costsTotal"
+        />
+      </div>
       {negative && <MessagePresenter tone="refused" icon="alert" message={tr('ws.safe.balance.belowZero')} />}
     </section>
   );
@@ -200,6 +204,18 @@ function Composer({ ov, ready }: { ov: SafeOverview; ready: boolean }) {
   );
 }
 
+/** What each choice looks like: the app has no cart or wrench, so the nearest marks. */
+const CATEGORY_ICON: Record<PayCategory, IconName> = {
+  shopping: 'tag',
+  supplier: 'package',
+  rent: 'home',
+  bills: 'receipt',
+  repairs: 'settings',
+  marketing: 'spark',
+  other: 'more',
+};
+const PARTY_ICON: Record<Party, IconName> = { cafe: 'drawer', desk: 'court', shop: 'box', bank: 'card', owner: 'user' };
+
 /** Radio chips: every choice visible at once, one press, a 44px target each. */
 function Chips<T extends string>({
   name,
@@ -213,18 +229,35 @@ function Chips<T extends string>({
   name: string;
   labelId: string;
   value: T | null;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; icon?: IconName }[];
   onChange: (v: T) => void;
   disabled?: boolean;
   testId: string;
 }) {
   return (
-    <div role="radiogroup" aria-labelledby={labelId} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--tp-sp-2)' }}>
+    // An even grid of equal chips, each with its own icon: picking one fills it and
+    // changes nothing else, so the row never re-wraps.
+    <div role="radiogroup" aria-labelledby={labelId} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(7.5rem, 1fr))', gap: 'var(--tp-sp-2)' }}>
       {options.map((o) => (
-        <label key={o.value} className="tp-choice" data-selected={value === o.value ? 'true' : undefined} data-testid={`${testId}.${o.value}`} style={{ display: 'inline-flex', gap: 'var(--tp-sp-1)' }}>
+        <label
+          key={o.value}
+          className="tp-choice"
+          data-selected={value === o.value ? 'true' : undefined}
+          data-testid={`${testId}.${o.value}`}
+          style={{
+            justifyContent: 'center',
+            alignItems: 'center',
+            flexWrap: 'nowrap',
+            gap: 'var(--tp-sp-2)',
+            minInlineSize: 0,
+            textAlign: 'center',
+            fontWeight: 600,
+            ...(value === o.value ? { background: 'var(--tp-accent)', borderColor: 'var(--tp-accent)', color: 'var(--tp-accent-contrast)' } : null),
+          }}
+        >
           <input className="tp-sr-only" type="radio" name={name} value={o.value} checked={value === o.value} disabled={disabled} onChange={() => onChange(o.value)} />
-          {value === o.value && <Icon name="check" size={14} />}
-          <span>{o.label}</span>
+          {o.icon && <Icon name={o.icon} size={16} aria-hidden="true" style={{ flexShrink: 0 }} />}
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.label}</span>
         </label>
       ))}
     </div>
@@ -248,9 +281,8 @@ function PayForm({ ov }: { ov: SafeOverview }) {
   const { tr, locale } = useLocale();
   const toast = useToast();
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const ids = useId();
-  const amountBox = useRef<HTMLDivElement>(null);
+  const firstBox = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<PayDraft>(EMPTY_PAY);
   // The key is bound to the values sent (keyForValues, F-13): a retry after a
   // lost answer with a corrected amount is its own write, never a replay of
@@ -263,11 +295,11 @@ function PayForm({ ov }: { ov: SafeOverview }) {
     onSuccess: () => {
       const amount = formatIQD(draft.amount ?? 0, locale);
       toast.ok(draft.paidFrom === 'safe' ? tr('ws.safe.pay.doneSafe', { amount }) : tr('ws.safe.pay.doneBank', { amount }));
-      // Ready for the next one: the same source, a fresh key, the cursor back on the amount.
+      // Ready for the next one: the same source, a fresh key, the cursor back on the first field.
       setDraft({ ...EMPTY_PAY, paidFrom: draft.paidFrom });
       keys.current = new Map();
       void qc.invalidateQueries({ queryKey: SK.all });
-      requestAnimationFrame(() => amountBox.current?.querySelector('input')?.focus());
+      requestAnimationFrame(() => firstBox.current?.querySelector('button')?.focus());
     },
   });
 
@@ -284,23 +316,22 @@ function PayForm({ ov }: { ov: SafeOverview }) {
 
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 'var(--tp-sp-4)' }} data-testid="safe.pay">
-      <div ref={amountBox}>
-        <Field label={tr('ws.safe.pay.amount')} style={{ marginBlockEnd: 0 }}>
-          <MoneyInput allowEmpty value={draft.amount} onChange={(v) => set({ amount: v })} max={1_000_000_000} disabled={pay.isPending} />
-        </Field>
-      </div>
+      <Field label={tr('ws.safe.pay.category')} style={{ marginBlockEnd: 0 }}>
+        <div ref={firstBox} data-testid="safe.pay.category">
+          <Select<PayCategory>
+            value={draft.category ?? ''}
+            onChange={(category) => set({ category })}
+            placeholder={tr('ws.safe.pay.categoryPlaceholder')}
+            disabled={pay.isPending}
+            options={PAY_CATEGORIES.map((c) => ({ value: c, label: tr(`ws.safe.categories.${c}`), icon: CATEGORY_ICON[c] }))}
+            style={{ inlineSize: '100%' }}
+          />
+        </div>
+      </Field>
 
-      <GroupField id={`${ids}-cat`} label={tr('ws.safe.pay.category')}>
-        <Chips
-          name={`${ids}-cat`}
-          labelId={`${ids}-cat`}
-          value={draft.category}
-          disabled={pay.isPending}
-          onChange={(category) => set({ category })}
-          options={PAY_CATEGORIES.map((c) => ({ value: c, label: tr(`ws.safe.categories.${c}`) }))}
-          testId="safe.pay.category"
-        />
-      </GroupField>
+      <Field label={tr('ws.safe.pay.amount')} style={{ marginBlockEnd: 0 }}>
+        <MoneyInput allowEmpty value={draft.amount} onChange={(v) => set({ amount: v })} max={1_000_000_000} disabled={pay.isPending} />
+      </Field>
 
       <Field label={tr('ws.safe.pay.payee')} optional style={{ marginBlockEnd: 0 }}>
         <input
@@ -364,21 +395,6 @@ function PayForm({ ov }: { ov: SafeOverview }) {
       >
         {label}
       </Button>
-
-      <div style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
-        <p style={{ ...muted, margin: 0 }}>{tr('ws.safe.pay.ownPages')}</p>
-        <div style={{ display: 'flex', gap: 'var(--tp-sp-2)', flexWrap: 'wrap', marginInlineStart: 'calc(-1 * var(--tp-sp-2))' }}>
-          {/* Wages are the owner's (ROUTE_ROLES): a manager is not sent to a page that refuses them. */}
-          {ov.isOwner && (
-            <Button kind="ghost" size="sm" iconEnd="arrowUpRight" onClick={() => void navigate({ to: '/wages' })} data-testid="safe.link.wages">
-              {tr('ws.safe.pay.wagesLink')}
-            </Button>
-          )}
-          <Button kind="ghost" size="sm" iconEnd="arrowUpRight" onClick={() => void navigate({ to: '/reports/coaches' })} data-testid="safe.link.coaches">
-            {tr('ws.safe.pay.coachLink')}
-          </Button>
-        </div>
-      </div>
     </form>
   );
 }
@@ -434,7 +450,7 @@ function MoveForm({ ov }: { ov: SafeOverview }) {
           value={draft.party}
           disabled={move.isPending}
           onChange={(party) => set({ party })}
-          options={partiesFor(ov.boxes).map((p) => ({ value: p, label: tr(`ws.safe.move.parties.${p}`) }))}
+          options={partiesFor(ov.boxes).map((p) => ({ value: p, label: tr(`ws.safe.move.parties.${p}`), icon: PARTY_ICON[p] }))}
           testId="safe.move.party"
         />
       </GroupField>
@@ -454,6 +470,9 @@ function MoveForm({ ov }: { ov: SafeOverview }) {
         />
       </Field>
 
+      {moveTakesSafeBelowZero(draft, ov.balanceIqd) && (
+        <MessagePresenter tone="refused" icon="alert" message={tr('ws.safe.move.belowZero', { balance: formatIQD(ov.balanceIqd ?? 0, locale) })} />
+      )}
       <ErrorText error={move.error} style={{ marginBlock: 0 }} />
       <Button
         type="submit"
@@ -501,6 +520,7 @@ function CountForm({ ov, ready }: { ov: SafeOverview; ready: boolean }) {
   });
 
   const blocked = counted === null || !ready || ov.balanceIqd === null;
+  const diff = countDifference(counted, ready ? ov.balanceIqd : null);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -517,6 +537,31 @@ function CountForm({ ov, ready }: { ov: SafeOverview; ready: boolean }) {
       <Field label={tr('ws.safe.counting.counted')} style={{ marginBlockEnd: 0 }}>
         <MoneyInput allowEmpty value={counted} onChange={setCounted} max={1_000_000_000} disabled={count.isPending} />
       </Field>
+      {diff !== null && (
+        <div
+          role="status"
+          data-testid="safe.count.diff"
+          data-tone={diff === 0 ? 'match' : diff < 0 ? 'short' : 'over'}
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            gap: 'var(--tp-sp-3)',
+            padding: 'var(--tp-sp-2) var(--tp-sp-3)',
+            borderRadius: 'var(--tp-radius-ctl)',
+            background: 'var(--tp-surface-2)',
+          }}
+        >
+          <span style={muted}>{tr('ws.safe.counting.difference')}</span>
+          <span style={{ fontWeight: 700, color: diff === 0 ? 'var(--tp-success-fg)' : diff < 0 ? 'var(--tp-danger-fg)' : 'var(--tp-warn-fg)' }}>
+            {diff === 0
+              ? tr('ws.safe.counting.diffMatch')
+              : diff < 0
+                ? tr('ws.safe.counting.diffShort', { amount: formatIQD(-diff, locale) })
+                : tr('ws.safe.counting.diffOver', { amount: formatIQD(diff, locale) })}
+          </span>
+        </div>
+      )}
       <Field label={tr('ws.safe.counting.note')} optional style={{ marginBlockEnd: 0 }}>
         <input style={inputStyle} value={note} maxLength={NOTE_MAX} placeholder={tr('ws.safe.counting.notePlaceholder')} disabled={count.isPending} onChange={(e) => setNote(e.target.value)} />
       </Field>
@@ -615,16 +660,50 @@ function Ledger({ ov }: { ov: SafeOverview }) {
         <EmptyState compact kind="initial" icon="receipt" title={tr('ws.safe.ledger.emptyTitle')} body={tr('ws.safe.ledger.emptyBody')} />
       ) : (
         <>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }} data-testid="safe.ledger">
-            {cap.shown.map((e, i) => (
-              <LedgerRow key={e.id} entry={e} first={i === 0} onVoid={() => setVoiding(e)} />
+          <div style={{ display: 'grid', gap: 'var(--tp-sp-4)' }} data-testid="safe.ledger">
+            {groupByDay(cap.shown).map((d) => (
+              <section key={d.day} aria-labelledby={`safe-day-${d.day}`} data-testid={`safe.day.${d.day}`}>
+                <DayHeader day={d.day} netIqd={d.netIqd} />
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                  {d.entries.map((e, i) => (
+                    <LedgerRow key={e.id} entry={e} first={i === 0} onVoid={() => setVoiding(e)} />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
           <ViewMore hidden={cap.hidden} open={cap.open} onToggle={cap.toggle} />
         </>
       )}
       {voiding && <VoidDialog entry={voiding} onClose={() => setVoiding(null)} />}
     </Panel>
+  );
+}
+
+/** A day's heading in the ledger: Today, Yesterday or the date, and what the day moved the safe by. */
+function DayHeader({ day, netIqd }: { day: string; netIqd: number }) {
+  const { tr, locale } = useLocale();
+  const today = venueToday();
+  const label = day === today ? tr('ws.safe.ledger.today') : day === addDays(today, -1) ? tr('ws.safe.ledger.yesterday') : dayLabel(day, locale);
+  const net = `${netIqd > 0 ? '+' : netIqd < 0 ? '−' : ''}${formatIQD(Math.abs(netIqd), locale)}`;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        gap: 'var(--tp-sp-3)',
+        paddingBlock: 'var(--tp-sp-1)',
+        borderBlockEnd: '1px solid var(--tp-border)',
+      }}
+    >
+      <h3 id={`safe-day-${day}`} style={{ margin: 0, fontSize: 'var(--tp-fs-sm)', fontWeight: 700 }}>
+        {label}
+      </h3>
+      <span dir="ltr" style={{ ...muted, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        {tr('ws.safe.ledger.dayNet', { amount: net })}
+      </span>
+    </div>
   );
 }
 
@@ -668,7 +747,7 @@ function LedgerRow({ entry: e, first, onVoid }: { entry: SafeEntry; first: boole
       data-testid={`safe.entry.${e.id}`}
       style={{
         display: 'grid',
-        gridTemplateColumns: 'minmax(5.5rem, auto) 1fr auto',
+        gridTemplateColumns: 'minmax(4rem, auto) 1fr auto',
         gap: 'var(--tp-sp-1) var(--tp-sp-3)',
         alignItems: 'start',
         paddingBlock: 'var(--tp-sp-3)',
@@ -676,10 +755,7 @@ function LedgerRow({ entry: e, first, onVoid }: { entry: SafeEntry; first: boole
         opacity: voided ? 0.7 : undefined,
       }}
     >
-      <span style={{ ...muted, fontVariantNumeric: 'tabular-nums', display: 'grid' }}>
-        {at && <span>{formatDate(at, locale)}</span>}
-        {at && <span>{formatTime(at, locale)}</span>}
-      </span>
+      <span style={{ ...muted, fontVariantNumeric: 'tabular-nums' }}>{at && formatTime(at, locale)}</span>
       <span style={{ display: 'grid', gap: 'var(--tp-sp-0)', minInlineSize: 0 }}>
         <span style={{ fontWeight: 600, overflowWrap: 'anywhere', textDecoration: voided ? 'line-through' : undefined }}>{title}</span>
         {meta && <span style={{ ...muted, overflowWrap: 'anywhere' }}>{meta}</span>}

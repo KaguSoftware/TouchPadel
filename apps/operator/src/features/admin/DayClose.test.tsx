@@ -12,14 +12,18 @@ import { LocaleProvider } from '../../lib/i18n';
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('../../components/ConfirmDialog', () => ({ useConfirm: () => vi.fn(async () => false) }));
+/** The open tabs the tabs read answers (supabase `.in`): none unless a test sets them. */
+let openTabsData: unknown[] = [];
+/** The day summary (v_day_close_summary, supabase `.maybeSingle`): none unless a test sets it. */
+let summaryData: unknown = null;
 vi.mock('../../lib/supabase', () => {
   // The open tabs (none), the day summary (none yet) and the adjustments (none).
   const from = () => {
     const chain: Record<string, unknown> = {};
     chain.select = () => chain;
     chain.eq = () => chain;
-    chain.in = () => Promise.resolve({ data: [], error: null });
-    chain.maybeSingle = () => Promise.resolve({ data: null, error: null });
+    chain.in = () => Promise.resolve({ data: openTabsData, error: null });
+    chain.maybeSingle = () => Promise.resolve({ data: summaryData, error: null });
     chain.order = () => Promise.resolve({ data: [], error: null });
     return chain;
   };
@@ -89,6 +93,9 @@ function mount() {
       if (online instanceof Error) throw online;
       return online;
     }
+    // The shop and the hold reviews: nothing to show unless a test says so.
+    if (fn === 'day_close_shop') return { day_session_id: 'ds1', business_date: '2026-09-24', sales_iqd: 0, by_method: {}, refunds_iqd: 0, net_iqd: 0, settled_sales: 0, open_sales: [], shifts: [] };
+    if (fn === 'hold_reviews') return [];
     if (fn === 'till_shift_list') {
       if (shifts instanceof Error) throw shifts;
       return shifts;
@@ -107,9 +114,10 @@ function mount() {
 
 const closeButton = () => screen.getByRole('button', { name: 'Close the day' }) as HTMLButtonElement;
 
-/** The close is three screens (cash, card, close): type the count, go on twice, land on the one with the button. */
+/** The close is four screens (check, cash, card, close): go past the check, type the count, go on twice, land on the one with the button. */
 async function countTheCash() {
   if (!screen.queryByRole('button', { name: 'Close the day' })) {
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
     await userEvent.type(await screen.findByLabelText('Counted cash (IQD)'), '125000');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -119,7 +127,21 @@ async function countTheCash() {
   await waitFor(() => expect(closeButton().disabled).toBe(false));
 }
 
+/** Opens one of the right column's tiles; resolves to its dialog. */
+async function openTile(testId: string) {
+  await userEvent.click(await screen.findByTestId(testId));
+  return screen.findByRole('dialog');
+}
+
+/** Closes the open dialog with Esc and waits for it to go. */
+async function closeDialog() {
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
+
 beforeEach(() => {
+  openTabsData = [];
+  summaryData = null;
   rpc.mockReset();
   calls.length = 0;
   shifts = { from: null, to: null, shifts: [], outside: [], cross_day: [] };
@@ -132,8 +154,9 @@ describe('Day close ▸ Checklists not finished', () => {
   it('lists the unfinished lists of the day being closed, and the close stays open', async () => {
     checklists = dayState;
     mount();
-    const panel = await screen.findByTestId('day-close-checklists');
-    expect(within(panel).getByText('Checklists not finished')).toBeTruthy();
+    const dialog = await openTile('day-close-tile-checklists');
+    const panel = within(dialog).getByTestId('day-close-checklists');
+    expect(within(dialog).getByText('Checklists not finished')).toBeTruthy();
     expect(within(panel).getByText('2 open')).toBeTruthy();
     // The lead names the day being closed, never "today".
     expect(panel.textContent).not.toMatch(/today/i);
@@ -147,21 +170,24 @@ describe('Day close ▸ Checklists not finished', () => {
     // Read for the open session's business date, not the calendar's.
     expect(calls.find((c) => c.fn === 'checklist_day_state')?.args).toEqual({ p_business_date: '2026-09-24' });
 
+    await closeDialog();
     await countTheCash();
-    // Still listed: a warning beside an open close, never a block.
-    expect(screen.getByTestId('day-close-checklists')).toBeTruthy();
+    // Still shown: a warning beside an open close, never a block.
+    expect(screen.getByTestId('day-close-tile-checklists')).toBeTruthy();
   });
 
   it('shows only a retry when the lists cannot be read, and the close stays open', async () => {
     checklists = new AppRpcError('UNKNOWN', 'network down');
     mount();
-    const panel = await screen.findByTestId('day-close-checklists');
+    let panel = within(await openTile('day-close-tile-checklists')).getByTestId('day-close-checklists');
     expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
     expect(within(panel).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    await closeDialog();
     await countTheCash();
 
     // The read comes back: the retry lists them.
     checklists = dayState;
+    panel = within(await openTile('day-close-tile-checklists')).getByTestId('day-close-checklists');
     await userEvent.click(within(panel).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(within(screen.getByTestId('day-close-checklists')).getAllByRole('listitem')).toHaveLength(2));
   });
@@ -175,7 +201,7 @@ describe('Day close ▸ Checklists not finished', () => {
       ],
     };
     mount();
-    const panel = await screen.findByTestId('day-close-checklists');
+    const panel = within(await openTile('day-close-tile-checklists')).getByTestId('day-close-checklists');
     const rows = within(panel).getAllByRole('listitem');
     expect(rows[0]!.textContent).toContain('Deep clean');
     expect(rows[0]!.textContent).toContain('Bareq');
@@ -183,6 +209,7 @@ describe('Day close ▸ Checklists not finished', () => {
     expect(rows[1]!.textContent).toContain('Driver opening');
     expect(rows[1]!.textContent).toContain('Driver');
     expect(within(rows[1]!).queryByText('Overdue')).toBeNull();
+    await closeDialog();
     await countTheCash();
   });
 
@@ -191,7 +218,7 @@ describe('Day close ▸ Checklists not finished', () => {
     mount();
     await countTheCash();
     await waitFor(() => expect(calls.some((c) => c.fn === 'checklist_day_state')).toBe(true));
-    expect(screen.queryByTestId('day-close-checklists')).toBeNull();
+    expect(screen.queryByTestId('day-close-tile-checklists')).toBeNull();
   });
 });
 
@@ -313,8 +340,10 @@ describe('Day close ▸ Money outside the drawer', () => {
       sandbox_excluded: { deposits: 0, tickets: 0 },
     };
     mount();
-    const card = await screen.findByTestId('day-close-online');
-    expect(within(card).getByText('Money outside the drawer')).toBeTruthy();
+    const dialog = await openTile('day-close-tile-online');
+    const card = within(dialog).getByTestId('day-close-online');
+    // The dialog's header names the card.
+    expect(within(dialog).getByRole('heading', { name: 'Money outside the drawer' })).toBeTruthy();
     expect(within(card).getByText('Online deposits, this branch')).toBeTruthy();
     expect(within(card).getByText('45,000 IQD')).toBeTruthy();
     expect(within(card).getByText('Lost at this branch (revenue)')).toBeTruthy();
@@ -324,6 +353,7 @@ describe('Day close ▸ Money outside the drawer', () => {
     expect(within(card).queryByText('Match tickets, all branches')).toBeNull();
     expect(within(card).queryByText('Test payments left out')).toBeNull();
     expect(calls.find((c) => c.fn === 'day_close_online')?.args).toEqual({ p_day_session_id: 'ds1' });
+    await closeDialog();
     await countTheCash();
   });
 
@@ -357,7 +387,9 @@ describe('Day close ▸ Money outside the drawer', () => {
       refunds_dated_by_shift: true,
     };
     mount();
-    const group = await screen.findByTestId('day-close-online-lessons');
+    // Only lessons moved: the lessons tile, not the online one.
+    expect(screen.queryByTestId('day-close-tile-online')).toBeNull();
+    const group = within(await openTile('day-close-tile-lessons')).getByTestId('day-close-online-lessons');
     expect(within(group).getByText('Lessons today')).toBeTruthy();
     expect(within(group).getByText('Paid at the desk (in the drawer)')).toBeTruthy();
     expect(within(group).getByText('60,000 IQD')).toBeTruthy();
@@ -367,6 +399,7 @@ describe('Day close ▸ Money outside the drawer', () => {
     expect(within(group).getByText('54,000 IQD')).toBeTruthy();
     // Nothing of the matches or deposits moved: only the lessons group is drawn.
     expect(screen.queryByTestId('day-close-online-matches')).toBeNull();
+    await closeDialog();
     await countTheCash();
   });
 
@@ -376,7 +409,7 @@ describe('Day close ▸ Money outside the drawer', () => {
     mount();
     await countTheCash();
     await waitFor(() => expect(calls.some((c) => c.fn === 'day_close_online')).toBe(true));
-    expect(screen.queryByTestId('day-close-online')).toBeNull();
+    expect(screen.queryByTestId('day-close-tile-online')).toBeNull();
   });
 
   it('a match booking played and not paid reads Open match and lists its owing seats', async () => {
@@ -403,9 +436,11 @@ describe('Day close ▸ Money outside the drawer', () => {
       },
     ];
     mount();
+    await openTile('day-close-tile-unpaid');
     expect(await screen.findByText('Open match')).toBeTruthy();
     const seats = await screen.findAllByText(/^Seat \d · .+ · 10,000 IQD$/);
     expect(seats.map((el) => el.textContent?.replace(/[\u2066-\u2069]/g, ''))).toEqual(['Seat 2 · Ali Hasan · 10,000 IQD', 'Seat 4 · Omar Khalid · 10,000 IQD']);
+    await closeDialog();
     await countTheCash();
   });
 
@@ -431,17 +466,23 @@ describe('Day close ▸ Money outside the drawer', () => {
     ];
     matchStates = { r1: { match_id: 'm1', status: 'played', category: 'open', label: 'Sara Karim', open_seats: 0 } };
     mount();
+    await openTile('day-close-tile-unpaid');
     expect(await screen.findByText((text) => text.replace(/[⁦-⁩]/g, '') === 'Open match · Sara Karim')).toBeTruthy();
     expect(calls.find((c) => c.fn === 'desk_match_states')?.args).toEqual({ p_reservation_ids: ['r1'] });
+    await closeDialog();
     await countTheCash();
   });
 });
 
-describe('Day close ▸ the three screens', () => {
-  it('holds the way on until the cash is counted, and keeps the count when going back', async () => {
+describe('Day close ▸ the four screens', () => {
+  it('opens on the check, holds the way on until the cash is counted, and keeps the count when going back', async () => {
     checklists = { business_date: '2026-09-24', lists: [] };
     mount();
-    const next = (await screen.findByRole('button', { name: 'Next' })) as HTMLButtonElement;
+    // The check: nothing open and nothing waiting, and never held here.
+    expect(await screen.findByTestId('day-close-checks-clear')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByLabelText('Counted cash (IQD)');
+    const next = screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement;
     expect(next.disabled).toBe(true);
     // Blind count: no expected amount and no difference before the close.
     expect(screen.queryByText(/Over by|Short by|Expected/)).toBeNull();
@@ -457,5 +498,92 @@ describe('Day close ▸ the three screens', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     // The count is still in the field.
     expect(await screen.findByDisplayValue(/125/)).toBeTruthy();
+  });
+});
+
+// The check (Majed 2026-12-07): the open tabs are a line of counts on the
+// first screen; the list itself opens in a dialog, one line a tab, with a
+// search and a kind filter. The close stays held while any tab is open.
+describe('Day close ▸ open tabs review', () => {
+  const tabs = [
+    { id: 't1', status: 'open', label: null, reservation_id: 'r1', table: null, reservation: { guest_id: 'g1', guest_name: 'Hassan Ali' } },
+    { id: 't2', status: 'open', label: null, reservation_id: null, table: { table_number: '4' }, reservation: null },
+    { id: 't3', status: 'awaiting_payment', label: '#10', reservation_id: null, table: null, reservation: null },
+  ];
+
+  it('counts the tabs by kind on the check, lists them in a dialog, filters them, and holds the close', async () => {
+    checklists = { business_date: '2026-09-24', lists: [] };
+    openTabsData = tabs;
+    mount();
+    // The count is isolated (countPhrase), so match without the isolate marks.
+    expect(await screen.findByText((text) => text.replace(/[\u2066-\u2069]/g, '') === '3 tabs still open')).toBeTruthy();
+    expect(Array.from(screen.getByTestId('day-close-tab-kinds').children, (c) => c.textContent)).toEqual(['Bookings 1 · Café tables 1', 'Other tabs 1']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Review open tabs' }));
+    const dialog = await screen.findByRole('dialog');
+    // The green table: a header row, then one row a tab.
+    const rows = () => within(within(dialog).getByTestId('day-close-open-tabs')).getAllByRole('row').slice(1);
+    expect(rows()).toHaveLength(3);
+    // Each row's actions sit behind one three-dot menu: a booking's bill also
+    // opens its booking; every tab opens at the café cashier.
+    expect(within(dialog).getAllByRole('button', { name: /^More actions for / })).toHaveLength(3);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'More actions for Hassan Ali' }));
+    let menu = await screen.findByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Open booking', 'Open at the café cashier']);
+    // Esc closes the menu, not the dialog behind it.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'More actions for Table 4' }));
+    menu = await screen.findByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Open at the café cashier']);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+    await userEvent.type(within(dialog).getByRole('searchbox'), 'hass');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await userEvent.clear(within(dialog).getByRole('searchbox'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Café tables 1' }));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]!.textContent).toContain('Table 4');
+    await closeDialog();
+
+    // The cash can still be counted; the close stays held by the open tabs.
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.type(await screen.findByLabelText('Counted cash (IQD)'), '125000');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(closeButton().disabled).toBe(true));
+  });
+});
+
+// The right column as tiles (Majed 2026-12-07): the day record's figures open
+// the audit log, and the adjustments open in a dialog.
+describe('Day close ▸ the day record', () => {
+  it('shows the figures as headline cards, the PIN holders on the adjustments card, and opens the adjustments in a dialog', async () => {
+    checklists = { business_date: '2026-09-24', lists: [] };
+    summaryData = {
+      day_session_id: 'ds1', business_date: '2026-09-24', status: 'open', opening_float_iqd: 50000, cash_payments_iqd: 0, card_payments_iqd: 0,
+      discounts_iqd: 15000, adjustment_count: 2, authorizer_names: ['Sara'], voided_lines_iqd: 0, voided_line_count: 0,
+      refunds_iqd: 0, refund_count: 0, waste_cost_iqd: 2500, desk_cash_iqd: null, desk_card_iqd: null,
+    };
+    mount();
+    const discounts = await screen.findByTestId('day-close-tile-discounts');
+    expect(discounts.textContent).toContain('15,000');
+    expect(discounts.textContent).toContain('2 recorded');
+    // Refunds and waste share a tile.
+    expect(screen.getByTestId('day-close-tile-refunds').textContent).toContain('2,500');
+    // The adjustments are the fourth card, with who entered the PINs on it.
+    const adjustments = screen.getByTestId('day-close-open-adjustments');
+    expect(adjustments.textContent).toContain('PIN adjustments');
+    expect(adjustments.textContent).toContain('Sara');
+    // No warning and no money outside the drawer: those rows are not drawn.
+    await waitFor(() => expect(calls.some((c) => c.fn === 'day_close_shop')).toBe(true));
+    expect(screen.queryByTestId('day-close-attention')).toBeNull();
+    expect(screen.queryByTestId('day-close-other-money')).toBeNull();
+
+    await userEvent.click(screen.getByTestId('day-close-open-adjustments'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('No discounts or price overrides this business day.')).toBeTruthy();
   });
 });

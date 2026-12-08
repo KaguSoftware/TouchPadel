@@ -8,6 +8,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLocale } from '../../../lib/i18n';
 import { useChartColors } from './colors';
+import { useSeriesAnimation } from '../cards/hold';
 
 export interface CountBarRow {
   label: string;
@@ -36,6 +37,7 @@ export function CountBars({
   /** 'max' emphasises the peak, 'rows' trusts each row's `highlight`, 'none' paints one colour. */
   emphasise?: 'max' | 'rows' | 'none';
 }) {
+  const anim = useSeriesAnimation();
   const { AXIS, BAR_CURSOR, BAR_MUTED, GRID, HIGHLIGHT } = useChartColors();
   const { dir } = useLocale();
   const max = rows.reduce((m, r) => (r.thin ? m : Math.max(m, r.value)), 0);
@@ -57,7 +59,7 @@ export function CountBars({
           contentStyle={{ fontSize: 'var(--tp-fs-sm)' }}
           formatter={(value) => [format(Number(value)), name] as [string, string]}
         />
-        <Bar dataKey="value" name={name} radius={[2, 2, 0, 0]} maxBarSize={24}>
+        <Bar {...anim} dataKey="value" name={name} radius={[2, 2, 0, 0]} maxBarSize={24}>
           {data.map((d, i) => (
             <Cell key={`${d.label}-${i}`} fill={d.thin ? BAR_MUTED : emphasise === 'none' ? HIGHLIGHT : d.peak ? HIGHLIGHT : BAR_MUTED} fillOpacity={d.thin ? 0.35 : 1} />
           ))}

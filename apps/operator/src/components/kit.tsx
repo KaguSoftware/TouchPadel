@@ -8,6 +8,7 @@
  * class hooks in GlobalStyles.
  */
 import { Fragment, createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { formatIQD, formatNumber, formatPercent, type MessageKey } from '@touch/i18n';
 import { useLocale } from '../lib/i18n';
@@ -1222,7 +1223,7 @@ export function RowActions({
   const { tr, dir } = useLocale();
   const anchorRef = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{ inlineEnd: number; blockStart: number } | null>(null);
+  const [menu, setMenu] = useState<{ inlineEnd: number; blockStart: number; anchorTop: number } | null>(null);
 
   function dismiss() {
     setMenu(null);
@@ -1239,8 +1240,21 @@ export function RowActions({
     setMenu({
       inlineEnd: dir === 'rtl' ? rect.left : window.innerWidth - rect.right,
       blockStart: rect.bottom,
+      anchorTop: rect.top,
     });
   }
+
+  // Too near the bottom of the screen (the last rows of a dialog's table):
+  // open upward, so the menu stays whole beside its button.
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!menu || !el) return;
+    const h = el.getBoundingClientRect().height;
+    if (menu.blockStart + h + 8 > window.innerHeight && menu.anchorTop - h - 8 >= 0) {
+      el.style.insetBlockStart = `${menu.anchorTop - h}px`;
+      el.style.marginBlockStart = 'calc(-1 * var(--tp-sp-1))';
+    }
+  }, [menu]);
 
   useEffect(() => {
     if (!menu) return;
@@ -1315,7 +1329,11 @@ export function RowActions({
           onClick={() => (menu ? dismiss() : openMenu())}
         />
       </span>
-      {menu && (
+      {/* On the page itself, not inside the row: a dialog's panel keeps a
+          transform from its rise and clips its overflow, which moved a
+          fixed menu off its button and cut it short (Majed 2026-12-08). */}
+      {menu &&
+        createPortal(
         <div
           ref={menuRef}
           role="menu"
@@ -1339,7 +1357,8 @@ export function RowActions({
             insetInlineEnd: `${menu.inlineEnd}px`,
             insetBlockStart: `${menu.blockStart}px`,
             marginBlockStart: 'var(--tp-sp-1)',
-            zIndex: 'var(--tp-z-popover)',
+            // Above a dialog's backdrop: the menu now lives on the page.
+            zIndex: 'calc(var(--tp-z-overlay) + 1)',
             display: 'grid',
             minInlineSize: '11rem',
             background: 'var(--tp-surface)',
@@ -1374,8 +1393,9 @@ export function RowActions({
               {a.label}
             </button>
           ))}
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -1686,6 +1706,8 @@ export function HeadlineFigure({
   format,
   invert,
   busy,
+  opensDialog,
+  'data-testid': testId,
 }: {
   label: string;
   value: ReactNode;
@@ -1697,6 +1719,9 @@ export function HeadlineFigure({
   format?: (n: number) => string;
   invert?: boolean;
   busy?: boolean;
+  /** The drill opens a dialog on this screen (the day close's tiles), not another page. */
+  opensDialog?: boolean;
+  'data-testid'?: string;
 }) {
   const { tr } = useLocale();
   const clickable = Boolean(drillable && onDrill && !busy);
@@ -1741,11 +1766,21 @@ export function HeadlineFigure({
     borderBlockStart: 'var(--tp-tile-strip, 1px solid var(--tp-border))',
   };
   return clickable ? (
-    <button type="button" className="tp-tile tp-headline-tile" onClick={onDrill} style={base} title={tr('ws.kit.drill.title')}>
+    <button
+      type="button"
+      className="tp-tile tp-headline-tile"
+      data-testid={testId}
+      aria-haspopup={opensDialog ? 'dialog' : undefined}
+      onClick={onDrill}
+      style={base}
+      title={opensDialog ? undefined : tr('ws.kit.drill.title')}
+    >
       {inner}
     </button>
   ) : (
-    <div className="tp-headline-tile" style={base}>{inner}</div>
+    <div className="tp-headline-tile" data-testid={testId} style={base}>
+      {inner}
+    </div>
   );
 }
 

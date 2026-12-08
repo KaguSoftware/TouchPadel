@@ -5,6 +5,9 @@ import {
   barShare,
   canStepForward,
   canVoid,
+  countDifference,
+  groupByDay,
+  moveTakesSafeBelowZero,
   entryTone,
   filterEntries,
   moveArgs,
@@ -76,7 +79,8 @@ describe('readOverview', () => {
 
 describe('the pay form', () => {
   it('names the first thing missing', () => {
-    expect(payBlock(EMPTY_PAY)).toBe('amount');
+    expect(payBlock(EMPTY_PAY)).toBe('category');
+    expect(payBlock({ ...EMPTY_PAY, category: 'rent' })).toBe('amount');
     expect(payBlock({ ...EMPTY_PAY, amount: 5000 })).toBe('category');
     expect(payBlock({ ...EMPTY_PAY, amount: 5000, category: 'rent' })).toBeNull();
     expect(payBlock({ ...EMPTY_PAY, amount: 5000, category: 'rent', payee: 'x'.repeat(81) })).toBe('payeeLong');
@@ -171,5 +175,36 @@ describe('the month stepper', () => {
     expect(shiftMonth('2026-12-01', 1)).toBe('2027-01-01');
     expect(canStepForward('2026-09-01', '2026-10-01')).toBe(true);
     expect(canStepForward('2026-10-01', '2026-10-01')).toBe(false);
+  });
+});
+
+describe('the page helpers', () => {
+  it('warns on a move out larger than the safe, never on one in', () => {
+    expect(moveTakesSafeBelowZero({ direction: 'out', amount: 5000 }, 4000)).toBe(true);
+    expect(moveTakesSafeBelowZero({ direction: 'out', amount: 4000 }, 4000)).toBe(false);
+    expect(moveTakesSafeBelowZero({ direction: 'in', amount: 5000 }, 4000)).toBe(false);
+    expect(moveTakesSafeBelowZero({ direction: 'out', amount: null }, 4000)).toBe(false);
+    expect(moveTakesSafeBelowZero({ direction: 'out', amount: 5000 }, null)).toBe(false);
+  });
+
+  it('reads a count difference only once both figures are known', () => {
+    expect(countDifference(9000, 10_000)).toBe(-1000);
+    expect(countDifference(10_000, 10_000)).toBe(0);
+    expect(countDifference(null, 10_000)).toBeNull();
+    expect(countDifference(9000, null)).toBeNull();
+  });
+
+  it('cuts the ledger into days in order, leaving taken-back rows out of the net', () => {
+    const days = groupByDay([
+      entry({ id: 'a', occurredOn: '2026-10-02', deltaIqd: 5000 }),
+      entry({ id: 'b', occurredOn: '2026-10-02', deltaIqd: -2000 }),
+      entry({ id: 'c', occurredOn: '2026-10-02', deltaIqd: -9000, voidedAt: '2026-10-02T10:00:00Z' }),
+      entry({ id: 'd', occurredOn: '2026-10-01', deltaIqd: -1000 }),
+    ]);
+    expect(days.map((d) => [d.day, d.netIqd, d.entries.map((e) => e.id)])).toEqual([
+      ['2026-10-02', 3000, ['a', 'b', 'c']],
+      ['2026-10-01', -1000, ['d']],
+    ]);
+    expect(groupByDay([])).toEqual([]);
   });
 });

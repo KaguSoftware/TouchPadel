@@ -707,3 +707,63 @@ export function tillShiftCsvRows(day: TillShiftDay, labels: ShiftCsvLabels): Csv
   if (day.earlierDaysCashRefundsIqd !== 0) rows.push([labels.crossDay, day.earlierDaysCashRefundsIqd, null, null]);
   return rows;
 }
+
+/**
+ * The kinds the open-tabs review sorts by (the close's Check step): a
+ * booking's bill, a café table's tab, and every other tab (a counter order,
+ * one with only a label). A booking's bill counts as a booking even when it
+ * also sits at a table: the booking is where the court desk takes it.
+ */
+export type OpenTabKind = 'booking' | 'table' | 'other';
+export const OPEN_TAB_KINDS = ['booking', 'table', 'other'] as const satisfies readonly OpenTabKind[];
+
+export function openTabKind(tab: { reservation_id: string | null; table: unknown }): OpenTabKind {
+  if (tab.reservation_id) return 'booking';
+  if (tab.table) return 'table';
+  return 'other';
+}
+
+/** How many open tabs of each kind: the Check step's one-line summary and the review's filter counts. */
+export function countOpenTabKinds(tabs: readonly { reservation_id: string | null; table: unknown }[]): Record<OpenTabKind, number> {
+  const counts: Record<OpenTabKind, number> = { booking: 0, table: 0, other: 0 };
+  for (const t of tabs) counts[openTabKind(t)] += 1;
+  return counts;
+}
+
+/**
+ * The review's list: the tabs of one kind (or all), whose shown name holds the
+ * search text, case and surrounding spaces ignored. Order is kept.
+ */
+export function filterOpenTabs<T extends { reservation_id: string | null; table: unknown }>(
+  tabs: readonly T[],
+  kind: OpenTabKind | 'all',
+  query: string,
+  nameOf: (tab: T) => string,
+): T[] {
+  const q = query.trim().toLocaleLowerCase();
+  return tabs.filter((t) => (kind === 'all' || openTabKind(t) === kind) && (q === '' || nameOf(t).toLocaleLowerCase().includes(q)));
+}
+
+/**
+ * Whether the page is still on its first load: some read the cards draw from
+ * has not answered once (no data, no error) and is fetching now. A read that
+ * is not running (no open day, so nothing to ask) never holds the page, and a
+ * background refetch of one already answered never brings the skeletons back.
+ */
+export function isFirstLoad(queries: readonly { isPending: boolean; fetchStatus: 'fetching' | 'paused' | 'idle' }[]): boolean {
+  return queries.some((q) => q.isPending && q.fetchStatus !== 'idle');
+}
+
+/** The sync card's two groups: rows that will still sync by themselves, and rows the server refused. */
+export const QUEUE_STATE_GROUPS = ['waiting', 'refused'] as const;
+export type QueueStateGroup = (typeof QUEUE_STATE_GROUPS)[number];
+
+export function queueStateGroup(state: string): QueueStateGroup {
+  return state === 'conflict' || state === 'failed' ? 'refused' : 'waiting';
+}
+
+export function countQueueStates(rows: readonly { state: string }[]): Record<QueueStateGroup, number> {
+  const out: Record<QueueStateGroup, number> = { waiting: 0, refused: 0 };
+  for (const r of rows) out[queueStateGroup(r.state)] += 1;
+  return out;
+}

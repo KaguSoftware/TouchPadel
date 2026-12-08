@@ -70,6 +70,14 @@ vi.mock('../../lib/appRpc', async (importOriginal) => ({
 
 import { SafePageScreen } from './SafePage';
 
+/** Picks a cost category from the "What for" dropdown, by its value as e2e does. */
+async function pickCategory(user: ReturnType<typeof userEvent.setup>, value: string) {
+  await user.click(within(screen.getByTestId('safe.pay.category')).getByRole('combobox'));
+  const option = screen.getByRole('listbox').querySelector<HTMLElement>(`[data-value="${value}"]`);
+  if (!option) throw new Error(`no category option ${value}`);
+  await user.click(option);
+}
+
 function renderPage(locale: 'en' | 'ar' = 'en') {
   try {
     localStorage.setItem('touch-operator-locale', locale);
@@ -106,7 +114,7 @@ describe('SafePageScreen', () => {
     expect((submit as HTMLButtonElement).disabled).toBe(true);
 
     await user.type(within(screen.getByTestId('safe.pay')).getAllByRole('textbox')[0]!, '250000');
-    await user.click(screen.getByTestId('safe.pay.category.supplier'));
+    await pickCategory(user, 'supplier');
     await user.type(screen.getByTestId('safe.pay.payee'), 'Ice supplier');
     expect((submit as HTMLButtonElement).disabled).toBe(false);
     expect(submit.textContent).toMatch(/from the safe/);
@@ -124,7 +132,7 @@ describe('SafePageScreen', () => {
     renderPage();
     await screen.findByTestId('safe.today');
     await user.type(within(screen.getByTestId('safe.pay')).getAllByRole('textbox')[0]!, '1000000');
-    await user.click(screen.getByTestId('safe.pay.category.rent'));
+    await pickCategory(user, 'rent');
     expect(screen.getByText(/takes it below zero/)).toBeTruthy();
 
     await user.click(screen.getByTestId('safe.pay.from.bank'));
@@ -143,7 +151,7 @@ describe('SafePageScreen', () => {
     await screen.findByTestId('safe.today');
     const amountBox = within(screen.getByTestId('safe.pay')).getAllByRole('textbox')[0]!;
     await user.type(amountBox, '250000');
-    await user.click(screen.getByTestId('safe.pay.category.other'));
+    await pickCategory(user, 'other');
     await user.click(screen.getByTestId('safe.pay.submit'));
     await waitFor(() => expect(within(screen.getByTestId('safe.pay')).getByRole('alert')).toBeTruthy());
     await user.click(screen.getByTestId('safe.pay.submit'));
@@ -166,7 +174,7 @@ describe('SafePageScreen', () => {
     renderPage();
     await screen.findByTestId('safe.today');
     await user.type(within(screen.getByTestId('safe.pay')).getAllByRole('textbox')[0]!, '5000');
-    await user.click(screen.getByTestId('safe.pay.category.other'));
+    await pickCategory(user, 'other');
     await user.click(screen.getByTestId('safe.pay.submit'));
     await waitFor(() => expect(within(screen.getByTestId('safe.pay')).getByRole('alert')).toBeTruthy());
     expect(toastOk).not.toHaveBeenCalled();
@@ -226,6 +234,8 @@ describe('SafePageScreen', () => {
   it('reads in Arabic', async () => {
     renderPage('ar');
     expect(await screen.findByText('في القاصة')).toBeTruthy();
-    expect(screen.getByTestId('safe.pay.category.supplier').textContent).toMatch('مورّد');
+    // The menu is not opened here: jsdom lays every box at 0, so the panel's
+    // right-to-left slide back on screen never settles.
+    expect(within(screen.getByTestId('safe.pay.category')).getByRole('combobox').textContent).toMatch('اختر فئة');
   });
 });

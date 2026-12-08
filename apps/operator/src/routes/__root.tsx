@@ -830,6 +830,9 @@ function WorkspaceNav({
               macOS traffic lights, and at 26 the lockup read as small against
               it. Still below the sign-in screen's 40, which is the hero. */}
           <BrandLockup size={34} tone="onDark" />
+          {/* Which branch this screen is for (a switcher for the owner), straight
+              under the lockup: the widest scope reads first and never moves. */}
+          <RailBranch />
           {/* The title sits straight under the lockup; in a section the back
               control follows the lead, below. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tp-sp-1-5)', marginBlockStart: 'var(--tp-sp-2-5)' }}>
@@ -871,8 +874,6 @@ function WorkspaceNav({
               </span>
             </button>
           )}
-          {/* Multi-venue slice 4: which branch this screen is for (a switcher for the owner). */}
-          <RailBranch />
         </div>
       </div>
 

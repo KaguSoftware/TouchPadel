@@ -22,6 +22,7 @@ import type { MessageKey } from '@touch/i18n';
 import { Button, ErrorText, Skeleton, card } from '../../../components/ui';
 import { InfoTip } from '../../../components/InfoTip';
 import { useLocale } from '../../../lib/i18n';
+import { useCardsHeld } from './hold';
 
 /**
  * `unconfigured` and `unavailable` are the guest-menu (PostHog) states: not
@@ -79,7 +80,7 @@ function breakdownToneFor(title: string): (typeof BREAKDOWN_TONES)[number] {
 
 export function CardShell({
   title,
-  state,
+  state: givenState,
   children,
   actions,
   note,
@@ -110,6 +111,8 @@ export function CardShell({
 }) {
   const { tr } = useLocale();
   const look = useContext(BreakdownLook);
+  // Held on the skeleton until the whole tab has answered (cards/hold.ts).
+  const state: CardState = useCardsHeld() ? 'loading' : givenState;
   // The "i" sits right after the title when the band has a button, which
   // takes the line's end; with no button the "i" takes the end itself (Sait,
   // 2026-10-19).

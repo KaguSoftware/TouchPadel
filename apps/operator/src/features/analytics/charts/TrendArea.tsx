@@ -14,6 +14,7 @@
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLocale } from '../../../lib/i18n';
 import { useChartColors } from './colors';
+import { useSeriesAnimation } from '../cards/hold';
 
 export interface TrendRow {
   label: string;
@@ -41,6 +42,7 @@ export function TrendArea({
   /** The tooltip's value, when it reads better in full (money) than the compact tick. */
   tooltipFormat?: (n: number) => string;
 }) {
+  const anim = useSeriesAnimation();
   const { AXIS, GRID, SERIES_1, SURFACE } = useChartColors();
   const { dir } = useLocale();
   const peak = rows.reduce<{ label: string; value: number } | null>((best, r) => (r.value != null && r.value > 0 && (!best || r.value > best.value) ? { label: r.label, value: r.value } : best), null);
@@ -56,7 +58,7 @@ export function TrendArea({
           contentStyle={{ fontSize: 'var(--tp-fs-sm)' }}
           formatter={(value) => [(tooltipFormat ?? format)(Number(value)), name] as [string, string]}
         />
-        <Area
+        <Area {...anim}
           type="linear"
           dataKey="value"
           name={name}

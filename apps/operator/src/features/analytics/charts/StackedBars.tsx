@@ -9,6 +9,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLocale } from '../../../lib/i18n';
 import { useChartColors } from './colors';
+import { useSeriesAnimation } from '../cards/hold';
 
 export interface StackedSeries {
   key: string;
@@ -34,6 +35,7 @@ export function StackedBars({
   /** A boolean row field: rows where it is true are painted muted (a thin sample, not a small value). */
   thinKey?: string;
 }) {
+  const anim = useSeriesAnimation();
   const { AXIS, BAR_CURSOR, GRID, SERIES, SURFACE } = useChartColors();
   const { dir } = useLocale();
   return (
@@ -50,7 +52,7 @@ export function StackedBars({
         />
         <Legend wrapperStyle={{ fontSize: 'var(--tp-fs-xs)', direction: dir }} />
         {series.slice(0, 3).map((s, i) => (
-          <Bar
+          <Bar {...anim}
             key={s.key}
             dataKey={s.key}
             name={s.name}

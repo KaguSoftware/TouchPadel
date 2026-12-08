@@ -298,37 +298,44 @@ export function CashDrawerScreen() {
      * is below, for the open day it belongs to.
      */
     <div style={{ display: 'grid', gap: 'var(--tp-sp-3)', alignContent: 'start' }}>
-      <PageHeader
-        title={tr('ws.cashier.drawer.title')}
-        subtitle={day ? tr('ws.cashier.drawer.dayOpenedAt', { time: formatTime(new Date(day.opened_at), locale) }) : undefined}
-      />
-
-      {recorded && <MessagePresenter tone="success" icon="drawer" message={tr('ws.cashier.drawer.recorded')} />}
-      <ErrorText error={error} />
-
-      {dayQ.isSuccess && !day && <MessagePresenter tone="info" icon="sun" message={`${tr('ws.cashier.drawer.noDay')} ${tr('ws.cashier.drawer.noDayBody')}`} />}
-
       <DrawerDay
         openDayDate={day?.business_date ?? null}
         openDayFloat={day ? day.opening_float_iqd : null}
-        actions={
+        header={(dayControls) => (
           <>
-            {can.closeDay && <DayCloseLink label={tr('ws.cashier.drawer.dayClose')} />}
-            <Button
-              kind="primary"
-              icon="drawer"
-              busy={busy}
-              disabled={!day}
-              disabledReason={dayQ.isSuccess && !day ? tr('ws.cashier.drawer.noDay') : undefined}
-              onClick={() => {
-                setRecorded(false);
-                setReasonOpen(true);
-              }}
-            >
-              {tr('ws.cashier.drawer.openDrawer')}
-            </Button>
+            {/* The day picker sits in the header beside the page's own buttons, as on the Safe. */}
+            <PageHeader
+              title={tr('ws.cashier.drawer.title')}
+              subtitle={day ? tr('ws.cashier.drawer.dayOpenedAt', { time: formatTime(new Date(day.opened_at), locale) }) : undefined}
+              style={{ marginBlockEnd: 0 }}
+              actions={
+                <>
+                  {dayControls}
+                  <span aria-hidden="true" style={{ inlineSize: '1px', alignSelf: 'stretch', background: 'var(--tp-border)', marginInline: 'var(--tp-sp-1)' }} />
+                  {can.closeDay && <DayCloseLink label={tr('ws.cashier.drawer.dayClose')} />}
+                  <Button
+                    kind="primary"
+                    icon="drawer"
+                    busy={busy}
+                    disabled={!day}
+                    disabledReason={dayQ.isSuccess && !day ? tr('ws.cashier.drawer.noDay') : undefined}
+                    onClick={() => {
+                      setRecorded(false);
+                      setReasonOpen(true);
+                    }}
+                  >
+                    {tr('ws.cashier.drawer.openDrawer')}
+                  </Button>
+                </>
+              }
+            />
+
+            {recorded && <MessagePresenter tone="success" icon="drawer" message={tr('ws.cashier.drawer.recorded')} />}
+            <ErrorText error={error} />
+
+            {dayQ.isSuccess && !day && <MessagePresenter tone="info" icon="sun" message={`${tr('ws.cashier.drawer.noDay')} ${tr('ws.cashier.drawer.noDayBody')}`} />}
           </>
-        }
+        )}
         whenOpenDay={
           <Panel
             title={tr('ws.cashier.drawer.events')}

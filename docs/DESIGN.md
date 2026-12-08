@@ -243,6 +243,16 @@ open and closed, and a segmented control's green thumb slides (220ms) to the new
 thumb animates its inline position and size, because segments differ in width. Both stop under
 `prefers-reduced-motion`. A third needs the owner's word, not a reviewer's.
 
+The third, asked for on 2026-12-08: an Analytics tab's charts fill in **once**, on the tab's first
+appearance, as its skeletons release (the data arriving is the server's). Only the charts move; the
+cards around them stay still. Recharts series animate (`useSeriesAnimation`, `'auto'` so Recharts
+itself stops under reduced motion); the rest uses `.tp-an-enter`: bars and sparklines grow from
+their start (`tpAnGrow`, a transform, on a mask for the sparkline), the scatter settles
+(`tpAnPop`), and the rings sweep round (`tpAnSweep`, a mask circle's `stroke-dashoffset`, the one
+non-transform property here, and still no layout). The switch is `useFirstEntrance` in
+`features/analytics/cards/hold.ts`, on for about a second and never again on that mount, so a date
+or filter change (the operator's click) swaps the charts still.
+
 Utility classes live in `GlobalStyles.tsx`: `.tp-rise`, `.tp-fade`, `.tp-attention`, `.tp-skel`,
 `.tp-spin` / `.tp-ball-spin`. Indeterminate progress is exempted from the reduced-motion kill and
 slows to 1800ms rather than freezing — a blanket `animation-iteration-count: 1` leaves a spinner

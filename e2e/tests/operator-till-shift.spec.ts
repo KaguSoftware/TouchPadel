@@ -203,7 +203,10 @@ test.describe('operator till shifts', () => {
   test('(c) day close lists both shifts, the open one a warning that never holds the close', async ({ browser }) => {
     const page = await signIn(browser, SEED_STAFF.manager);
     await page.goto(`${OPERATOR_URL}/admin/day-close`);
-    // The close is three screens (cash, card, close); the shifts are on the last.
+    // The close is four screens (check, cash, card, close); the shifts are on the last.
+    const toCash = page.getByRole('button', { name: 'Next', exact: true });
+    await expect(toCash).toBeVisible({ timeout: 30_000 });
+    await toCash.click();
     const counted = page.getByLabel('Counted cash (IQD)');
     await expect(counted).toBeVisible({ timeout: 30_000 });
     await counted.fill('1');

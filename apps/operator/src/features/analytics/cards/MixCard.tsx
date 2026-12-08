@@ -20,10 +20,12 @@ import { Donut } from '../charts/Donut';
 import { useChartColors } from '../charts/colors';
 import type { Formatters } from '../format';
 import type { VenueRevenue } from '../useVenueRevenue';
+import { useCardsHeld } from './hold';
 
 export function MixCard({ venue, tone, f, alone }: { venue: VenueRevenue; tone: BreakdownTone; f: Formatters; alone?: boolean }) {
   const { tr } = useLocale();
   const { RING_1, RING_2 } = useChartColors();
+  const held = useCardsHeld();
   const v = venue.current;
   const title = tr('ws.analytics.viz.mix.title');
   const slices = v
@@ -49,7 +51,7 @@ export function MixCard({ venue, tone, f, alone }: { venue: VenueRevenue; tone: 
         <InfoTip content={tr('ws.analytics.viz.mix.tip')} label={tr('ws.analytics.tips.about', { title })} style={{ marginInlineEnd: 'calc((14px - 1.85rem) / 2)', flexShrink: 0 }} />
       </div>
       <div style={{ ...(alone ? { flex: '1 1 auto' } : { gridRow: '2 / span 4' }), display: 'flex', alignItems: 'center', padding: 'var(--tp-sp-4)' }}>
-        {venue.state === 'loading' ? (
+        {held || venue.state === 'loading' ? (
           <div style={{ inlineSize: '100%' }}>
             <Skeleton lines={4} />
           </div>

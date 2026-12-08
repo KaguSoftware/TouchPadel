@@ -895,10 +895,12 @@ export function AmountPad(props: AmountPadProps) {
           onClick={() => press(k)}
           style={{ fontSize: 'var(--tp-fs-xl)', minBlockSize: '3.25rem' }}
         >
-          {k === '⌫' ? <Icon name="undo" size={20} /> : k}
+          {/* The keyboard's delete key, pointing back toward the number's start (it mirrors in Arabic). */}
+          {k === '⌫' ? <Icon name="backspace" size={22} /> : k}
         </Button>
       ))}
-      <Button kind="ghost" size="sm" disabled={disabled} onClick={() => set(null)} style={{ gridColumn: '1 / -1' }}>
+      {/* Red: it wipes the whole amount, not one digit (2026-12-08). */}
+      <Button kind="danger" size="sm" icon="x" disabled={disabled} onClick={() => set(null)} style={{ gridColumn: '1 / -1' }}>
         {tr('ws.kit.keypad.clear')}
       </Button>
     </div>
@@ -1213,6 +1215,8 @@ export interface SelectOption<T extends string> {
   value: T;
   label: string;
   disabled?: boolean;
+  /** A mark beside the label (SelectMenuOption.icon). */
+  icon?: IconName;
 }
 
 /**

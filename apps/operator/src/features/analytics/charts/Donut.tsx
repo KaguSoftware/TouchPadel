@@ -15,10 +15,11 @@
  * colour from the ring trio (RING_1..3 in charts/colors.ts, the same in both modes), with
  * RING_MUTED for the "other" or "unknown" slice.
  */
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useLocale } from '../../../lib/i18n';
 import { arcPath, layoutArcs, meterSweep } from './geometry';
 import { useChartColors } from './colors';
+import { useChartsEntering } from '../cards/hold';
 
 export interface DonutSlice {
   key: string;
@@ -63,6 +64,7 @@ export function Donut({
   const outer = c - 2;
   const inner = outer * 0.68;
   const lift = 3;
+  const sweep = useRingSweep(c, outer + lift + 2);
 
   return (
     <div
@@ -85,6 +87,8 @@ export function Donut({
           style={{ overflow: 'visible', display: 'block' }}
         >
           {arcs.length === 0 && <circle cx={c} cy={c} r={(outer + inner) / 2} fill="none" stroke="var(--tp-border)" strokeWidth={outer - inner} />}
+          {sweep.defs}
+          <g mask={sweep.mask}>
           {slices.map((s) => {
             const a = byKey.get(s.key);
             if (!a) return null;
@@ -100,6 +104,7 @@ export function Donut({
               />
             );
           })}
+          </g>
         </svg>
         <div
           aria-hidden="true"
@@ -198,6 +203,7 @@ export function RingMeter({
   const outer = c - 1;
   const inner = outer - t;
   const stack = parts ?? [{ pct: pct ?? 0, color: color ?? RING_1 }];
+  const sweep = useRingSweep(c, outer + 1);
   let at = 0;
   const arcs = stack.flatMap((p) => {
     const sweep = meterSweep(p.pct);
@@ -209,9 +215,12 @@ export function RingMeter({
     <div role="img" aria-label={label} style={{ position: 'relative', inlineSize: size, blockSize: size, flex: '0 0 auto' }}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true" style={{ display: 'block' }}>
         <path d={arcPath(c, c, inner, outer, 0, Math.PI * 2)} fill={RING_TRACK} />
-        {arcs.map((a, i) => (
-          <path key={i} d={a.d} fill={a.color} />
-        ))}
+        {sweep.defs}
+        <g mask={sweep.mask}>
+          {arcs.map((a, i) => (
+            <path key={i} d={a.d} fill={a.color} />
+          ))}
+        </g>
       </svg>
       {center != null && (
         <span
@@ -235,6 +244,39 @@ export function RingMeter({
 }
 
 /** A colour key inline in a sentence: the swatch beside the word it names. */
+/**
+ * A tab's first appearance only (cards/hold.ts): a mask whose outline sweeps
+ * once round from twelve o'clock, clockwise as the arcs are laid, so the ring
+ * fills in. `r` is the outermost radius drawn. Off, no mask at all.
+ */
+function useRingSweep(c: number, r: number): { mask: string | undefined; defs: ReactNode } {
+  const entering = useChartsEntering();
+  const id = `ring-sweep-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  if (!entering) return { mask: undefined, defs: null };
+  return {
+    mask: `url(#${id})`,
+    defs: (
+      <defs>
+        <mask id={id} maskUnits="userSpaceOnUse" x={-8} y={-8} width={c * 2 + 16} height={c * 2 + 16}>
+          {/* A stroke as wide as the radius, on half the radius: a pie that the dash uncovers. */}
+          <circle
+            className="tp-an-sweep"
+            cx={c}
+            cy={c}
+            r={r / 2}
+            fill="none"
+            stroke="white"
+            strokeWidth={r}
+            pathLength={100}
+            strokeDasharray="100"
+            transform={`rotate(-90 ${c} ${c})`}
+          />
+        </mask>
+      </defs>
+    ),
+  };
+}
+
 export function Swatch({ color }: { color: string }) {
   return <span aria-hidden="true" style={{ display: 'inline-block', inlineSize: '0.6rem', blockSize: '0.6rem', borderRadius: '2px', background: color, marginInlineEnd: '0.3em', verticalAlign: 'baseline' }} />;
 }

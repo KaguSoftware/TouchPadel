@@ -6,6 +6,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLocale } from '../../../lib/i18n';
 import { useChartColors } from './colors';
+import { useSeriesAnimation } from '../cards/hold';
 
 export interface HBarRow {
   label: string;
@@ -25,6 +26,7 @@ export function HBarChart({
   axisWidth?: number;
   name: string;
 }) {
+  const anim = useSeriesAnimation();
   const { AXIS, BAR_MUTED, GRID, HIGHLIGHT } = useChartColors();
   const { dir } = useLocale();
   return (
@@ -38,7 +40,7 @@ export function HBarChart({
           contentStyle={{ fontSize: 'var(--tp-fs-sm)' }}
           formatter={(value) => [format(Number(value)), name] as [string, string]}
         />
-        <Bar dataKey="value" name={name} radius={[0, 2, 2, 0]}>
+        <Bar {...anim} dataKey="value" name={name} radius={[0, 2, 2, 0]}>
           {rows.map((row, i) => (
             <Cell key={`${row.label}-${i}`} fill={row.highlight ? HIGHLIGHT : BAR_MUTED} />
           ))}

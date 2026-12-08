@@ -77,6 +77,8 @@ const PATHS = {
   // Back and on, drawn for a left-to-right page; RTL mirrors both (MIRRORED below).
   arrowStart: 'M19 12H5M12 19l-7-7 7-7',
   arrowEnd: 'M5 12h14M12 5l7 7-7 7',
+  // The keyboard's delete key: a tag pointing back with an × in it (the amount pad's ⌫). RTL mirrors it.
+  backspace: 'M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6',
   more: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
   moreVertical: 'M12 12a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 19a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 5a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
   split: 'M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
@@ -160,7 +162,7 @@ export type IconName = keyof typeof PATHS;
  * Glyphs that point at a side of the layout, so they mirror under RTL wherever
  * they are drawn — including a Button's `icon`, which cannot pass `dataChevron`.
  */
-const MIRRORED: ReadonlySet<IconName> = new Set<IconName>(['panelClose', 'panelOpen', 'arrowStart', 'arrowEnd']);
+const MIRRORED: ReadonlySet<IconName> = new Set<IconName>(['panelClose', 'panelOpen', 'arrowStart', 'arrowEnd', 'backspace']);
 
 /** Glyphs drawn solid (`fill="currentColor"`) rather than as an outline: a chosen state's shape. */
 const FILLED: ReadonlySet<IconName> = new Set<IconName>(['thumbsUpFilled', 'thumbsDownFilled']);
