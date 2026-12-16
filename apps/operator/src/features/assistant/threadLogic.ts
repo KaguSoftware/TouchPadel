@@ -10,8 +10,12 @@
  *  - which stored job estimates still wait for a press, and where each sits.
  */
 import { turnOutcome, outcomeText } from '@touch/core/assistant/outcome';
-import { assistantErrorSentence, textOfContent, type AssistantErrorCode, type AssistantSentenceCode, type JobEstimate, type LiveTurn, type MessageRow } from '@touch/core/assistant/client';
-import type { JobRow } from './api';
+import { asAssistantErrorCode, assistantErrorSentence, textOfContent, type AssistantErrorCode, type AssistantSentenceCode, type JobEstimate, type LiveTurn, type MessageRow } from '@touch/core/assistant/client';
+import { toolByName, type AssistantScope } from '@touch/core/assistant/tools';
+import type { JobRow, JobStatus } from './api';
+
+/** api.ts TERMINAL_JOB_STATUSES, repeated so this file stays free of the data layer's imports (node tests). */
+const ENDED_JOB_STATUSES: readonly JobStatus[] = ['done', 'failed', 'cancelled'];
 
 /**
  * Every code a turn can end on, here: the shared ones, plus CONNECTION for a
@@ -77,6 +81,8 @@ export function errorSentenceKey(code: ChatErrorCode): AssistantSentenceCode | '
  * Whether asking the same question again can help. Not for a refusal the
  * owner must fix first (sign-in, role, the cap, the daily limit, an unpriced
  * model, a malformed question): the button would only spend a request.
+ * NOT_SAVED offers it: the answer was written but not stored, and asking again
+ * is the only way to have it in the chat.
  */
 export function canAskAgain(code: ChatErrorCode): boolean {
   switch (code) {
@@ -90,6 +96,16 @@ export function canAskAgain(code: ChatErrorCode): boolean {
     default:
       return true;
   }
+}
+
+/**
+ * The checked set a new chat's view takes back: a first question failed while
+ * the drawer was closed, the reopened drawer forgot its set, and the composer
+ * sat locked under the failed turn. Its own question's scopes come back; an
+ * existing chat or a set the owner already picked is left alone.
+ */
+export function scopesToRestore(conversationId: string | null, newScopes: readonly AssistantScope[], lastScopes: readonly AssistantScope[] | null): readonly AssistantScope[] | null {
+  return conversationId === null && newScopes.length === 0 && lastScopes && lastScopes.length > 0 ? lastScopes : null;
 }
 
 export interface LiveReconciliation {
@@ -137,6 +153,140 @@ export function reconcileLive(live: ChatTurn | null, rows: readonly MessageRow[]
   if (own.user !== null && ids.has(own.user)) hidden.add(own.user);
   if (storedAnswer) hidden.add(own.assistant!);
   return { showLive: true, hiddenRowIds: hidden.size > 0 ? hidden : NONE };
+}
+
+/**
+ * The progress line while tools run, in the reader's words: one line per area
+ * the running tools read (the scope that owns each tool), never a tool's own
+ * name; a tool with no area (web search, a tool this build does not know) is
+ * `null`, the generic line. Order of first appearance, no repeats.
+ */
+export function pendingToolScopes(names: readonly string[]): (AssistantScope | null)[] {
+  const out: (AssistantScope | null)[] = [];
+  for (const name of names) {
+    const scope = toolByName(name)?.scope ?? null;
+    if (!out.includes(scope)) out.push(scope);
+  }
+  return out;
+}
+
+/**
+ * The question each stored answer replies to (the last user row before it, by
+ * seq), keyed by the answer's id, in one pass over the thread.
+ */
+export function askedByAnswer(rows: readonly Pick<MessageRow, 'id' | 'seq' | 'role' | 'content'>[]): Map<string, string> {
+  const out = new Map<string, string>();
+  let asked: string | undefined;
+  for (const r of [...rows].sort((a, b) => a.seq - b.seq)) {
+    if (r.role === 'user') asked = textOfContent(r.content);
+    else if (asked !== undefined) out.set(r.id, asked);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Jobs that ended
+// ---------------------------------------------------------------------------
+
+/**
+ * The code of a failed job's stored `error` ("CODE: our sentence", jobRunner
+ * `fail`): the shared codes, else UNKNOWN. The English after the colon is the
+ * server's and is never shown; the catalog words the code.
+ */
+export function jobErrorCode(error: string | null | undefined): AssistantErrorCode {
+  const m = /^\s*([A-Z][A-Z0-9_]*)\s*:/.exec(error ?? '');
+  return asAssistantErrorCode(m ? m[1] : error?.trim());
+}
+
+/**
+ * The sentence for a job that failed, as a full catalog key. The cap, the daily
+ * limit, a busy or missing vendor key read as they do in the chat; a job that
+ * ran out of time and anything unworded have job words of their own (a job's
+ * time-out is not the chat's 50 seconds, and "ask again" means a new job).
+ */
+export type JobErrorKey =
+  | 'ws.owner.assistant.job.errors.TIMEOUT'
+  | 'ws.owner.assistant.job.errors.UNKNOWN'
+  | `ws.owner.assistant.message.errors.${'LLM_MONTHLY_CAP' | 'LLM_DAILY_QUOTA' | 'RATE_LIMITED' | 'NOT_CONFIGURED' | 'UPSTREAM' | 'AUTH_REQUIRED' | 'FORBIDDEN'}`;
+
+export function jobErrorKey(code: ChatErrorCode): JobErrorKey {
+  switch (code) {
+    case 'LLM_MONTHLY_CAP':
+    case 'LLM_DAILY_QUOTA':
+    case 'RATE_LIMITED':
+    case 'NOT_CONFIGURED':
+    case 'UPSTREAM':
+    case 'AUTH_REQUIRED':
+    case 'FORBIDDEN':
+      return `ws.owner.assistant.message.errors.${code}`;
+    case 'TIMEOUT':
+      return 'ws.owner.assistant.job.errors.TIMEOUT';
+    default:
+      return 'ws.owner.assistant.job.errors.UNKNOWN';
+  }
+}
+
+/** How recently a job must have ended to be shown as news on return. */
+export const AWAY_JOB_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
+export interface JobCard {
+  job: JobRow;
+  /** It ended without the owner watching it here: say so once. */
+  endedAway: boolean;
+}
+
+/**
+ * The job cards under the thread. A job still working (or paused over its
+ * estimate) always shows. A job that ended shows:
+ *  - when it was watched in this view (the press that started it);
+ *  - when it failed and no stored message of the chat speaks for it (the
+ *    server writes one since 2026-11-12; older failures only have the row);
+ *  - once, when it ended (done or failed) within AWAY_JOB_WINDOW_MS and this
+ *    computer has not shown its end yet: the owner was away, and the answer or
+ *    the failure must not slip by unnoticed.
+ * A cancelled job shows only while watched: the owner cancelled it.
+ */
+export function jobCards(
+  jobs: readonly JobRow[],
+  opts: { watched: readonly string[]; seen: ReadonlySet<string>; jobIdsInMessages: ReadonlySet<string>; now: number },
+): JobCard[] {
+  const out: JobCard[] = [];
+  for (const job of jobs) {
+    if (job.status === 'estimated') continue;
+    if (!ENDED_JOB_STATUSES.includes(job.status)) {
+      out.push({ job, endedAway: false });
+      continue;
+    }
+    const watched = opts.watched.includes(job.id);
+    const ended = job.finished_at ? Date.parse(job.finished_at) : NaN;
+    const recent = Number.isFinite(ended) && opts.now - ended <= AWAY_JOB_WINDOW_MS;
+    const endedAway = !watched && job.status !== 'cancelled' && recent && !opts.seen.has(job.id);
+    const unexplainedFailure = job.status === 'failed' && !opts.jobIdsInMessages.has(job.id);
+    if (watched || endedAway || unexplainedFailure) out.push({ job, endedAway });
+  }
+  return out;
+}
+
+export const SEEN_JOBS_KEY = 'touch-assistant-seen-jobs';
+const SEEN_KEEP = 200;
+
+/** The jobs whose end this computer has already shown. */
+export function loadSeenJobs(): Set<string> {
+  try {
+    const raw = localStorage.getItem(SEEN_JOBS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveSeenJobs(ids: ReadonlySet<string>): void {
+  try {
+    localStorage.setItem(SEEN_JOBS_KEY, JSON.stringify([...ids].slice(-SEEN_KEEP)));
+  } catch {
+    /* private mode: the notice may show again next time */
+  }
 }
 
 // ---------------------------------------------------------------------------

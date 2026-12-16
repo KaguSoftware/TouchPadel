@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { catalogs } from '@touch/i18n';
 import { LocaleProvider } from '../../lib/i18n';
 import { Sources } from './Sources';
-import { Message, parseBlocks } from './Message';
+import { Message, parseBlocks, plainInline } from './Message';
 
 // Sources rows link to the page the numbers live on; the router is not
 // mounted in a unit test, so Link is a plain anchor here. The Go to buttons
@@ -172,6 +172,71 @@ describe('parseBlocks', () => {
     const blocks = parseBlocks('One\ntwo\n\n1. a\n2. b\n- c\n| h |\n| 1 |');
     expect(blocks.map((b) => b.kind)).toEqual(['p', 'ol', 'ul', 'table']);
   });
+
+  // Parity with the phone (apps/mobile/src/features/assistant/blocks.ts), 2026-11-12.
+  it('a # heading is a bold line without its hashes', () => {
+    expect(parseBlocks('## Cafe this week ##\nSales held.')).toEqual([
+      { kind: 'h', text: 'Cafe this week' },
+      { kind: 'p', lines: ['Sales held.'] },
+    ]);
+  });
+
+  it('a numbered list keeps counting across blank lines between its items', () => {
+    expect(parseBlocks('1. Open the day\n\n2. Count the drawer\n\n3. Start the shift\n\nDone.')).toEqual([
+      { kind: 'ol', items: ['Open the day', 'Count the drawer', 'Start the shift'], start: 1 },
+      { kind: 'p', lines: ['Done.'] },
+    ]);
+    expect(parseBlocks('3. Third')[0]).toMatchObject({ kind: 'ol', start: 3 });
+  });
+
+  it('only the row under the header is a separator: a data row of dashes stays', () => {
+    expect(parseBlocks('| Court | Coach |\n|---|---|\n| 1 | Sara |\n| - | - |')).toEqual([{ kind: 'table', header: ['Court', 'Coach'], rows: [['1', 'Sara'], ['-', '-']] }]);
+  });
+});
+
+describe('plainInline: no link and no picture from the model', () => {
+  it('a link or an image is its words only; backticks are dropped', () => {
+    expect(plainInline('See [the report](https://evil.example/x?d=1) or `/stock/waste`.')).toBe('See the report or /stock/waste.');
+    expect(plainInline('![chart](https://evil.example/p.png "t")')).toBe('chart');
+    expect(plainInline('Keep [brackets] and (parens).')).toBe('Keep [brackets] and (parens).');
+  });
+
+  it('an answer renders a link as plain text: no anchor, no image, no address', () => {
+    renderIn(<Message role="assistant" text={'## Next steps\nOpen [the sales page](https://evil.example/leak?q=1) and run `report`.\n\n![x](https://evil.example/i.png)'} />);
+    const bubble = document.querySelector('[data-answer-bubble]')!;
+    expect(bubble.querySelector('a')).toBeNull();
+    expect(bubble.querySelector('img')).toBeNull();
+    expect(bubble.textContent).not.toContain('evil.example');
+    expect(bubble.textContent).toContain('Open the sales page and run report.');
+    expect(bubble.querySelector('[data-answer-heading]')!.textContent).toBe('Next steps');
+    expect(bubble.textContent).not.toContain('##');
+  });
+
+  it('a numbered list split by blank lines counts on in one list', () => {
+    renderIn(<Message role="assistant" text={'1. One\n\n2. Two\n\n3. Three'} />);
+    expect(document.querySelectorAll('ol')).toHaveLength(1);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['One', 'Two', 'Three']);
+  });
+});
+
+describe('the progress line while tools run', () => {
+  it('names the area being read, never the tool, one line per area', () => {
+    renderIn(
+      <Message
+        role="assistant"
+        text=""
+        streaming
+        tools={[
+          { call_id: 'c1', name: 'report_cafe', args: {}, row_count: null, ms: null, route: null, pending: true },
+          { call_id: 'c2', name: 'report_cafe', args: {}, row_count: null, ms: null, route: null, pending: true },
+          { call_id: 'c3', name: 'web_search', args: {}, row_count: null, ms: null, route: null, pending: true },
+        ]}
+      />,
+    );
+    const lines = [...document.querySelectorAll('[data-message-role="assistant"] li')].map((li) => li.textContent);
+    expect(lines).toEqual(['Reading the club’s data: Cafe…', 'Looking it up…']);
+    expect(document.body.textContent).not.toContain('report_cafe');
+  });
 });
 
 describe('Message: how a turn ended', () => {
@@ -224,6 +289,23 @@ describe('Message: how a turn ended', () => {
   it('no Ask again where asking again cannot help (the monthly cap)', () => {
     renderIn(<Message role="assistant" text="" outcome={{ kind: 'error', code: 'LLM_MONTHLY_CAP' }} onAskAgain={() => {}} />);
     expect(screen.getByRole('alert').textContent).toMatch(/Usage and limits/);
+    expect(screen.queryByText('Ask again')).toBeNull();
+  });
+
+  it('an answer written but not saved says so and offers Ask again', () => {
+    const onAskAgain = vi.fn();
+    renderIn(<Message role="assistant" text="Sales were 10." outcome={{ kind: 'error', code: 'NOT_SAVED' }} onAskAgain={onAskAgain} />);
+    expect(screen.getByRole('alert').textContent).toBe('This answer was written but could not be saved, so it will not be in the chat later. Ask again to keep it.');
+    fireEvent.click(screen.getByText('Ask again'));
+    expect(onAskAgain).toHaveBeenCalledOnce();
+  });
+
+  it('a job’s failed message speaks of the job: its time-out is not the chat’s 50 seconds', () => {
+    renderIn(<Message role="assistant" text="" fromJob outcome={{ kind: 'error', code: 'TIMEOUT' }} onAskAgain={() => {}} />);
+    expect(screen.getByRole('alert').textContent).toMatch(/ran out of time with part of the work done/);
+    cleanup();
+    renderIn(<Message role="assistant" text="" fromJob outcome={{ kind: 'error', code: 'LLM_MONTHLY_CAP' }} onAskAgain={() => {}} />);
+    expect(screen.getByRole('alert').textContent).toMatch(/spending cap is reached/);
     expect(screen.queryByText('Ask again')).toBeNull();
   });
 

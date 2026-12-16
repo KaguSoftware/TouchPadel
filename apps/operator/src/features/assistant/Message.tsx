@@ -20,7 +20,7 @@ import type { AssistantScope } from '@touch/core/assistant/tools';
 import { useLocale } from '../../lib/i18n';
 import { Button, Spinner } from '../../components/ui';
 import type { GatePayload, RecheckResult, UsagePayload } from './api';
-import { canAskAgain, errorSentenceKey, type ChatErrorCode, type OutcomeView } from './threadLogic';
+import { canAskAgain, errorSentenceKey, jobErrorKey, pendingToolScopes, type ChatErrorCode, type OutcomeView } from './threadLogic';
 import { RecheckControl, hasRecheckableTools, rawsForValues } from './RecheckControl';
 import { PinControl, hasPinnableTools } from './PinControl';
 import { SourcesBox, scopeLabel, type SourceRow } from './Sources';
@@ -36,17 +36,25 @@ import { formatUsd, priceFor, totalTokens, type PricingMap } from '../../lib/ass
 // ---------------------------------------------------------------------------
 
 type Block =
+  | { kind: 'h'; text: string }
   | { kind: 'p'; lines: string[] }
   | { kind: 'ul'; items: string[] }
-  | { kind: 'ol'; items: string[] }
+  | { kind: 'ol'; items: string[]; start: number }
   | { kind: 'table'; header: string[]; rows: string[][] };
 
 const BULLET = /^\s*[-*•]\s+(.*)$/;
-const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
+const NUMBERED = /^\s*(\d+)[.)]\s+(.*)$/;
+const HEADING = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_SEP = /^\s*\|?[\s:|-]+\|?\s*$/;
 
-/** Split assistant text into blocks. Exported for the test. */
+/**
+ * Split assistant text into blocks, as the phone does (apps/mobile
+ * src/features/assistant/blocks.ts; parity since 2026-11-12): a `#` heading is
+ * a bold line without its hashes; a numbered list keeps counting across the
+ * blank lines between its items; only the row right under a table's header is
+ * a separator, so `| - | - |` further down is a data row. Exported for the test.
+ */
 export function parseBlocks(text: string): Block[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const blocks: Block[] = [];
@@ -57,10 +65,18 @@ export function parseBlocks(text: string): Block[] {
       i += 1;
       continue;
     }
+    const heading = HEADING.exec(line);
+    if (heading) {
+      blocks.push({ kind: 'h', text: heading[1]! });
+      i += 1;
+      continue;
+    }
     if (TABLE_ROW.test(line)) {
       const rows: string[][] = [];
+      let n = 0;
       while (i < lines.length && TABLE_ROW.test(lines[i]!)) {
-        if (!TABLE_SEP.test(lines[i]!)) rows.push(splitRow(lines[i]!));
+        if (!(n === 1 && TABLE_SEP.test(lines[i]!))) rows.push(splitRow(lines[i]!));
+        n += 1;
         i += 1;
       }
       if (rows.length > 0) blocks.push({ kind: 'table', header: rows[0]!, rows: rows.slice(1) });
@@ -77,21 +93,37 @@ export function parseBlocks(text: string): Block[] {
     }
     if (NUMBERED.test(line)) {
       const items: string[] = [];
-      while (i < lines.length && NUMBERED.test(lines[i]!)) {
-        items.push(NUMBERED.exec(lines[i]!)![1]!);
-        i += 1;
+      const start = Number(NUMBERED.exec(line)![1]);
+      while (i < lines.length) {
+        // Blank lines between items do not end the list: the next non-blank line decides.
+        let j = i;
+        while (j < lines.length && lines[j]!.trim() === '') j += 1;
+        if (j >= lines.length || !NUMBERED.test(lines[j]!)) break;
+        items.push(NUMBERED.exec(lines[j]!)![2]!);
+        i = j + 1;
       }
-      blocks.push({ kind: 'ol', items });
+      blocks.push({ kind: 'ol', items, start: Number.isSafeInteger(start) && start > 0 ? start : 1 });
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i]!.trim() !== '' && !TABLE_ROW.test(lines[i]!) && !BULLET.test(lines[i]!) && !NUMBERED.test(lines[i]!)) {
+    while (i < lines.length && lines[i]!.trim() !== '' && !HEADING.test(lines[i]!) && !TABLE_ROW.test(lines[i]!) && !BULLET.test(lines[i]!) && !NUMBERED.test(lines[i]!)) {
       para.push(lines[i]!);
       i += 1;
     }
     blocks.push({ kind: 'p', lines: para });
   }
   return blocks;
+}
+
+/**
+ * Markdown links, images and code as plain text. A link or an image becomes
+ * its words only: an answer never carries a clickable address or a picture
+ * from the model (either could carry the club's data out to a server), and the
+ * router-checked "Go to" buttons stay the only way out of an answer. Backticks
+ * are dropped. Exported for the test.
+ */
+export function plainInline(text: string): string {
+  return text.replace(/!?\[([^\]\n]*)\]\(\s*[^)\s]*(?:\s+"[^"\n]*")?\s*\)/g, '$1').replace(/`([^`\n]+)`/g, '$1');
 }
 
 function splitRow(line: string): string[] {
@@ -120,7 +152,7 @@ export function renderInline(text: string, unverified: readonly string[], key: s
   // sentence is not.
   const markRe = raws.length > 0 ? new RegExp(`(?<!\\d|\\d[.,])(${raws.map(escapeRe).join('|')})(?!\\d|[.,]\\d)`, 'g') : null;
   const out: ReactNode[] = [];
-  const boldParts = text.split(/(\*\*[^*]+\*\*)/g);
+  const boldParts = plainInline(text).split(/(\*\*[^*]+\*\*)/g);
   boldParts.forEach((part, bi) => {
     if (part === '') return;
     const isBold = part.startsWith('**') && part.endsWith('**') && part.length > 4;
@@ -141,12 +173,19 @@ export function renderInline(text: string, unverified: readonly string[], key: s
 }
 
 export function AssistantText({ text, unverified, changed = [] }: { text: string; unverified: readonly string[]; changed?: readonly string[] }) {
-  const blocks = parseBlocks(text);
+  const blocks = useMemo(() => parseBlocks(text), [text]);
   return (
     <div style={{ display: 'grid', gap: 'var(--tp-sp-2)', overflowWrap: 'anywhere' }}>
       {blocks.map((b, i) => {
         const k = `b${i}`;
         switch (b.kind) {
+          case 'h':
+            // A bold line, not a document heading: the answer sits inside the thread's own outline.
+            return (
+              <p key={k} data-answer-heading="" style={{ margin: 0, marginBlockStart: i > 0 ? 'var(--tp-sp-1)' : 0, fontWeight: 700, fontSize: 'var(--tp-fs-md)', lineHeight: 1.4 }}>
+                {renderInline(b.text, unverified, k, changed)}
+              </p>
+            );
           case 'p':
             return (
               <p key={k} style={{ margin: 0, lineHeight: 1.5 }}>
@@ -159,16 +198,21 @@ export function AssistantText({ text, unverified, changed = [] }: { text: string
               </p>
             );
           case 'ul':
-          case 'ol': {
-            const Tag = b.kind;
             return (
-              <Tag key={k} style={{ margin: 0, paddingInlineStart: '1.25rem', display: 'grid', gap: '0.2rem', lineHeight: 1.5 }}>
+              <ul key={k} style={{ margin: 0, paddingInlineStart: '1.25rem', display: 'grid', gap: '0.2rem', lineHeight: 1.5 }}>
                 {b.items.map((item, li) => (
                   <li key={li}>{renderInline(item, unverified, `${k}-${li}`, changed)}</li>
                 ))}
-              </Tag>
+              </ul>
             );
-          }
+          case 'ol':
+            return (
+              <ol key={k} start={b.start !== 1 ? b.start : undefined} style={{ margin: 0, paddingInlineStart: '1.5rem', display: 'grid', gap: '0.2rem', lineHeight: 1.5 }}>
+                {b.items.map((item, li) => (
+                  <li key={li}>{renderInline(item, unverified, `${k}-${li}`, changed)}</li>
+                ))}
+              </ol>
+            );
           case 'table':
             return (
               <div key={k} style={{ overflowX: 'auto', maxInlineSize: '100%' }}>
@@ -416,10 +460,10 @@ export function Message(props: MessageProps) {
       {/* Tool rows while the answer is being read: the pending ones, in words. */}
       {streaming && pendingTools.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.15rem', fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)' }}>
-          {pendingTools.map((t) => (
-            <li key={t.call_id} style={{ display: 'flex', gap: 'var(--tp-sp-1)', alignItems: 'center' }}>
+          {pendingToolScopes(pendingTools.map((t) => t.name)).map((scope) => (
+            <li key={scope ?? 'any'} style={{ display: 'flex', gap: 'var(--tp-sp-1)', alignItems: 'center' }}>
               <Spinner size="xs" />
-              <span>{tr('ws.owner.assistant.message.toolPending', { name: `⁨${t.name}⁩` })}</span>
+              <span>{scope ? tr('ws.owner.assistant.message.toolReading', { scope: scopeLabel(tr, scope) }) : tr('ws.owner.assistant.message.toolReadingAny')}</span>
             </li>
           ))}
         </ul>
@@ -497,7 +541,8 @@ export function Message(props: MessageProps) {
       {outcome.kind === 'error' && (
         <div data-turn-outcome="error" style={{ display: 'grid', gap: 'var(--tp-sp-1)', justifyItems: 'start' }}>
           <p role="alert" style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-danger-fg)' }}>
-            {tr(`ws.owner.assistant.message.errors.${errorSentenceKey(outcome.code)}`)}
+            {/* A job's failed message (the server writes one, 2026-11-12) is worded for a job: its time-out is not the chat's 50 seconds. */}
+            {props.fromJob ? tr(jobErrorKey(outcome.code)) : tr(`ws.owner.assistant.message.errors.${errorSentenceKey(outcome.code)}`)}
           </p>
           {props.onAskAgain && canAskAgain(outcome.code) && (
             <Button kind="soft" size="sm" icon="refresh" onClick={props.onAskAgain} disabled={props.askAgainDisabled} title={tr('ws.owner.assistant.message.askAgainHint')}>

@@ -94,6 +94,7 @@ export const staffAssistantEn = {
     TIMEOUT: 'The answer took longer than 50 seconds and was stopped. What was read is kept.',
     INVALID_REQUEST: 'The question could not be sent as written.',
     ASSISTANT_MODEL_NOT_PRICED: 'The chosen model has no rates in the pricing table, so nothing was asked or billed.',
+    NOT_SAVED: 'This answer was written but could not be saved, so it will not be in the chat later. Ask again to keep it.',
     UNKNOWN: 'The assistant could not answer. Ask again.',
     CONNECTION: 'The connection was lost before the answer finished. Ask again.',
   },

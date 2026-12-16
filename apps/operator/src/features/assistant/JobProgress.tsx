@@ -14,8 +14,9 @@ import { useToast } from '../../components/toast';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { Button, ErrorText } from '../../components/ui';
 import { StatusBadge, type Tone } from '../../components/kit';
-import { formatTokens, formatUsd, priceFor, totalTokens, type PricingMap } from '../../lib/assistantPricing';
+import { formatUsd, priceFor, totalTokens, type PricingMap } from '../../lib/assistantPricing';
 import { QK, TERMINAL_JOB_STATUSES, cancelJob, fetchJob, type JobRow, type JobStatus } from './api';
+import { jobErrorCode, jobErrorKey } from './threadLogic';
 
 export const JOB_POLL_MS = 2_000;
 
@@ -36,7 +37,22 @@ export function isTerminal(status: JobStatus | undefined): boolean {
   return status !== undefined && TERMINAL_JOB_STATUSES.includes(status);
 }
 
-export function JobProgress({ jobId, initial, model, pricing, fallbackMicrosPerMtok }: { jobId: string; initial?: JobRow; model: string; pricing: PricingMap | null | undefined; fallbackMicrosPerMtok: number }) {
+export function JobProgress({
+  jobId,
+  initial,
+  endedAway,
+  model,
+  pricing,
+  fallbackMicrosPerMtok,
+}: {
+  jobId: string;
+  initial?: JobRow;
+  /** It ended while the owner was not watching it here (threadLogic.jobCards): say so. */
+  endedAway?: boolean;
+  model: string;
+  pricing: PricingMap | null | undefined;
+  fallbackMicrosPerMtok: number;
+}) {
   const { tr, locale } = useLocale();
   const toast = useToast();
   const confirm = useConfirm();
@@ -124,15 +140,20 @@ export function JobProgress({ jobId, initial, model, pricing, fallbackMicrosPerM
 
       {tokens > 0 && (
         <p style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)' }}>
-          {tr('ws.owner.assistant.job.tokensSoFar', { tokens: iso(formatTokens(tokens)), price: iso(formatUsd(micros)) })}
+          {tr('ws.owner.assistant.job.tokensSoFar', { price: iso(formatUsd(micros)) })}
         </p>
       )}
 
       {status === 'over_estimate' && <p style={{ color: 'var(--tp-warn-fg)' }}>{tr('ws.owner.assistant.job.overEstimate')}</p>}
-      {status === 'done' && <p style={{ color: 'var(--tp-muted-fg)' }}>{tr('ws.owner.assistant.job.doneNote')}</p>}
+      {status === 'done' && (
+        <p data-job-ended={endedAway ? 'away' : 'here'} style={{ color: endedAway ? 'var(--tp-fg)' : 'var(--tp-muted-fg)', fontWeight: endedAway ? 600 : undefined }}>
+          {tr(endedAway ? 'ws.owner.assistant.job.doneAway' : 'ws.owner.assistant.job.doneNote')}
+        </p>
+      )}
+      {/* The stored error is "CODE: the server's English"; only the code is read, the catalog words it. */}
       {status === 'failed' && (
         <p role="alert" style={{ color: 'var(--tp-danger-fg)' }}>
-          {tr('ws.owner.assistant.job.error', { error: job.error ?? '' })}
+          {tr(jobErrorKey(jobErrorCode(job.error)))}
         </p>
       )}
       {cancel.isError && <ErrorText error={cancel.error} />}

@@ -1,9 +1,29 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RequestTimeoutError } from '@touch/core';
 import { emptyTurn, type MessageRow } from '@touch/core/assistant/client';
+import { catalogs } from '@touch/i18n';
 import { EdgeError, StreamStalledError } from '../../lib/edge';
 import type { JobRow } from './api';
-import { acceptMayHaveStarted, canAskAgain, errorSentenceKey, estimateOf, liveOutcome, placeEstimates, reconcileLive, storedOutcome, storedText, type ChatTurn } from './threadLogic';
+import {
+  acceptMayHaveStarted,
+  askedByAnswer,
+  canAskAgain,
+  errorSentenceKey,
+  estimateOf,
+  jobCards,
+  jobErrorCode,
+  jobErrorKey,
+  liveOutcome,
+  loadSeenJobs,
+  pendingToolScopes,
+  placeEstimates,
+  reconcileLive,
+  saveSeenJobs,
+  scopesToRestore,
+  storedOutcome,
+  storedText,
+  type ChatTurn,
+} from './threadLogic';
 
 const row = (id: string, seq: number, role: 'user' | 'assistant', text: string, tokens: MessageRow['tokens'] = null): MessageRow => ({
   id,
@@ -115,8 +135,62 @@ describe('outcomes, live and stored, in one shape', () => {
     expect(errorSentenceKey('CONNECTION')).toBe('CONNECTION');
     expect(errorSentenceKey('INTERNAL')).toBe('UNKNOWN');
     expect(errorSentenceKey('TIMEOUT')).toBe('TIMEOUT');
-    for (const code of ['TIMEOUT', 'UPSTREAM', 'RATE_LIMITED', 'NOT_CONFIGURED', 'CONNECTION', 'UNKNOWN'] as const) expect(canAskAgain(code)).toBe(true);
+    for (const code of ['TIMEOUT', 'UPSTREAM', 'RATE_LIMITED', 'NOT_CONFIGURED', 'CONNECTION', 'UNKNOWN', 'NOT_SAVED'] as const) expect(canAskAgain(code)).toBe(true);
     for (const code of ['LLM_MONTHLY_CAP', 'LLM_DAILY_QUOTA', 'AUTH_REQUIRED', 'FORBIDDEN', 'ASSISTANT_MODEL_NOT_PRICED', 'INVALID_REQUEST'] as const) expect(canAskAgain(code)).toBe(false);
+  });
+
+  it('NOT_SAVED has its own sentence', () => {
+    expect(errorSentenceKey('NOT_SAVED')).toBe('NOT_SAVED');
+  });
+
+  it('reads the failed message a job writes into its chat: empty text, the job’s code', () => {
+    const failed = { ...row('a9', 9, 'assistant', ''), tokens: { error_code: 'LLM_MONTHLY_CAP', stop_reason: 'LLM_MONTHLY_CAP' }, sources: [{ job_id: 'j1' }] } as MessageRow;
+    expect(storedOutcome(failed)).toEqual({ kind: 'error', code: 'LLM_MONTHLY_CAP' });
+    expect(storedText(failed)).toBe('');
+    const odd = { ...row('a8', 8, 'assistant', ''), tokens: { error_code: 'SOMETHING_NEW' } } as MessageRow;
+    expect(storedOutcome(odd)).toEqual({ kind: 'error', code: 'UNKNOWN' });
+  });
+});
+
+describe('the question each stored answer replies to', () => {
+  it('is the last user row before it, found in one pass', () => {
+    const rows = [row('u1', 1, 'user', 'First?'), row('a1', 2, 'assistant', 'One.'), row('a1b', 3, 'assistant', 'A job’s answer.'), row('u2', 4, 'user', 'Second?'), row('a2', 5, 'assistant', 'Two.')];
+    const asked = askedByAnswer([...rows].reverse());
+    expect(asked.get('a1')).toBe('First?');
+    expect(asked.get('a1b')).toBe('First?');
+    expect(asked.get('a2')).toBe('Second?');
+    expect(askedByAnswer([row('a0', 1, 'assistant', 'Orphan.')]).has('a0')).toBe(false);
+  });
+});
+
+describe('the progress line names areas, never tools', () => {
+  it('one line per area, in order, with the generic line for a tool without one', () => {
+    expect(pendingToolScopes(['report_cafe', 'report_cafe', 'panel_headline', 'web_search', 'made_up'])).toEqual(['cafe', 'money', null]);
+  });
+});
+
+describe('a failed job in the reader’s words', () => {
+  it('reads the code from the stored "CODE: sentence", never the English after it', () => {
+    expect(jobErrorCode('LLM_MONTHLY_CAP: the monthly assistant budget is used up')).toBe('LLM_MONTHLY_CAP');
+    expect(jobErrorCode('TIMEOUT: 3 of 9 chunks done inside the wall clock; re-run as batch')).toBe('TIMEOUT');
+    expect(jobErrorCode('RATE_LIMITED')).toBe('RATE_LIMITED');
+    expect(jobErrorCode('boom: something')).toBe('UNKNOWN');
+    expect(jobErrorCode(null)).toBe('UNKNOWN');
+  });
+
+  it('the cap and the daily limit read as in the chat; a time-out and the rest have job words', () => {
+    expect(jobErrorKey('LLM_MONTHLY_CAP')).toBe('ws.owner.assistant.message.errors.LLM_MONTHLY_CAP');
+    expect(jobErrorKey('LLM_DAILY_QUOTA')).toBe('ws.owner.assistant.message.errors.LLM_DAILY_QUOTA');
+    expect(jobErrorKey('UPSTREAM')).toBe('ws.owner.assistant.message.errors.UPSTREAM');
+    expect(jobErrorKey('TIMEOUT')).toBe('ws.owner.assistant.job.errors.TIMEOUT');
+    expect(jobErrorKey('INTERNAL')).toBe('ws.owner.assistant.job.errors.UNKNOWN');
+    for (const locale of ['en', 'ar'] as const) {
+      for (const code of ['LLM_MONTHLY_CAP', 'LLM_DAILY_QUOTA', 'RATE_LIMITED', 'NOT_CONFIGURED', 'UPSTREAM', 'TIMEOUT', 'UNKNOWN'] as const) {
+        const key = jobErrorKey(code);
+        const text = key.split('.').reduce<unknown>((n, k) => (n && typeof n === 'object' ? (n as Record<string, unknown>)[k] : undefined), catalogs[locale]);
+        expect(typeof text, `${locale} ${key}`).toBe('string');
+      }
+    }
   });
 });
 
@@ -155,6 +229,50 @@ describe('stored job estimates', () => {
     expect(placed.byMessage.size).toBe(0);
     expect(placed.trailing).toEqual([]);
   });
+
+  describe('job cards after the owner was away (2026-11-12)', () => {
+    const now = Date.parse('2026-11-12T12:00:00Z');
+    const ended = (id: string, status: JobRow['status'], finished = '2026-11-12T11:00:00Z', error: string | null = null) => ({ ...job(id, status, 'a0'), finished_at: finished, error });
+    const none = { watched: [] as string[], seen: new Set<string>(), jobIdsInMessages: new Set<string>(), now };
+
+    it('a job still working, or paused over its estimate, always shows; an estimate never does', () => {
+      const cards = jobCards([job('j1', 'running', 'a0'), job('j2', 'over_estimate', 'a0'), job('j3', 'estimated', 'a0')], none);
+      expect(cards.map((c) => [c.job.id, c.endedAway])).toEqual([
+        ['j1', false],
+        ['j2', false],
+      ]);
+    });
+
+    it('a job that ended while the drawer was closed shows once, marked as news; then it is seen', () => {
+      const jobs = [ended('j1', 'done'), ended('j2', 'failed', undefined, 'TIMEOUT: x')];
+      expect(jobCards(jobs, none).map((c) => [c.job.id, c.endedAway])).toEqual([
+        ['j1', true],
+        ['j2', true],
+      ]);
+      const seen = jobCards(jobs, { ...none, seen: new Set(['j1', 'j2']) });
+      // The done job's answer is in the chat; the failure has no message to speak for it, so its card stays.
+      expect(seen.map((c) => [c.job.id, c.endedAway])).toEqual([['j2', false]]);
+    });
+
+    it('a failure the server wrote a message for is told by that message, not twice', () => {
+      expect(jobCards([ended('j2', 'failed')], { ...none, seen: new Set(['j2']), jobIdsInMessages: new Set(['j2']) })).toEqual([]);
+    });
+
+    it('a cancelled job shows only while watched; an old end is not news', () => {
+      expect(jobCards([ended('j1', 'cancelled')], none)).toEqual([]);
+      expect(jobCards([ended('j1', 'cancelled')], { ...none, watched: ['j1'] }).map((c) => c.job.id)).toEqual(['j1']);
+      expect(jobCards([ended('j1', 'done', '2026-11-01T10:00:00Z')], none)).toEqual([]);
+    });
+
+    it('the seen list lives on this computer', () => {
+      const store = new Map<string, string>();
+      vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) });
+      expect(loadSeenJobs().size).toBe(0);
+      saveSeenJobs(new Set(['j1']));
+      expect([...loadSeenJobs()]).toEqual(['j1']);
+      vi.unstubAllGlobals();
+    });
+  });
 });
 
 describe('a failed accept that may have started the job: watch, do not fail', () => {
@@ -170,5 +288,15 @@ describe('a failed accept that may have started the job: watch, do not fail', ()
     expect(acceptMayHaveStarted(new EdgeError(429, 'RATE_LIMITED', 'cap', 'LLM_MONTHLY_CAP'))).toBe(false);
     expect(acceptMayHaveStarted(new EdgeError(403, 'FORBIDDEN', 'owner only', 'FORBIDDEN'))).toBe(false);
     expect(acceptMayHaveStarted(new EdgeError(503, 'NOT_CONFIGURED', 'no key', 'NOT_CONFIGURED'))).toBe(false);
+  });
+});
+
+describe('a new chat whose first question failed while the drawer was closed', () => {
+  it('takes back the scopes its question was asked with, and only then', () => {
+    expect(scopesToRestore(null, [], ['cafe', 'money'])).toEqual(['cafe', 'money']);
+    expect(scopesToRestore(null, ['courts'], ['cafe'])).toBeNull();
+    expect(scopesToRestore('c1', [], ['cafe'])).toBeNull();
+    expect(scopesToRestore(null, [], null)).toBeNull();
+    expect(scopesToRestore(null, [], [])).toBeNull();
   });
 });
