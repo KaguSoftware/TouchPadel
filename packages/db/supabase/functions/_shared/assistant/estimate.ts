@@ -13,8 +13,9 @@
  * `tokens` / `tokens_high` stay the sums, so older readers and the
  * over-estimate pause (token totals, model-blind) are unchanged.
  *
- * Pure: imports only the catalog.
+ * Pure: imports only the catalog and pool.ts's clock constants.
  */
+import { JOB_WALL_MS, liveChunkCapacity } from './pool.ts';
 import { TOKENS_PER_ROW_FALLBACK, type ToolSpec } from './tools.ts';
 
 /** Fixed prompt around one chunk's rows (system + extraction instruction). */
@@ -27,8 +28,6 @@ export const REDUCE_PROMPT_TOKENS = 800;
 export const REDUCE_OUTPUT_TOKENS = 1500;
 /** One aggregate tool call read by the model, prompt and answer (the "aggregate first" way). */
 export const AGGREGATE_CALL_TOKENS = 2000;
-/** Live jobs must finish inside the edge function's wall clock (§4.3): at most this many chunks. */
-export const LIVE_MAX_CHUNKS = 40;
 /**
  * The model every chunk extraction runs on, live and batch (owner rule
  * 0307/0312: only claude-opus-5-5 and claude-sonnet-5-5). The reduce step is
@@ -37,6 +36,13 @@ export const LIVE_MAX_CHUNKS = 40;
 export const JOB_EXTRACT_MODEL = 'claude-sonnet-5-5';
 /** Live chunks in flight at once (assistant-job runLive, _shared/assistant/pool.ts). */
 export const JOB_LIVE_CONCURRENCY = 4;
+/**
+ * Live jobs must finish inside the edge function's wall clock (§4.3): at most
+ * this many chunks, the count the runner's own clock is sure to finish
+ * (pool.ts liveChunkCapacity, 8 today). It was a flat 40, five times what the
+ * 23 s launch window holds, so a big live job ended in TIMEOUT (review 2026-11-11).
+ */
+export const LIVE_MAX_CHUNKS = liveChunkCapacity(JOB_WALL_MS, JOB_LIVE_CONCURRENCY);
 /** The range shown on the card: the multiplication, and the same +15 %. */
 export const HIGH_BAND = 1.15;
 /** Rows per chunk when a list tool has no `chunk_rows` in the catalog. */
@@ -136,8 +142,13 @@ export function estimateJob(plan: JobPlan, counts: readonly number[], catalog: r
   }
 
   // §6.2, split by step: every chunk is an extraction call, the reduce one call.
+  // The chunk prompt is billed once per chunk, as input. It used to be counted
+  // again as cache reads for every chunk after the first, so the total ran
+  // (chunks - 1) x CHUNK_PROMPT_TOKENS high (review 2026-11-11); nor is it read
+  // from cache: the part chunks share (buildJobSystem, the question) is under
+  // the vendor's minimum cacheable prefix, and the rest differs per chunk.
   const exInput = chunks * CHUNK_PROMPT_TOKENS + rowTokens;
-  const exCacheRead = Math.max(0, chunks - 1) * CHUNK_PROMPT_TOKENS;
+  const exCacheRead = 0;
   const exOutput = chunks * CHUNK_OUTPUT_TOKENS;
   const extract: TokenBreakdown = { input: exInput, cache_read: exCacheRead, output: exOutput, total: exInput + exCacheRead + exOutput };
   const rdInput = chunks > 0 ? chunks * CHUNK_OUTPUT_TOKENS + REDUCE_PROMPT_TOKENS : 0;
@@ -147,7 +158,7 @@ export function estimateJob(plan: JobPlan, counts: readonly number[], catalog: r
 
   assumptions.push(
     `chunk prompt ${CHUNK_PROMPT_TOKENS} tokens, chunk output ${CHUNK_OUTPUT_TOKENS}, reduce prompt ${REDUCE_PROMPT_TOKENS}, reduce output ${REDUCE_OUTPUT_TOKENS}`,
-    `the prompt prefix is cached after the first chunk`,
+    `no cache reads: each chunk's prompt is billed as input`,
     `each chunk is read by ${JOB_EXTRACT_MODEL}; the final answer is written by the chat's model`,
     `high band is +${Math.round((HIGH_BAND - 1) * 100)} %`,
   );

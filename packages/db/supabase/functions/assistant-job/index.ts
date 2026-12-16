@@ -3,8 +3,8 @@
  * "assistant-job/index.ts").
  *
  *   POST {action:'accept', job_id, mode:'live'|'batch'}  owner session
- *     estimated → accepted → running. `live` runs the chunks inline (≤ 40
- *     chunks, LIVE_MAX_CHUNKS), JOB_LIVE_CONCURRENCY at a time, and
+ *     estimated → accepted → running. `live` runs the chunks inline (at most
+ *     LIVE_MAX_CHUNKS, what the clock can finish), JOB_LIVE_CONCURRENCY at a time, and
  *     reduces; `batch` reads every chunk's rows now (as the owner), submits
  *     one Batch API request per chunk with custom_id `job:<id>:<chunk>`,
  *     stores batch_id and returns.
@@ -20,8 +20,10 @@
  * reduce step, whose answer is inserted as an ordinary assistant message
  * with `sources: [{job_id}]`. Rows are read through the owner's JWT client
  * (`assistant_run_tool`), never the service role. Per chunk:
- * `llm_begin_request` (the cap), one model call, `llm_record_usage`; the job
- * pauses in `over_estimate` when spend passes the accepted estimate × 1.25.
+ * `llm_begin_request` (the cap), one model call, `llm_record_usage`; a live
+ * job pauses in `over_estimate` when spend passes the accepted estimate × 1.25
+ * with chunks still unread. Once every chunk is read the reduce always runs:
+ * the extraction is paid for (jobRunner.ts header).
  *
  * Models (2026-10-08): every chunk extraction, live and batch, runs on
  * JOB_EXTRACT_MODEL (Sonnet 5.5, estimate.ts) — pulling counts and sums out

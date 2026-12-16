@@ -79,7 +79,7 @@ interface BookLike {
   price(u: Usage, model: string): Promise<number>;
 }
 interface Runner {
-  Book: new (service: unknown, provider: unknown, extract?: unknown) => BookLike;
+  Book: new (service: unknown, provider: unknown, extract?: unknown, recordRetryMs?: number) => BookLike;
   chunksOf(job: JobRow): Chunk[] | string;
   runLive(book: BookLike, asOwner: unknown, job: JobRow, chunks: Chunk[], handles: HandleTable, tz: string, signal: AbortSignal, started: number): Promise<Response>;
   submitBatch(book: BookLike, asOwner: unknown, job: JobRow, chunks: Chunk[], handles: HandleTable, tz: string): Promise<Response>;
@@ -165,15 +165,22 @@ interface SvcOpts {
   /** llm_price_micros answers null with no error. */
   priceNull?: boolean;
   pricing?: Result;
-  begin?: Result;
+  /** begin()'s answer, or one per call (n counts from 1). */
+  begin?: Result | ((n: number) => Result);
   claim?: Result;
   /** The database's assistant_jobs rows (the tick's read filters them by its chain). */
   jobs?: JobRow[];
   jobsReadError?: unknown;
+  /** The first this-many llm_record_usage calls fail. */
+  recordFails?: number;
+  /** Plain updates of assistant_jobs (patch / save) fail. */
+  jobsUpdateFails?: boolean;
 }
 
 function service(o: SvcOpts = {}) {
   const transitions: { p_id: string; p_status: string; p_patch: Record<string, unknown> }[] = [];
+  let begins = 0;
+  let records = 0;
   const fake = fakeClient({
     rpc: (name, args): Result => {
       if (name === 'llm_price_micros') {
@@ -182,7 +189,15 @@ function service(o: SvcOpts = {}) {
         if (o.priceNull) return { data: null, error: null };
         return { data: PRICE(model, { input: Number(args.p_input), output: Number(args.p_output) }), error: null };
       }
-      if (name === 'llm_begin_request') return o.begin ?? { data: { month_cost_micros: 0, monthly_cap_micros: 1e12 }, error: null };
+      if (name === 'llm_begin_request') {
+        begins++;
+        if (typeof o.begin === 'function') return o.begin(begins);
+        return o.begin ?? { data: { month_cost_micros: 0, monthly_cap_micros: 1e12 }, error: null };
+      }
+      if (name === 'llm_record_usage') {
+        records++;
+        return records <= (o.recordFails ?? 0) ? { data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } } : { data: null, error: null };
+      }
       if (name === 'assistant_job_transition') {
         // snapshot: the edge serialises the patch at call time, and the spend object keeps growing after
         transitions.push(structuredClone(args) as (typeof transitions)[number]);
@@ -203,6 +218,7 @@ function service(o: SvcOpts = {}) {
         if (cols.includes('llm_pricing')) return o.pricing ?? { data: { llm_pricing: {}, llm_cost_micros_per_mtok: 0 }, error: null };
         return { data: { timezone: TZ }, error: null };
       }
+      if (table === 'assistant_jobs' && updating && o.jobsUpdateFails) return { data: null, error: { code: '57014', message: 'timeout' } };
       if (table === 'assistant_jobs' && !inserting && !updating) {
         if (o.jobsReadError) return { data: null, error: o.jobsReadError };
         const ids = (argsOf(op, 'in')?.[1] as string[] | undefined) ?? [];
@@ -400,8 +416,8 @@ describe('runLive: accept → chunks → reduce → the answer in the chat', () 
     expect(svc.ops.some((o) => JSON.stringify(argsOf(o, 'update') ?? []).includes('tick_claimed_until'))).toBe(false);
   });
 
-  it('a chunk the model refuses fails the job with its code; the chunks that ran are still recorded, nothing is reduced or stored', async () => {
-    const svc = service();
+  it('a chunk the model refuses fails the job with its code; the chunks that ran are still recorded, nothing is reduced, the chat gets a failed message', async () => {
+    const svc = service({ maxSeq: 4 });
     const ex = extractor((no) => (no === 2 ? Promise.reject(new ProviderError('RATE_LIMITED', 'vendor said: slow down, org-secret-42', 429)) : null));
     const rd = reducer();
     const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, rd, ex));
@@ -409,11 +425,20 @@ describe('runLive: accept → chunks → reduce → the answer in the chat', () 
     expect(await res.json()).toEqual({ job_id: JOB, status: 'failed', error: 'RATE_LIMITED', message: 'the model is rate-limited right now; try again in a minute', chunks_done: 2 });
     expect(statuses(svc)).toEqual(['failed']);
     expect(svc.transitions[0]!.p_patch.error).toBe('RATE_LIMITED: the model is rate-limited right now; try again in a minute');
+    // the objects already paid for stay on the job
+    expect((svc.transitions[0]!.p_patch.result as { objects: unknown[] }).objects).toHaveLength(2);
     expect(JSON.stringify(svc.transitions)).not.toContain('org-secret-42');
     expect(logged.join('\n')).toContain(`live job ${JOB} failed (RATE_LIMITED)`);
     expect(svc.rpcs('llm_record_usage')).toHaveLength(2); // spent is spent
     expect(rd.streams).toEqual([]);
-    expect(insertRows(svc, 'assistant_messages')).toEqual([]);
+    // the chat's failed-turn shape (persist.ts): one empty text block, error_code and stop_reason
+    const msgs = insertRows(svc, 'assistant_messages') as Record<string, unknown>[];
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]).toMatchObject({ conversation_id: CONV, seq: 5, role: 'assistant', content: [{ type: 'text', text: '' }], gate: null, sources: [{ job_id: JOB, chunks: 2, rows: 600 }] });
+    expect(msgs[0]!.tokens).toMatchObject({ error_code: 'RATE_LIMITED', stop_reason: 'RATE_LIMITED', job_error: 'RATE_LIMITED', calls: 2 });
+    expect(JSON.stringify(msgs)).not.toContain('org-secret-42');
+    const [calls] = insertRows(svc, 'assistant_calls') as Record<string, unknown>[][];
+    expect(calls!.map((c) => [c.message_id, c.model])).toEqual([[msgs[0]!.id, SONNET], [msgs[0]!.id, SONNET]]);
   });
 
   it('a database error on a chunk read is UPSTREAM with our sentence; the raw Postgres text reaches the log only', async () => {
@@ -439,7 +464,8 @@ describe('runLive: accept → chunks → reduce → the answer in the chat', () 
   });
 
   it('with calls in flight the cap stops new launches one call short of the month (pool.ts budgetAllows)', async () => {
-    const svc = service({ begin: { data: { month_cost_micros: 999, monthly_cap_micros: 1000 }, error: null } });
+    // the job fits on the first reading; other spending lands before the next begin()
+    const svc = service({ begin: (n) => ({ data: { month_cost_micros: n === 1 ? 0 : 999_999_999, monthly_cap_micros: 1_000_000_000 }, error: null }) });
     const ex = extractor();
     const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, reducer(), ex));
     expect(ex.streams).toHaveLength(1); // the first passes on the reading, the others count it in flight
@@ -473,17 +499,144 @@ describe('runLive: accept → chunks → reduce → the answer in the chat', () 
     expect(svc.transitions.at(-1)!.p_patch.error).toMatch(/^TIMEOUT: 0 of 3 chunks/);
   });
 
-  it('spend past the accepted estimate × 1.25 pauses the job in over_estimate with the objects kept, no reduce', async () => {
+  it('spend past the estimate × 1.25 with chunks still unread stops the launches and pauses in over_estimate, objects kept, no reduce', async () => {
+    const svc = service();
+    const rd = reducer();
+    const ex = extractor(() => textTurn('{"n":1}', { input: 900_000, cache_write: 0, cache_read: 0, output: 100 }));
+    const job = jobOf({ question: 'Bookings this week', calls: [{ tool: 'bookings_list', args: { ...WEEK } }] }, [1500]); // 6 chunks
+    const res = await runLive(svc, owner(), job, new R.Book(svc.client, rd, ex));
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ job_id: JOB, status: 'over_estimate', chunks_done: 4 });
+    expect(ex.streams).toHaveLength(4); // the four in flight finished; chunks 5 and 6 never launched
+    expect(statuses(svc)).toEqual(['over_estimate']);
+    const patch = svc.transitions[0]!.p_patch as { result: { objects: unknown[] } };
+    expect(patch.result.objects).toHaveLength(4);
+    expect(rd.streams).toEqual([]);
+  });
+
+  it('an overrun found only once every chunk is read still reduces: the extraction is paid for (review 2026-11-11)', async () => {
     const svc = service();
     const rd = reducer();
     const ex = extractor(() => textTurn('{"n":1}', { input: 900_000, cache_write: 0, cache_read: 0, output: 100 }));
     const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, rd, ex));
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body).toMatchObject({ job_id: JOB, status: 'over_estimate' });
-    expect(statuses(svc)).toEqual(['over_estimate']);
-    const patch = svc.transitions[0]!.p_patch as { result: { objects: unknown[] } };
-    expect(patch.result.objects.length).toBeGreaterThan(0);
-    expect(rd.streams).toEqual([]);
+    expect(await res.json()).toMatchObject({ job_id: JOB, status: 'done', chunks_done: 3 });
+    expect(statuses(svc)).toEqual(['reducing', 'done']);
+    expect(rd.streams).toHaveLength(1);
+    expect(logged.join('\n')).toContain('reducing anyway');
+  });
+
+  it('the reduce runs past the monthly cap or the daily quota once every chunk is read (begin() is still called)', async () => {
+    for (const code of ['LLM_MONTHLY_CAP', 'LLM_DAILY_QUOTA']) {
+      const svc = service({ begin: (n) => (n <= 3 ? { data: { month_cost_micros: 0, monthly_cap_micros: 1e12 }, error: null } : { data: null, error: { code: 'P0001', message: code } }) });
+      const rd = reducer();
+      const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, rd, extractor()));
+      expect(await res.json(), code).toMatchObject({ status: 'done' });
+      expect(svc.rpcs('llm_begin_request'), code).toHaveLength(4);
+      expect(rd.streams, code).toHaveLength(1);
+      expect(statuses(svc), code).toEqual(['reducing', 'done']);
+    }
+  });
+
+  it('a job whose high-band estimate does not fit what is left of the month never starts: LLM_MONTHLY_CAP, no chunk paid for', async () => {
+    const svc = service({ begin: { data: { month_cost_micros: 990, monthly_cap_micros: 1000 }, error: null } });
+    const ex = extractor();
+    const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, reducer(), ex));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ status: 'failed', error: 'LLM_MONTHLY_CAP', chunks_done: 0 });
+    expect(ex.streams).toEqual([]);
+    expect(svc.rpcs('llm_record_usage')).toEqual([]);
+    // the failure message: the clients know four codes, so the cap is UPSTREAM there with its own code beside it
+    const [msg] = insertRows(svc, 'assistant_messages') as Record<string, unknown>[];
+    expect(msg!.tokens).toMatchObject({ error_code: 'UPSTREAM', stop_reason: 'UPSTREAM', job_error: 'LLM_MONTHLY_CAP' });
+  });
+
+  it('a chunk cut mid-stream is metered from its partial usage (stop reason aborted), as the chat meters a cut call', async () => {
+    const svc = service();
+    const partial = { usage: { input: 1500, cache_write: 0, cache_read: 0, output: 40 }, ms: 900, webSearches: 0 };
+    const ex = extractor((no) => (no === 2 ? Promise.reject(Object.assign(new ProviderError('UPSTREAM', 'overloaded mid-answer', 529), { partial })) : null));
+    const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, reducer(), ex));
+    expect(await res.json()).toMatchObject({ status: 'failed', error: 'UPSTREAM' });
+    const recs = svc.rpcs('llm_record_usage').map((o) => o.args as Record<string, unknown>);
+    expect(recs).toHaveLength(3);
+    expect(recs).toContainEqual(expect.objectContaining({ p_model: SONNET, p_input: 1500, p_output: 40, p_model_calls: 1 }));
+    const [calls] = insertRows(svc, 'assistant_calls') as Record<string, unknown>[][];
+    expect(calls!.filter((c) => c.stop_reason === 'aborted')).toEqual([expect.objectContaining({ model: SONNET, input_tokens: 1500, output_tokens: 40, ms: 900 })]);
+    expect((svc.transitions.at(-1)!.p_patch.tokens as Record<string, number>).calls).toBe(3);
+  });
+
+  it('chunks cut by the clock are metered too, and the job still ends as TIMEOUT', async () => {
+    vi.useFakeTimers();
+    const svc = service();
+    const partial = { usage: { input: 800, cache_write: 0, cache_read: 0, output: 10 }, ms: 1, webSearches: 0 };
+    const ex = scripted(SONNET, (call) => new Promise<Turn>((_ok, ko) => call.signal.addEventListener('abort', () => ko(Object.assign(new ProviderError('TIMEOUT', 'aborted'), { partial })))));
+    const pending = runLive(svc, owner(), threeChunks(), new R.Book(svc.client, reducer(), ex));
+    await vi.advanceTimersByTimeAsync(R.WALL_MS);
+    expect(await (await pending).json()).toMatchObject({ status: 'failed', error: 'TIMEOUT', chunks_done: 0 });
+    expect(svc.rpcs('llm_record_usage')).toHaveLength(3);
+    const [msg] = insertRows(svc, 'assistant_messages') as Record<string, unknown>[];
+    expect(msg!.tokens).toMatchObject({ error_code: 'TIMEOUT', calls: 3, input: 2400 });
+  });
+
+  it('a reduce cut mid-stream is metered at the job model before the job fails', async () => {
+    const svc = service();
+    const partial = { usage: { input: 3000, cache_write: 0, cache_read: 0, output: 120 }, ms: 4000, webSearches: 0 };
+    const rd = scripted(OPUS, () => Promise.reject(Object.assign(new ProviderError('UPSTREAM', 'connection reset'), { partial })));
+    const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, rd, extractor()));
+    expect(await res.json()).toMatchObject({ status: 'failed', error: 'UPSTREAM', chunks_done: 3 });
+    expect(svc.rpcs('llm_record_usage').map((o) => (o.args as Record<string, unknown>).p_model)).toEqual([SONNET, SONNET, SONNET, OPUS]);
+    expect(statuses(svc)).toEqual(['failed']);
+    expect((svc.transitions[0]!.p_patch.result as { objects: unknown[] }).objects).toHaveLength(3);
+  });
+
+  it('a failed usage record is retried once; a second failure is logged loudly with the amounts', async () => {
+    const once = service({ recordFails: 1 });
+    await runLive(once, owner(), threeChunks(), new R.Book(once.client, reducer(), extractor(), 0));
+    expect(once.rpcs('llm_record_usage')).toHaveLength(5); // four calls, one of them twice
+    expect(logged.join('\n')).toContain('llm_record_usage failed; retrying once');
+    expect(logged.join('\n')).not.toContain('SPEND NOT RECORDED');
+
+    // one chunk, so the two failures are the same record and its retry
+    const twice = service({ recordFails: 2 });
+    const oneChunk = jobOf({ question: 'q', calls: [{ tool: 'bookings_list', args: { ...WEEK } }] }, [250]);
+    const res = await runLive(twice, owner(), oneChunk, new R.Book(twice.client, reducer(), extractor(), 0));
+    expect(await res.json()).toMatchObject({ status: 'done' }); // the job never fails on its bookkeeping
+    expect(twice.rpcs('llm_record_usage')).toHaveLength(3);
+    expect(logged.join('\n')).toMatch(/SPEND NOT RECORDED: llm_record_usage failed twice; reconcile by hand: \{"p_model":"claude-sonnet-5-5","p_input":2000/);
+  });
+
+  it('an empty reduce is never stored as a finished job: failed, with the failure message', async () => {
+    const svc = service();
+    const rd = scripted(OPUS, () => textTurn('', { input: 3000, cache_write: 0, cache_read: 0, output: 4000 }, 'max_tokens'));
+    const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, rd, extractor()));
+    expect(await res.json()).toMatchObject({ status: 'failed', error: 'UPSTREAM' });
+    expect(statuses(svc)).toEqual(['failed']);
+    const msgs = insertRows(svc, 'assistant_messages') as Record<string, unknown>[];
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]!.tokens).toMatchObject({ error_code: 'UPSTREAM', calls: 4 });
+    expect(logged.join('\n')).toContain('the reduce wrote no text (stop_reason max_tokens)');
+  });
+
+  it('a reduce cut off at max_tokens with text is stored marked as cut off (tokens.stop_reason, as the chat stores it)', async () => {
+    const svc = service();
+    const rd = scripted(OPUS, () => textTurn('Bookings totalled 600 and then', { input: 3000, cache_write: 0, cache_read: 0, output: 4000 }, 'max_tokens'));
+    const res = await runLive(svc, owner(), threeChunks(), new R.Book(svc.client, rd, extractor()));
+    expect(await res.json()).toMatchObject({ status: 'done' });
+    const [msg] = insertRows(svc, 'assistant_messages') as Record<string, unknown>[];
+    expect(msg!.tokens).toMatchObject({ stop_reason: 'max_tokens' });
+    expect(msg!.tokens).not.toHaveProperty('error_code');
+    expect((svc.transitions.at(-1)!.p_patch.result as Record<string, unknown>).stop_reason).toBe('max_tokens');
+    // and an ordinary answer carries end_turn
+    const ok = service();
+    await runLive(ok, owner(), threeChunks(), new R.Book(ok.client, reducer(), extractor()));
+    expect((insertRows(ok, 'assistant_messages')[0] as Record<string, unknown>).tokens).toMatchObject({ stop_reason: 'end_turn' });
+  });
+
+  it('live chunks are offered only up to what the clock finishes (LIVE_MAX_CHUNKS from pool.ts)', () => {
+    const fits = jobOf({ question: 'q', calls: [{ tool: 'bookings_list', args: { ...WEEK } }] }, [250 * 8]);
+    const over = jobOf({ question: 'q', calls: [{ tool: 'bookings_list', args: { ...WEEK } }] }, [250 * 8 + 1]);
+    expect(fits.estimate.modes.live.allowed).toBe(true);
+    expect(over.estimate.chunks).toBe(9);
+    expect(over.estimate.modes.live.allowed).toBe(false);
   });
 });
 
@@ -525,7 +678,7 @@ describe('Book.price: the TypeScript estimate when llm_price_micros cannot say',
     expect(calls!.at(-1)!.cost_micros).toBe(turnEstimateMicros(OPUS, { input: 3000, cache_write: 0, cache_read: 0, output: 400 }, {}, 0));
 
     // a 0 first reading used to switch off the in-flight allowance (review 2026-11-09)
-    const capped = service({ priceFails: true, begin: { data: { month_cost_micros: 999, monthly_cap_micros: 1000 }, error: null } });
+    const capped = service({ priceFails: true, begin: (n) => ({ data: { month_cost_micros: n === 1 ? 0 : 999_999_999, monthly_cap_micros: 1_000_000_000 }, error: null }) });
     const ex = extractor();
     await runLive(capped, owner(), threeChunks(), new R.Book(capped.client, reducer(), ex));
     expect(ex.streams).toHaveLength(1);
@@ -590,6 +743,40 @@ describe('submitBatch: one Batch API request per chunk', () => {
     expect(svc.transitions.at(-1)!.p_patch.error).toBe('LLM_MONTHLY_CAP: the monthly assistant budget is used up');
     expect(ex.batchCreate).not.toHaveBeenCalled();
   });
+
+  it('a job whose high-band estimate does not fit what is left of the month is refused before batchCreate, with the same cap refusal', async () => {
+    const job = threeChunks({ mode: 'batch' });
+    // what the job costs at its high band in the fake's prices: the chunks at Sonnet, the reduce at Opus
+    const step = (t: { input: number; output: number }, m: string) => PRICE(m, t);
+    const jobMicros = step(job.estimate.by_step!.extract.tokens_high, SONNET) + step(job.estimate.by_step!.reduce.tokens_high, OPUS);
+    const cap = 1_000_000;
+    const tight = service({ begin: { data: { month_cost_micros: cap - jobMicros + 1, monthly_cap_micros: cap }, error: null } });
+    const ex = extractor();
+    const res = await R.submitBatch(new R.Book(tight.client, reducer(), ex), owner().client, job, chunksFor(job), newHandleTable({}), TZ);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ status: 'failed', error: 'LLM_MONTHLY_CAP', message: 'the monthly assistant budget is used up' });
+    expect(tight.transitions.at(-1)!.p_patch.error).toBe('LLM_MONTHLY_CAP: the monthly assistant budget is used up');
+    expect(ex.batchCreate).not.toHaveBeenCalled();
+    expect(tight.rpcs('llm_begin_request')).toHaveLength(1);
+
+    // exactly what is left still fits
+    const exact = service({ begin: { data: { month_cost_micros: cap - jobMicros, monthly_cap_micros: cap }, error: null } });
+    const ex2 = extractor();
+    const ok = await R.submitBatch(new R.Book(exact.client, reducer(), ex2), owner().client, job, chunksFor(job), newHandleTable({}), TZ);
+    expect(ok.status).toBe(200);
+    expect(ex2.batchCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('a batch whose id cannot be saved on the job is cancelled (no tick would ever collect it) and the job fails', async () => {
+    const svc = service({ jobsUpdateFails: true });
+    const ex = extractor();
+    const job = threeChunks({ mode: 'batch' });
+    const res = await R.submitBatch(new R.Book(svc.client, reducer(), ex), owner().client, job, chunksFor(job), newHandleTable({}), TZ);
+    expect(res.status).toBe(502);
+    expect(ex.batchCreate).toHaveBeenCalledTimes(1);
+    expect(ex.batchCancel).toHaveBeenCalledWith('msgbatch_01');
+    expect(statuses(svc)).toEqual(['failed']);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -603,14 +790,15 @@ describe('tick: claim, poll, collect, reduce, release (0405)', () => {
     threeChunks({ id, mode: 'batch', batch_id: batch, tokens });
 
   /** A ended with chunk 1 ok, chunk 2 errored, chunk 3 missing; the others still in flight. */
-  function world(o: { claim?: Result; jobs?: JobRow[] } = {}) {
+  function world(o: { claim?: Result; jobs?: JobRow[]; opus?: ReturnType<typeof scripted>; svc?: SvcOpts } = {}) {
     const svc = service({
       maxSeq: 2,
       claim: o.claim ?? { data: [{ job_id: A, claimed_until: STAMP_A }, { job_id: B, claimed_until: STAMP_B }], error: null },
       jobs: o.jobs ?? [batchJob(A, 'batch_A'), batchJob(B, 'batch_B'), batchJob(C, 'batch_C')],
+      ...o.svc,
     });
     const fallback = scripted('the-tick-default');
-    const opus = reducer('Three chunks read; one errored, one missing.');
+    const opus = o.opus ?? reducer('Three chunks read; one errored, one missing.');
     const sonnet = scripted(SONNET);
     sonnet.batchStatus.mockImplementation(async (id: string) =>
       id === 'batch_A'
@@ -717,14 +905,142 @@ describe('tick: claim, poll, collect, reduce, release (0405)', () => {
     expect(logged.join('\n')).toContain('tick: running jobs read failed');
   });
 
-  it('a poll that throws fails that job with its code and leaves the claim to lapse', async () => {
-    const w = world({ claim: { data: [{ job_id: A, claimed_until: STAMP_A }], error: null } });
-    w.sonnet.batchStatus.mockRejectedValueOnce(new ProviderError('UPSTREAM', 'vendor 500'));
+  const onlyA = { data: [{ job_id: A, claimed_until: STAMP_A }], error: null };
+  const released = (fake: ReturnType<typeof service>, id: string) =>
+    fake.froms('assistant_jobs').filter((o) => eqs(o).id === id && (argsOf(o, 'update')?.[0] as Record<string, unknown> | undefined)?.tick_claimed_until === null);
+  /** The collected results a tick saved on the job (the plain patch carrying result.collected), last one wins. */
+  const savedOf = (fake: ReturnType<typeof service>, id: string) =>
+    fake.froms('assistant_jobs')
+      .filter((o) => eqs(o).id === id && ((argsOf(o, 'update')?.[0] as { result?: { collected?: unknown } } | undefined)?.result?.collected))
+      .map((o) => argsOf(o, 'update')![0] as { tokens: Record<string, unknown>; result: { collected: { objects: unknown[]; calls: unknown[]; attempts: number } } })
+      .at(-1);
+
+  it('a transient poll error (429, 5xx, a dropped connection, a timeout) leaves the job running: claim released, nothing failed, cancelled or recorded; the next tick finishes it', async () => {
+    for (const err of [new ProviderError('RATE_LIMITED', 'slow down', 429), new ProviderError('UPSTREAM', 'vendor 500', 500), new ProviderError('UPSTREAM', 'socket hang up'), new ProviderError('TIMEOUT', 'aborted')]) {
+      const w = world({ claim: onlyA });
+      w.sonnet.batchStatus.mockRejectedValueOnce(err);
+      const first = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+      expect(first.jobs, err.message).toEqual([{ job_id: A, status: 'retry', error: err.code }]);
+      expect(w.svc.transitions, err.message).toEqual([]);
+      expect(released(w.svc, A).map(eqs), err.message).toEqual([{ id: A, tick_claimed_until: STAMP_A }]);
+      expect(w.sonnet.batchCancel, err.message).not.toHaveBeenCalled();
+      expect(w.svc.rpcs('llm_record_usage'), err.message).toEqual([]);
+      expect(insertRows(w.svc, 'assistant_messages'), err.message).toEqual([]);
+      expect(logged.join('\n')).toContain(`tick: job ${A} deferred (${err.code}); the next tick retries`);
+
+      // the next minute: the poll answers, the batch is collected and reduced
+      const second = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+      expect(second.jobs[0], err.message).toMatchObject({ job_id: A, status: 'done' });
+      expect(w.svc.rpcs('llm_record_usage').map((o) => (o.args as Record<string, unknown>).p_model), err.message).toEqual([SONNET, OPUS]);
+    }
+  });
+
+  it('a terminal poll error fails the job for good, cancels the batch still running, and writes the failure into the chat', async () => {
+    for (const err of [new ProviderError('UPSTREAM', 'batch not found', 404), new ProviderError('NOT_CONFIGURED', 'invalid ANTHROPIC_API_KEY', 401)]) {
+      const w = world({ claim: onlyA });
+      w.sonnet.batchStatus.mockRejectedValueOnce(err);
+      const body = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+      expect(body.jobs).toEqual([{ job_id: A, status: 'failed', error: err.code }]);
+      expect(w.svc.transitions).toEqual([expect.objectContaining({ p_id: A, p_status: 'failed', p_patch: expect.objectContaining({ error: `${err.code}: ${err.code === 'UPSTREAM' ? 'the job failed' : 'the model is not configured'}` }) })]);
+      expect(w.sonnet.batchCancel).toHaveBeenCalledWith('batch_A');
+      expect(released(w.svc, A)).toEqual([]);
+      const [msg] = insertRows(w.svc, 'assistant_messages') as Record<string, unknown>[];
+      expect(msg).toMatchObject({ conversation_id: CONV, seq: 3, role: 'assistant', content: [{ type: 'text', text: '' }] });
+      expect(msg!.tokens).toMatchObject({ error_code: err.code, stop_reason: err.code });
+      expect(logged.join('\n')).toContain(`tick: job ${A} failed (${err.code})`);
+    }
+  });
+
+  it('a batch that ended with no result fails without a reduce call over nothing, and is not cancelled (it has ended)', async () => {
+    const w = world({ claim: onlyA });
+    w.sonnet.batchStatus.mockResolvedValueOnce({ status: 'ended', ended: true, counts: { processing: 0, succeeded: 0, errored: 0, canceled: 0, expired: 3 } });
     const body = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
     expect(body.jobs).toEqual([{ job_id: A, status: 'failed', error: 'UPSTREAM' }]);
-    expect(w.svc.transitions).toEqual([expect.objectContaining({ p_id: A, p_status: 'failed', p_patch: expect.objectContaining({ error: 'UPSTREAM: the job failed' }) })]);
-    expect(w.svc.froms('assistant_jobs').some((o) => (argsOf(o, 'update')?.[0] as Record<string, unknown> | undefined)?.tick_claimed_until === null)).toBe(false);
-    expect(logged.join('\n')).toContain(`tick: job ${A} failed (UPSTREAM)`);
+    expect(w.sonnet.batchResults).not.toHaveBeenCalled();
+    expect(w.opus.streams).toEqual([]);
+    expect(w.sonnet.batchCancel).not.toHaveBeenCalled();
+    expect(statuses(w.svc)).toEqual(['failed']);
+  });
+
+  it('a reduce that fails transiently keeps the collected results on the job; the next tick reduces from them without reading or recording the batch again', async () => {
+    let n = 0;
+    const opus = scripted(OPUS, () => (++n === 1 ? Promise.reject(new ProviderError('RATE_LIMITED', 'slow down', 429)) : textTurn('One chunk summed 250.', { input: 3000, cache_write: 0, cache_read: 0, output: 400 })));
+    const w = world({ claim: onlyA, opus });
+    const first = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+    expect(first.jobs).toEqual([{ job_id: A, status: 'retry', error: 'RATE_LIMITED' }]);
+    expect(w.svc.transitions).toEqual([]); // still running
+    expect(released(w.svc, A)).toHaveLength(1);
+    expect(w.svc.rpcs('llm_record_usage').map((o) => (o.args as Record<string, unknown>).p_model)).toEqual([SONNET]);
+    const saved = savedOf(w.svc, A)!;
+    expect(saved.result.collected.objects).toHaveLength(3);
+    expect(saved.result.collected.calls).toHaveLength(1);
+    expect(saved.result.collected.attempts).toBe(1);
+    expect(saved.tokens).toMatchObject({ calls: 1, model: OPUS, extract_model: SONNET });
+
+    // the next tick sees the row as saved
+    const again = service({ maxSeq: 2, claim: onlyA, jobs: [{ ...batchJob(A, 'batch_A'), tokens: saved.tokens, result: saved.result }] });
+    const second = (await (await R.tick(new R.Book(again.client, w.fallback), new AbortController().signal, w.providerOr)).json()) as { jobs: Record<string, unknown>[] };
+    expect(second.jobs[0]).toMatchObject({ job_id: A, status: 'done' });
+    expect(w.sonnet.batchStatus).toHaveBeenCalledTimes(1); // collected: no second poll
+    expect(w.sonnet.batchResults).toHaveBeenCalledTimes(1); // nor a second read
+    expect(again.rpcs('llm_record_usage').map((o) => (o.args as Record<string, unknown>).p_model)).toEqual([OPUS]); // the batch is not recorded twice
+    const [calls] = insertRows(again, 'assistant_calls') as Record<string, unknown>[][];
+    expect(calls!.map((c) => [c.call_no, c.model])).toEqual([[1, SONNET], [2, OPUS]]);
+    expect(statuses(again)).toEqual(['reducing', 'done']);
+    const done = again.transitions.at(-1)!.p_patch as { tokens: Record<string, number> };
+    expect(done.tokens.calls).toBe(2);
+  });
+
+  it(`the reduce is tried at most REDUCE_ATTEMPTS times; then the job fails with the objects kept, and the ended batch is not cancelled`, async () => {
+    const collected = { objects: [{ chunk_sum: 250, chunk: 1 }], calls: [{ call_no: 1, model: SONNET, usage: { input: 2000, cache_write: 0, cache_read: 0, output: 300 }, ms: 0, stop_reason: 'end_turn', cost_micros: 2300 }], attempts: 2 };
+    const opus = scripted(OPUS, () => Promise.reject(new ProviderError('UPSTREAM', 'overloaded', 529)));
+    const w = world({ claim: onlyA, opus, jobs: [{ ...batchJob(A, 'batch_A', { model: OPUS, extract_model: SONNET, calls: 1, input: 2000, output: 300, total: 2300, cost_micros: 2300 }), result: { collected } }] });
+    const body = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+    expect(body.jobs).toEqual([{ job_id: A, status: 'failed', error: 'UPSTREAM' }]);
+    expect(w.sonnet.batchStatus).not.toHaveBeenCalled();
+    expect(w.sonnet.batchCancel).not.toHaveBeenCalled();
+    expect(statuses(w.svc)).toEqual(['failed']);
+    expect(w.svc.transitions[0]!.p_patch.result).toEqual({ objects: collected.objects });
+    // the earlier calls ride on the failure message
+    const [calls] = insertRows(w.svc, 'assistant_calls') as Record<string, unknown>[][];
+    expect(calls).toHaveLength(1);
+  });
+
+  it('an overrun found after the batch is collected (extraction 100% spent) still produces the answer, never over_estimate', async () => {
+    const w = world({ claim: onlyA });
+    w.sonnet.batchResults.mockResolvedValueOnce(new Map<string, unknown>([1, 2, 3].map((no) => [`job:${A}:${no}`, { ok: true, content: [{ type: 'text', text: `{"chunk_sum":${no}}` }], usage: { input: 900_000, cache_write: 0, cache_read: 0, output: 100 }, stop_reason: 'end_turn' }])));
+    const body = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+    expect(body.jobs[0]).toMatchObject({ job_id: A, status: 'done' });
+    expect(statuses(w.svc)).toEqual(['reducing', 'done']);
+    expect(w.opus.streams).toHaveLength(1);
+    expect(logged.join('\n')).toContain(`tick: job ${A} ran past its estimate × 1.25; reducing anyway`);
+  });
+
+  it('the batch reduce runs past the monthly cap: the extraction is paid for', async () => {
+    const w = world({ claim: onlyA, svc: { begin: { data: null, error: { code: 'P0001', message: 'LLM_MONTHLY_CAP' } } } });
+    const body = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+    expect(body.jobs[0]).toMatchObject({ job_id: A, status: 'done' });
+    expect(w.svc.rpcs('llm_begin_request')).toHaveLength(1);
+    expect(logged.join('\n')).toContain('the reduce runs past the budget check');
+  });
+
+  it('a failed save of the collected results records nothing and retries next minute', async () => {
+    const w = world({ claim: onlyA, svc: { jobsUpdateFails: true } });
+    const body = (await (await w.tick()).json()) as { jobs: Record<string, unknown>[] };
+    expect(body.jobs).toEqual([{ job_id: A, status: 'retry', error: 'UPSTREAM' }]);
+    expect(w.svc.rpcs('llm_record_usage')).toEqual([]);
+    expect(w.opus.streams).toEqual([]);
+    expect(w.svc.transitions).toEqual([]);
+  });
+
+  it('a tick whose clock has run out starts no job: it releases the claim for the next minute', async () => {
+    const w = world({ claim: onlyA });
+    const gone = new AbortController();
+    gone.abort();
+    const res = await R.tick(new R.Book(w.svc.client, w.fallback), gone.signal, w.providerOr);
+    expect(await res.json()).toEqual({ ok: true, jobs: [{ job_id: A, status: 'retry', error: 'TIMEOUT' }] });
+    expect(w.sonnet.batchStatus).not.toHaveBeenCalled();
+    expect(released(w.svc, A)).toHaveLength(1);
   });
 
   it('a batch submitted before 2026-10-08 (no extract_model) is read and priced at the job model', async () => {
