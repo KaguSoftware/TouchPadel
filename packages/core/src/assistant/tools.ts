@@ -182,7 +182,7 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     scope: 'money',
     kind: 'aggregate',
     description:
-      'The management panel headline figures for a date range: revenue, padel revenue, cafe revenue and net, cash, card, bookings, orders, average order value, discounts, refunds, waste, no-shows, ticket sales, refunds, forfeits and liability, online deposits, written-off match shares, then lesson revenue and the share owed to coaches (lessonRevenue, owedToCoaches; what the coaches are owed is information, never cash); optionally against a comparison period. Prefer this for any "how much did we make" question.',
+      'The management panel headline figures for a date range: revenue, padel revenue, cafe revenue and net, cash, card, bookings, orders, average order value, discounts, refunds, waste, no-shows, ticket sales, refunds, forfeits and liability, online deposits, written-off match shares, then lesson revenue and the share owed to coaches (lessonRevenue, owedToCoaches; what the coaches are owed is information, never cash); optionally against a comparison period. Prefer this for any "how much did we make" question. revenue is booked value, not money in: padelRevenue (price of confirmed, arrived and completed bookings starting in the range, played, paid or not) + cafeNet + lessonRevenue; cash and card are money collected, less refunds; discounts and refunds are on bills settled in the range (court-fee discounts not included). Pre-system monthly padel reports count only for a whole month in the range (history).',
     route: '/panel',
     rpc: 'panel_headline',
     args: {
@@ -198,7 +198,7 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     scope: 'money',
     kind: 'aggregate',
     description:
-      'The revenue report: padel, cafe (gross and net), tax, discounts, orders, cash, card and refunds per day, week or month over a range. Use for trends over time.',
+      'The revenue report: padel, cafe (gross and net), tax, discounts, orders, cash, card and refunds per day, week or month over a range, on panel_headline\'s basis but without the pre-system monthly reports. Use for trends over time.',
     route: '/reports/revenue',
     rpc: 'report_revenue',
     args: {
@@ -268,7 +268,7 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     name: 'report_cafe',
     scope: 'cafe',
     kind: 'aggregate',
-    description: 'The cafe report for a range: sales, items sold, tabs, refunds, voids and waste, with per-day rows.',
+    description: 'The cafe report for a range: sales, items sold, tabs, refunds, voids and waste, with per-day rows. Touch Shop sales included.',
     route: '/reports/cafe',
     rpc: 'report_cafe',
     args: { ...RANGE, filters: FILTERS },
@@ -280,7 +280,7 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     name: 'analytics_daily_sales',
     scope: 'cafe',
     kind: 'aggregate',
-    description: 'Cafe sales per business day over a range (revenue, orders, tabs, average order value).',
+    description: 'Cafe sales per business day over a range (revenue, orders, tabs, average order value). Café only: Touch Shop sales are left out (report_cafe includes them).',
     route: '/analytics/cafe',
     rpc: 'analytics_daily_sales',
     args: RANGE,
@@ -494,6 +494,19 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     tokens_per_row: null,
   },
   {
+    name: 'unpaid_played_bookings',
+    scope: 'courts',
+    kind: 'aggregate',
+    description:
+      'Bookings played but not fully paid in a range (at most 92 days): arrived, completed, or confirmed and already over, with court fee still owed. total and remaining_iqd cover every match; rows (largest debt first, up to limit) give business date, time, court, guest name, price and what is still owed. The day-close warning, for any range.',
+    route: '/admin/day-close',
+    rpc: 'assistant_unpaid_played_bookings',
+    args: { ...RANGE, limit: { type: 'integer', description: 'Rows to return (default 50).', min: 1, max: 200 } },
+    result: { rows_path: 'rows', id_keys: ['id'] },
+    core: false,
+    tokens_per_row: null,
+  },
+  {
     name: 'booking_bill',
     scope: 'courts',
     kind: 'lookup',
@@ -638,12 +651,12 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     scope: 'audit',
     kind: 'list',
     description:
-      'The audit log: who did what, when, to which record, with the reason code and the changed fields. Filter by time, actor, action prefix (e.g. "tab.", "reservation.") and free text. Answers "who changed X".',
+      'The audit log: who did what, when, to which record, with the reason code and which fields changed (changed_keys: names only, never the old or new values; read a current value with table_read). Filter by time, actor, action prefix (e.g. "tab.", "reservation.") and free text. Answers "who changed X".',
     route: '/admin/audit',
     rpc: 'assistant_audit_page',
     args: {
-      from: { type: 'timestamp', description: 'Earliest event time, ISO 8601.' },
-      to: { type: 'timestamp', description: 'Latest event time, ISO 8601 (exclusive).' },
+      from: { type: 'timestamp', description: 'Earliest event time, ISO 8601 with an explicit offset (Baghdad: 2026-11-01T00:00:00+03:00).' },
+      to: { type: 'timestamp', description: 'Latest event time, ISO 8601 with an explicit offset (exclusive).' },
       actor: { type: 'id', description: 'Only this staff member (id or handle).', param: 'p_actor_id' },
       action_prefix: { type: 'string', description: 'Only actions starting with this (e.g. "tab.discount").' },
       text: { type: 'string', description: 'Free text matched against action, entity, reason and the changed keys.' },
@@ -943,7 +956,7 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     scope: 'money',
     kind: 'aggregate',
     description:
-      'The headline figures bucketed by day, week or month over a range (at most 31 buckets, up to 400 days), with totals: revenue, padel, cafe gross and net, cash, card, bookings, orders, average order value, discounts, refunds, waste, no-shows. extra=true adds online deposits, ticket sales, lessons and the coaches\' share. Closed days come from a stored copy and only the recent days are read live, with the same numbers as panel_headline, so this is the cheapest way to see a trend or a long range: use it instead of report_revenue, report_cafe or several panel_headline calls. The cache field says how many days came from the stored copy.',
+      'The headline figures bucketed by day, week or month over a range (at most 31 buckets, up to 400 days), with totals: revenue, padel, cafe gross and net, cash, card, bookings, orders, average order value, discounts, refunds, waste, no-shows. extra=true adds online deposits, ticket sales, lessons and the coaches\' share. Closed days come from a stored copy and only the recent days are read live, so this is the cheapest way to see a trend or a long range: use it instead of report_revenue, report_cafe or several panel_headline calls. totals equal panel_headline for the same range, pre-system monthly reports included; with group=month a report is in its month\'s row, day and week rows leave it out (history.inRows). The cache field says how many days came from the stored copy.',
     route: '/panel',
     rpc: 'assistant_history_figures',
     args: {
@@ -977,7 +990,7 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     scope: 'courts',
     kind: 'aggregate',
     description:
-      'Court use over a range (up to 400 days), all courts of the branches in scope: bookings, no-shows, cancellations, booked and open hours, occupancy and revenue, per day, week or month (at most 31 buckets) or as one range, with totals; hours=true adds the same by hour of the day (peak against off-peak). Closed days come from a stored copy, so use it instead of report_courts or analytics_courts_summary for trends and long ranges. The cache field says how many days came from the stored copy.',
+      'Court use over a range (up to 400 days), all courts of the analysed branch: bookings, no-shows, cancellations, booked and open hours, occupancy (booked plus lesson hours over open hours, as the courts page) and revenue, per day, week or month (at most 31 buckets) or as one range, with totals; hours=true adds bookings, booked_pct and revenue by hour of the day (peak against off-peak). Only the system\'s own bookings: pre-system monthly reports are never added, history names them. Closed days come from a stored copy, so use it instead of report_courts or analytics_courts_summary for trends and long ranges. The cache field says how many days came from the stored copy.',
     route: '/reports/courts',
     rpc: 'assistant_history_courts',
     args: {

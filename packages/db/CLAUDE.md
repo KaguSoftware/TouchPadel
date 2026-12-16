@@ -17,6 +17,24 @@ is a line in that file.
 
 ## Migrations
 
+- **0407 (2026-11-12, assistant_history_reports; review 2026-11-12):** the history tools now count
+  the pre-system monthly reports (0331/0348) by 0349's rule. **0407 holds
+  `assistant_history_figures`** (0330 no longer): totals add `app.legacy_report_totals` through
+  `app.legacy_add_to_figures`, so they equal `panel_headline` for the same range; with group
+  month a report inside one calendar month is in that month's row, day and week rows stay the
+  system's own; `history` = the legacy object + `inRows`, null when no report touches the range.
+  **0407 holds `assistant_history_courts`** (0330 no longer): occupancy is (booked + lesson) /
+  open as `analytics_courts_summary` since 0288 (it was booked / open), the total's null while a
+  report is counted; the hour key is now `booked_pct` (stored hour cells have no lesson minutes);
+  `history` the same object, never added into its numbers. **0407 holds
+  `assistant_detail_compute`** (0330 no longer): the courts family sums `per_court`, because kpis
+  carry the reports when a live run holds a whole report month. New owner-only
+  `app.assistant_unpaid_played_bookings(p_from, p_to, p_limit default 50)` (tool
+  `unpaid_played_bookings`, kind aggregate, not countable): `unpaid_played_bookings`' predicate
+  over at most 92 business days of `app.report_venues()`, `total` and `remaining_iqd` over every
+  match, rows largest debt first (1..200). **0407 holds `assistant_run_tool`** (0354 no longer).
+  `reports_figures` and the day cache tables unchanged; `tests/assistant-history-reports.test.ts`
+  (one rolled-back psql transaction).
 - **0406 (2026-11-11, assistant_branch_scope; evaluation 2026-11-11):** the six SECURITY DEFINER
   assistant list tools had no branch predicate (RLS does not apply inside them), so with one
   branch on the rail an answer mixed that branch's report figures with chain-wide rows. Each now
@@ -451,7 +469,7 @@ is a line in that file.
   0149 assistant-cap, 0150 move-not-into-past, 0151 out-of-stock-alert, 0152 my-reservations,
   0153 terms-consent, 0154 analytics-returning-guest, 0155–0157 six new staff roles, 0158–0206
   protocols and the staff phone (change-order line 10), 0207–0227 multi-venue slices 2–4); the next is
-  `0407`. **Check the directory, not this line** — it said 0146 while 0147–0149 were already on
+  `0408`. **Check the directory, not this line** — it said 0146 while 0147–0149 were already on
   disk, and later 0150 while 0154 was, and a reused ordinal fails `check-migrations.mjs` after the
   file is written.
 - `0069` and `0071` are already doubled; `0023`, `0040` and `0101` have no file, so leave the gaps.
