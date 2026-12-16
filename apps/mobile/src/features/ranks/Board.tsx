@@ -6,7 +6,7 @@ import { useLocale } from '../../i18n/LocaleProvider';
 import { EASE_OUT_EXPO, Rise } from '../../components/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { brand, radius, space, useTheme } from '../../theme';
-import { levelName, rowValue, splitPodium, type BoardRow, type BoardView, type RankClass } from './logic';
+import { levelName, pointsUnitKey, rowValue, splitPodium, type BoardRow, type BoardView, type RankClass } from './logic';
 
 /**
  * The board (Majed, 2026-10-22: public, the top ten only, "everybody fighting over it").
@@ -250,7 +250,7 @@ function RowValue({ row, view, size }: { row: BoardRow; view: BoardView; size: n
     return (
       <Text style={style}>
         {isolateLtr(formatNumber(value.value, locale))}
-        <Text style={{ fontFamily: fonts.body600, fontSize: 11, color: colors.fnt }}>{` ${t('ranks.unit')}`}</Text>
+        <Text style={{ fontFamily: fonts.body600, fontSize: 11, color: colors.fnt }}>{` ${t(pointsUnitKey(value.value, locale))}`}</Text>
       </Text>
     );
   }
