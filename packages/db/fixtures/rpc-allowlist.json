@@ -634,6 +634,8 @@
     "queued_rpc_finish",
     "recall_ticket",
     "monitoring_events_page",
-    "monitoring_summary"
+    "monitoring_summary",
+    "assistant_rate_message",
+    "assistant_weekly_page"
   ]
 }
