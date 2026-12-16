@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppState, Linking, ScrollView, View } from 'react-native';
+import { AppState, Linking, ScrollView, Switch, View } from 'react-native';
 import { Text } from '../src/i18n/text';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
@@ -15,12 +15,15 @@ import {
   type PushPermissionState,
 } from '../src/features/profile/push';
 import { sendTestPush } from '../src/features/profile/api';
+import { useOffersPush } from '../src/features/profile/hooks';
+import { useOffersPushChoice } from '../src/features/profile/useOffersPush';
+import { useAuth } from '../src/features/auth/context';
 import { mapErrorToKey, rpcErrorCode } from '../src/features/booking/errors';
 import { supabase } from '../src/lib/supabase';
 import { errorMessageOf } from '../src/lib/network';
 import { addBreadcrumb } from '../src/lib/telemetry';
 import { legalUrl, type LegalPage } from '../src/lib/legal';
-import { space, useTheme, type AppearancePreference } from '../src/theme';
+import { brand, space, useTheme, type AppearancePreference } from '../src/theme';
 import { Button, Card, Hint, MicroLabel, Screen, SegmentedControl } from '../src/components/ui';
 import { BellIcon, GlobeIcon, MoonIcon } from '../src/components/icons';
 import { useToast } from '../src/components/overlays';
@@ -53,6 +56,21 @@ export default function SettingsScreen() {
 
   const [pushState, setPushState] = useState<PushPermissionState>('undetermined');
   const [busyPush, setBusyPush] = useState(false);
+
+  // 0427: deal notifications, for an account only (an anonymous café session has no profile to
+  // hold the answer). No switch until the server's value is read, or on a server without it.
+  const { session } = useAuth();
+  const member = !!session && !session.user.is_anonymous;
+  const offers = useOffersPush(member);
+  const offersChoice = useOffersPushChoice();
+  const onOffers = async (on: boolean) => {
+    const choice = await offersChoice.choose(on);
+    // A yes asked the OS: the card above follows what it said.
+    if (choice.push) {
+      const observed = choice.push === 'failed' ? await getPushPermissionState() : 'unavailable';
+      setPushState(permissionStateAfter(choice.push, observed).state);
+    }
+  };
 
   /**
    * Re-probe on every foreground, not just on mount.
@@ -314,6 +332,38 @@ export default function SettingsScreen() {
               />
             </>
           )}
+          {/* 0427: deal notifications (App Store 4.5.4: a promotional push is opted into, and
+              can be switched off here). Off by default; the server's value is the switch. */}
+          {member && offers.data ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.m,
+                marginTop: 14,
+                paddingTop: 12,
+                borderTopWidth: 1,
+                borderTopColor: colors.line,
+              }}
+            >
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={{ fontFamily: fonts.body700, fontSize: 13.5, color: colors.ink }}>
+                  {t('settings.offersTitle')}
+                </Text>
+                <Text style={{ fontFamily: fonts.body400, fontSize: 12, lineHeight: 17, color: colors.mut2 }}>
+                  {t('settings.offersBody')}
+                </Text>
+              </View>
+              <Switch
+                testID="settings.offers-push"
+                accessibilityLabel={t('settings.offersTitle')}
+                value={offers.data.on}
+                onValueChange={(next) => void onOffers(next)}
+                disabled={offersChoice.busy}
+                trackColor={{ true: brand.blue, false: colors.seg }}
+              />
+            </View>
+          ) : null}
         </Card>
 
         {/* The legal links and the version, bare at the foot of the page

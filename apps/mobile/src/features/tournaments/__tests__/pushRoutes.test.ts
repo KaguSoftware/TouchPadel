@@ -31,19 +31,22 @@ describe('the tournament push lists', () => {
     expect([...TOURNAMENT_PUSH_KINDS]).toEqual(['tournament_update']);
   });
 
-  it('equal the JSON’s tournament entries, appended last', () => {
+  // The deal route (0427) follows them in `routes`; the tournament kind is still the last kind.
+  it('equal the JSON’s tournament entries, appended after coaching and before the deals', () => {
     expect(catalogue.routes.filter((r) => isTournamentPushRoute(r))).toEqual([
       ...TOURNAMENT_PUSH_ROUTES,
     ]);
     expect(catalogue.kinds.filter((k) => isTournamentPushKind(k))).toEqual([
       ...TOURNAMENT_PUSH_KINDS,
     ]);
-    expect(catalogue.routes.at(-1)).toBe('tournament');
+    expect(catalogue.routes.at(-2)).toBe('tournament');
+    expect(catalogue.routes.at(-1)).toBe('deals');
     expect(catalogue.kinds.at(-1)).toBe('tournament_update');
   });
 
-  it('are spread last into the guest lists', () => {
-    expect(GUEST_PUSH_ROUTES.at(-1)).toBe('tournament');
+  it('are spread into the guest lists after coaching, the deal route last (0427)', () => {
+    expect(GUEST_PUSH_ROUTES.at(-2)).toBe('tournament');
+    expect(GUEST_PUSH_ROUTES.at(-1)).toBe('deals');
     expect(GUEST_PUSH_KINDS.at(-1)).toBe('tournament_update');
   });
 

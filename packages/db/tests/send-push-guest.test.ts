@@ -139,9 +139,10 @@ const FULL: GuestVars = {
 };
 
 describe('guest-push.json', () => {
-  it('lists the seven guest kinds, the six routes and the six params', () => {
+  it('lists the seven guest kinds, the seven routes and the six params', () => {
     expect(guestPush.kinds).toEqual([...MATCH_KINDS, ...LESSON_KINDS, ...TOURNAMENT_KINDS]);
-    expect(guestPush.routes).toEqual(['match', 'tickets', 'lesson', 'coach_lesson', 'coach_statements', 'tournament']);
+    // 'deals' (0427): where a deal_offer tap opens; the kind itself carries its own words.
+    expect(guestPush.routes).toEqual(['match', 'tickets', 'lesson', 'coach_lesson', 'coach_statements', 'tournament', 'deals']);
     expect(guestPush.params).toEqual(['seats_taken', 'seats_total', 'minutes', 'lesson_id', 'places_taken', 'places_total']);
   });
 

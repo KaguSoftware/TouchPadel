@@ -647,6 +647,13 @@
     "redeem_reward",
     "cancel_reward_voucher",
     "my_reward_vouchers",
-    "use_reward_voucher"
+    "use_reward_voucher",
+    "set_offers_push",
+    "deal_idea_inputs",
+    "deal_idea_preview",
+    "deal_ideas_overview",
+    "approve_deal_idea",
+    "dismiss_deal_idea",
+    "stop_deal_send"
   ]
 }

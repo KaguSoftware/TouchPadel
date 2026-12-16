@@ -51,6 +51,7 @@ import { onlinePaymentsShipped } from '../src/features/deposit/enabled';
 import { matchKeys } from '../src/features/matches/keys';
 import { coachingKeys } from '../src/features/coaching/keys';
 import { tournamentKeys } from '../src/features/tournaments/keys';
+import { loyaltyKeys } from '../src/features/loyalty/keys';
 import { coachKeys } from '../src/features/coach/keys';
 import { lessonPushHref } from '../src/features/coaching/pushRoutes';
 import {
@@ -507,7 +508,9 @@ function AppRoot({ prefs }: { prefs: BootPrefs }) {
   // roster or statements, whatever the staff status, and a coaching push in
   // the foreground refreshes every lesson read (coaching guest.md §4.11). A
   // tournament tap opens the tournament, and a tournament push in the
-  // foreground refreshes every tournament read (tournaments plan §5.2).
+  // foreground refreshes every tournament read (tournaments plan §5.2). A deal
+  // tap (0427) opens Points & rewards, and a deal push in the foreground
+  // refreshes the deals.
   useEffect(
     () =>
       installNotificationHandler({
@@ -542,6 +545,9 @@ function AppRoot({ prefs }: { prefs: BootPrefs }) {
         },
         onTournamentNotice: () =>
           void queryClient.invalidateQueries({ queryKey: tournamentKeys.all }),
+        // A deal (0427): Points & rewards lists it (the private deal is in `my_deals`).
+        onOpenDeals: () => router.push('/loyalty'),
+        onDealNotice: () => void queryClient.invalidateQueries({ queryKey: loyaltyKeys.deals }),
       }),
     // Stable: `useIsOnScreen` reads the container ref, so this still runs once.
     [isOnScreen],

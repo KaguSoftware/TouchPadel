@@ -54,7 +54,12 @@ const BOOKING_KINDS = [
   'test',
   'deposit_refunded',
 ];
-const ALL_KINDS = [...BOOKING_KINDS, ...staffPush.kinds, ...guestPush.kinds];
+/**
+ * The marketing family (0427): copy comes in the payload itself (title_en/ar,
+ * body_en/ar, the owner's approved words), read by send-push's dealMessage.
+ */
+const MARKETING_KINDS = ['deal_offer'];
+const ALL_KINDS = [...BOOKING_KINDS, ...staffPush.kinds, ...guestPush.kinds, ...MARKETING_KINDS];
 
 /** The kinds the live CHECK admits, parsed from its definition. */
 function checkKinds(): string[] {
@@ -107,16 +112,20 @@ describe('notification_outbox kinds (0255, outbox_lesson_kinds)', () => {
     }
   });
 
-  it('keeps the three families disjoint', () => {
+  it('send-push carries the marketing kind', () => {
+    for (const kind of MARKETING_KINDS) expect(INDEX, kind).toContain(`'${kind}'`);
+  });
+
+  it('keeps the four families disjoint', () => {
     expect(new Set(ALL_KINDS).size).toBe(ALL_KINDS.length);
   });
 
   it.skipIf(!docker)('admits exactly the kinds send-push has copy for', () => {
     expect(checkKinds()).toEqual([...ALL_KINDS].sort());
-    expect(checkKinds()).toHaveLength(17);
+    expect(checkKinds()).toHaveLength(18);
   });
 
-  it.skipIf(!docker)('accepts each of the 17 kinds and refuses an unknown one', () => {
+  it.skipIf(!docker)('accepts each of the 18 kinds and refuses an unknown one', () => {
     const got = tryKinds([...ALL_KINDS, 'match_bogus']);
     for (const kind of ALL_KINDS) expect(got[kind], kind).toBe(true);
     expect(got.match_bogus).toBe(false);

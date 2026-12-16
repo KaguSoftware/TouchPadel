@@ -23,17 +23,22 @@
  */
 import { LESSON_PUSH_KINDS, LESSON_PUSH_ROUTES } from '../coaching/pushRoutes';
 import { TOURNAMENT_PUSH_KINDS, TOURNAMENT_PUSH_ROUTES } from '../tournaments/pushRoutes';
+import { DEAL_PUSH_ROUTES } from '../loyalty/pushRoutes';
 import { onlinePaymentsShipped } from '../deposit/enabled';
 
 /** The open-match routes: what `guestPushHref` opens. */
 export const MATCH_PUSH_ROUTES = ['match', 'tickets'] as const;
 export type MatchPushRoute = (typeof MATCH_PUSH_ROUTES)[number];
 
-/** Every guest route, open matches, coaching, then tournaments (the JSON's order). */
+/**
+ * Every guest route, open matches, coaching, tournaments, then deals (0427; the JSON's order).
+ * The deal KIND is not a guest kind (features/loyalty/pushRoutes.ts says why).
+ */
 export const GUEST_PUSH_ROUTES = [
   ...MATCH_PUSH_ROUTES,
   ...LESSON_PUSH_ROUTES,
   ...TOURNAMENT_PUSH_ROUTES,
+  ...DEAL_PUSH_ROUTES,
 ] as const;
 export type GuestPushRoute = (typeof GUEST_PUSH_ROUTES)[number];
 

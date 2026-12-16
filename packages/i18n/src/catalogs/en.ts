@@ -136,6 +136,8 @@ export const en = {
     termsAgreeLinked: 'I agree to the {terms} and have read the {privacy}.',
     termsLink: 'Terms of Service',
     privacyLink: 'Privacy Policy',
+    // 0427: sign-up's second box, unticked by default.
+    offersAgree: 'Send me deals and offers by notification',
     termsRequired: 'Agree to the Terms of Service to create an account.',
     readTerms: 'Terms of Service',
     // Shown when an emailed link could not be used — expired, already spent, or
@@ -1161,6 +1163,11 @@ export const en = {
     testPushSent: 'Test sent — it should arrive in a few seconds.',
     testPushNoToken: 'Enable notifications first.',
     testPushRateLimited: 'Wait a minute before sending another test.',
+    // 0427: deal notifications (App Store 4.5.4). Off by default; the guest turns them on.
+    offersTitle: 'Deals and offers',
+    offersBody: 'Deals the club picks for you. Off until you turn it on.',
+    offersDenied:
+      'Deals are on, but notifications are turned off for this app. Enable them in system settings to get them.',
   },
   // app/accept-terms.tsx: the consent gate (0153) for accounts that have not
   // accepted the current Terms/Privacy version — Apple/Google sign-ups, desk-made
@@ -1507,6 +1514,15 @@ export const en = {
         // On the member card, by the code.
         cardLabel: 'Your deal',
         cardLine: 'The cashier applies it when they scan this code.',
+        // 0427: the one-time question about deal notifications.
+        ask: {
+          title: 'Get deals by notification?',
+          body: 'Offers picked for you, a few times a month at most. You can turn this off in Settings.',
+          yes: 'Yes, send me deals',
+          no: 'Not now',
+          on: 'You will get deals by notification. Turn this off any time in Settings.',
+          later: 'No problem. You can turn deals on any time in Settings.',
+        },
       },
       // 0410: every card from the base up.
       ladder: {
@@ -2655,6 +2671,8 @@ export const en = {
       REFUND_DUE: 'More was paid than is owed now. A manager needs to refund the difference first.',
       TAB_EMPTY: 'Nothing was ever added to this bill. Remove it instead.',
       AUDIENCE_NOT_FOUND: 'That audience no longer exists.',
+      AUDIENCE_EMPTY: 'No guest fits this group right now, so there is nobody to send it to. Change the group or pick another idea.',
+      SEND_TIME_INVALID: 'Pick a send time at least 2 minutes from now and no more than 14 days ahead.',
       INVALID_VALUE: 'Invalid value.',
       INVALID_PRICES: 'Prices must be whole IQD amounts per duration.',
       INVALID_DAYS: 'Pick at least one day of the week.',

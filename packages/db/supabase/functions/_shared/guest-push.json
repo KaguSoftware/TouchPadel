@@ -54,6 +54,6 @@
     "tournament.cancelled": "tournament_update",
     "tournament.promoted": "tournament_update"
   },
-  "routes": ["match", "tickets", "lesson", "coach_lesson", "coach_statements", "tournament"],
+  "routes": ["match", "tickets", "lesson", "coach_lesson", "coach_statements", "tournament", "deals"],
   "params": ["seats_taken", "seats_total", "minutes", "lesson_id", "places_taken", "places_total"]
 }

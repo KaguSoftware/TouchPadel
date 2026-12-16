@@ -21,6 +21,7 @@ import {
 } from '../src/features/loyalty/hooks';
 import { activeVouchers, formatCountdown } from '../src/features/loyalty/vouchers';
 import { DealsSection } from '../src/features/loyalty/DealCards';
+import { OffersAskCard } from '../src/features/loyalty/OffersAskCard';
 import { NextCardBlock } from '../src/features/loyalty/NextCardBlock';
 import { TierLadder } from '../src/features/loyalty/TierLadder';
 import { useBack, useReturnTo } from '../src/navigation/back';
@@ -323,7 +324,9 @@ function LoyaltyScreen() {
         {/* 2. The way to the next card and what it gives (0410), in that card's own colour. */}
         <NextCardBlock testID={l.next_tier ? 'loyalty.next-card' : 'loyalty.top-card'} loyalty={l} />
 
-        {/* 3. Deals (0410): picked here, applied by the cashier's scan of the member card. */}
+        {/* 3. Deals (0410): picked here, applied by the cashier's scan of the member card. Above
+            them, once, the question about deal notifications (0427), with or without deals. */}
+        <OffersAskCard testID="loyalty.offers-ask" member={member} />
         <DealsSection
           testID="loyalty"
           deals={deals.data}

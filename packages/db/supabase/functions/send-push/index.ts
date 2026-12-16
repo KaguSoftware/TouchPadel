@@ -40,6 +40,7 @@ import guestPush from '../_shared/guest-push.json' with { type: 'json' };
 import { staffMessage } from './staffStrings.ts';
 import { guestMessage, guestMonth, guestTime, guestWhen } from './guestStrings.ts';
 import { reminderStale, type ReminderEnrolment } from './lessonReminder.ts';
+import { dealMessage } from './dealMessage.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_BATCH_SIZE = 100;
@@ -169,7 +170,9 @@ interface OutboxRow {
     | 'match_message'
     | 'lesson_update'
     | 'lesson_reminder'
-    | 'coach_update';
+    | 'coach_update'
+    | 'tournament_update'
+    | 'deal_offer';
   /**
    * Reservation snapshot for the booking kinds; `{ source }` only for `test`;
    * `{ route, id, title_key, params, dedupe? }` for the staff and guest kinds.
@@ -357,6 +360,30 @@ Deno.serve(handle('send-push', async (req) => {
       continue;
     }
     const lang: Lang = profile.preferred_lang === 'ar' ? 'ar' : 'en';
+    if (row.kind === 'deal_offer') {
+      // 0427: the owner's approved words, in the payload; paced by
+      // app.marketing_push_release, so never the whole group at once.
+      const d = dealMessage(lang, row.payload as Record<string, unknown>);
+      if (d.ok === false) {
+        failed++;
+        await stamp(row.id, { last_error: d.error, attempts: RETRY_CAP });
+        continue;
+      }
+      prepared.push({
+        row,
+        message: {
+          to: token,
+          title: d.title,
+          body: d.body,
+          sound: 'default',
+          // A deal is not urgent: normal priority lets the phone batch it.
+          priority: 'default',
+          channelId: ANDROID_CHANNEL_ID,
+          data: d.data,
+        },
+      });
+      continue;
+    }
     if (STAFF_KINDS.has(row.kind)) {
       const m = staffMessage(lang, row.kind, row.payload, STAFF_ROUTES);
       if (m.ok === false) {

@@ -12,6 +12,7 @@ import {
 } from '../pushRoutes';
 import { LESSON_PUSH_KINDS, LESSON_PUSH_ROUTES } from '../../coaching/pushRoutes';
 import { TOURNAMENT_PUSH_KINDS, TOURNAMENT_PUSH_ROUTES } from '../../tournaments/pushRoutes';
+import { DEAL_PUSH_KIND, DEAL_PUSH_ROUTES, isDealPushKind } from '../../loyalty/pushRoutes';
 import { isGuestTap, isStaffTap, tapDestination } from '../../profile/pushSync';
 import { onlinePaymentsOn } from '../../../test/onlinePayments';
 
@@ -51,6 +52,7 @@ describe('the guest push catalogue', () => {
       ...MATCH_PUSH_ROUTES,
       ...LESSON_PUSH_ROUTES,
       ...TOURNAMENT_PUSH_ROUTES,
+      ...DEAL_PUSH_ROUTES,
     ]);
     expect([...GUEST_PUSH_KINDS]).toEqual([
       ...MATCH_PUSH_KINDS,
@@ -61,6 +63,30 @@ describe('the guest push catalogue', () => {
     for (const kind of LESSON_PUSH_KINDS) expect(isGuestPushKind(kind), kind).toBe(true);
     for (const route of TOURNAMENT_PUSH_ROUTES) expect(isGuestPushRoute(route), route).toBe(true);
     for (const kind of TOURNAMENT_PUSH_KINDS) expect(isGuestPushKind(kind), kind).toBe(true);
+  });
+});
+
+describe('the deal route (0427)', () => {
+  it('is the last guest route, and its kind is not a guest kind (the JSON lists no deal kind)', () => {
+    expect(GUEST_PUSH_ROUTES[GUEST_PUSH_ROUTES.length - 1]).toBe('deals');
+    expect(isGuestPushRoute('deals')).toBe(true);
+    expect(isGuestPushKind(DEAL_PUSH_KIND)).toBe(false);
+    expect(catalogue.kinds).not.toContain(DEAL_PUSH_KIND);
+    expect(isDealPushKind('deal_offer')).toBe(true);
+    expect(isDealPushKind('match_update')).toBe(false);
+    expect(isDealPushKind(undefined)).toBe(false);
+  });
+
+  it('opens Points & rewards whatever the staff status, with or without the promotion id', () => {
+    for (const status of ['none', 'pending', 'guest', 'staff', 'revoked', 'unsupported'] as const) {
+      expect(tapDestination({ kind: 'deal_offer', route: 'deals', id: 'p-1' }, status), status).toEqual({
+        kind: 'deals',
+      });
+    }
+    expect(tapDestination({ kind: 'deal_offer', route: 'deals' }, 'guest')).toEqual({ kind: 'deals' });
+    expect(isStaffTap({ kind: 'deal_offer', route: 'deals', id: 'p-1' })).toBe(false);
+    // No reservation in a deal: the booking half answers nothing.
+    expect(tapDestination({ kind: 'deal_offer', route: 'deals', id: 'p-1' })).toBeNull();
   });
 });
 

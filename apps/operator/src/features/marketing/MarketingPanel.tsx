@@ -70,6 +70,8 @@ import { todayIso } from '../admin/menu/availability';
 import { useLocale } from '../../lib/i18n';
 import { ContentApprovalPanel } from '../content/ContentSection';
 import { PlanSummaryPanel } from '../plan/PlanSummary';
+import { DealIdeasPanel, ruleSentence } from './DealIdeasPanel';
+import { readRule as readDealRule } from './dealIdeasLogic';
 import { useToast } from '../../components/toast';
 import { Button, ErrorText, Field, Modal, Select, inputStyle } from '../../components/ui';
 import {
@@ -379,7 +381,9 @@ export function MarketingPanelScreen() {
                 {tr(STATUS_ACTION[forward] as never)}
               </Button>
             )}
-            {isEditable(c.status) && (
+            {/* A push campaign is a deal idea's (0427): its group, deal and words were
+                settled in the deal review, and Deal ideas stops it. */}
+            {isEditable(c.status) && c.channel !== 'push' && (
               <Button size="sm" kind="ghost" onClick={() => setEditing(c)}>
                 {tr('ws.owner.marketing.editCampaign')}
               </Button>
@@ -427,6 +431,11 @@ export function MarketingPanelScreen() {
           and the coming week in full; the whole month is one press away. */}
       <div style={{ marginBlockEnd: 'var(--tp-sp-5)' }}>
         <PlanSummaryPanel />
+      </div>
+      {/* Deal ideas (0427): suggested deals for a group of guests, approved
+          here and sent as a paced app notification. */}
+      <div style={{ marginBlockEnd: 'var(--tp-sp-5)' }}>
+        <DealIdeasPanel />
       </div>
 
       {campaigns.length > 0 && (
@@ -691,6 +700,9 @@ function MarketingRequestsPanel({ onPhotos }: { onPhotos: (paths: readonly strin
   );
 }
 
+/** A deal idea's group (0427), when this audience is one. */
+const dealRuleOf = (a: AudienceRow) => readDealRule(a.rule);
+
 /** Audiences are rules, so their reach is a live count, not a stored one. */
 function AudiencePanel({
   audiences,
@@ -735,15 +747,19 @@ function AudiencePanel({
                   <bdi>{locale === 'ar' ? a.nameAr : a.nameEn}</bdi>
                 </strong>
                 <span style={{ color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-sm)' }}>
-                  <RuleSummary rule={readRule(a.rule)} />
+                  {dealRuleOf(a) ? ruleSentence(dealRuleOf(a)!, tr, locale) : <RuleSummary rule={readRule(a.rule)} />}
                 </span>
               </span>
               <span style={{ fontSize: 'var(--tp-fs-sm)', fontVariantNumeric: 'tabular-nums' }}>
                 {tr('ws.owner.marketing.audienceReach', { count: formatNumber(a.reach, locale) })}
               </span>
-              <Button size="sm" kind="ghost" onClick={() => onEdit(a)}>
-                {tr('ws.owner.marketing.editAudience')}
-              </Button>
+              {/* A deal group (0427) is set in the deal review, never here: this
+                  editor knows only the 0073 keys and would drop its rule. */}
+              {!dealRuleOf(a) && (
+                <Button size="sm" kind="ghost" onClick={() => onEdit(a)}>
+                  {tr('ws.owner.marketing.editAudience')}
+                </Button>
+              )}
             </li>
           ))}
         </ul>

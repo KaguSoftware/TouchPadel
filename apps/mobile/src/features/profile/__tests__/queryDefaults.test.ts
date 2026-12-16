@@ -39,4 +39,8 @@ describe('the disk cache', () => {
   it('still writes the frame picker, which carries nothing personal', () => {
     expect(dehydrates(profileKeys.frames)).toBe(true);
   });
+
+  it('writes the deal notifications answer (0427): a yes or no, so a cold start never re-asks', () => {
+    expect(dehydrates(profileKeys.offersPush)).toBe(true);
+  });
 });

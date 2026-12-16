@@ -7,7 +7,11 @@
  * `src/smoke/auth.smoke.test.tsx` for what a case asserts and
  * `src/test/smokeCase.tsx` for how.
  */
+import { describe, expect, it } from '@jest/globals';
+import { within } from '@testing-library/react-native';
+import { makeT, type Locale } from '@touch/i18n';
 import { runSmokeCases, type SmokeCase } from '../test/smokeCase';
+import { renderRoute } from '../test/smoke';
 import {
   TEST_VENUE_ID,
   branchFixture,
@@ -22,6 +26,7 @@ import ChangePasswordScreen from '../../app/change-password';
 import DeleteAccountScreen from '../../app/delete-account';
 import AcceptTermsScreen from '../../app/accept-terms';
 import TermsReviewScreen from '../../app/terms-review';
+import SignUpScreen from '../../app/sign-up';
 
 const SIGNED_IN: [readonly unknown[], unknown][] = [
   [profileKeys.own, profileFixture()],
@@ -77,3 +82,48 @@ const CASES: SmokeCase[] = [
 ];
 
 runSmokeCases('profile screens', CASES);
+
+// ── Deal notifications (0427): Settings' switch and sign-up's box ───────────
+
+const LOCALES: Locale[] = ['en', 'ar'];
+
+describe.each(LOCALES)('deal notifications in %s', (locale) => {
+  const t = makeT(locale);
+
+  it('Settings has the "Deals and offers" switch, off by default, with its line', async () => {
+    const screen = renderRoute(SettingsScreen, {
+      locale,
+      session: 'in',
+      queryData: [...SIGNED_IN, [profileKeys.offersPush, { on: false, at: null, askedAt: null }]],
+    });
+    try {
+      const sw = await screen.findByTestId('settings.offers-push');
+      expect(sw.props.value).toBe(false);
+      expect(screen.getByText(t('settings.offersTitle'))).toBeTruthy();
+      expect(screen.getByText(t('settings.offersBody'))).toBeTruthy();
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('Settings shows no switch signed out, or before the answer is read', async () => {
+    const out = renderRoute(SettingsScreen, { locale, session: 'out', queryData: SIGNED_IN });
+    try {
+      await out.findByTestId('settings.language');
+      expect(out.queryByTestId('settings.offers-push')).toBeNull();
+    } finally {
+      out.unmount();
+    }
+  });
+
+  it("sign-up's last step has the deals box, unticked", () => {
+    const screen = renderRoute(SignUpScreen, { locale, session: 'in', params: { step: '2' } });
+    try {
+      const box = screen.getByTestId('sign-up.offers');
+      expect(box.props.accessibilityState).toEqual({ checked: false });
+      expect(within(box).getByText(t('auth.offersAgree'))).toBeTruthy();
+    } finally {
+      screen.unmount();
+    }
+  });
+});

@@ -211,7 +211,10 @@
     "waiter_calls": "table_read",
     "shop_sale_reward_earnings": "excluded: the Touch Shop sales reward each person earned in a closed business month and the wage month it is paid in (0355), money about a named person; never readable by the owner assistant or any LLM",
     "shop_sale_reward_rates": "excluded: the shop sales reward percent frozen on each settled shop tab (0355), wage bookkeeping read by no client; never readable by the owner assistant or any LLM",
-    "loyalty_reward_vouchers": "excluded: a reward a guest redeemed in the app and its single-use code (0415); the code is a bearer credential, so the table has no client grant and is never read by the owner assistant or any LLM"
+    "loyalty_reward_vouchers": "excluded: a reward a guest redeemed in the app and its single-use code (0415); the code is a bearer credential, so the table has no client grant and is never read by the owner assistant or any LLM",
+    "deal_ideas": "excluded: suggested deals for a group of guests and the owner's decision (0427); the owner reads them on Marketing through deal_ideas_overview",
+    "promotion_audience": "excluded: which guests may use a private deal (0427), a list of people; never readable by the owner assistant or any LLM",
+    "marketing_push_queue": "excluded: one row per guest of a push campaign and whether it went (0427), a list of people; the owner reads the counts through deal_ideas_overview"
   },
   "views": {
     "cafe_settings_public": "table_read",
@@ -1601,7 +1604,23 @@
     "loyalty_voucher_end": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "loyalty_voucher_json": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "voucher_code_new": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
-    "loyalty_voucher_sweep": "excluded: service_role only — the reward voucher sweep run by cron tp_reward_voucher_sweep (0415): expires vouchers nobody used and gives their points back, never called by a client"
+    "loyalty_voucher_sweep": "excluded: service_role only — the reward voucher sweep run by cron tp_reward_voucher_sweep (0415): expires vouchers nobody used and gives their points back, never called by a client",
+    "deal_rule_norm": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "deal_guest_facts": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "deal_segment_members": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "deal_reach": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "deal_venue": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "deal_send_plan": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "promotion_audience_ok": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "deal_ideas_store": "excluded: service_role only — the deal-ideas edge function writes a batch of suggestions (0427), never called by a client",
+    "marketing_push_release": "excluded: service_role only — the push queue run by cron tp_marketing_push_release (0427): hands each due campaign's next guests to the outbox, never called by a client",
+    "set_offers_push": "map:action",
+    "deal_idea_inputs": "map:action",
+    "deal_idea_preview": "map:action",
+    "deal_ideas_overview": "map:action",
+    "approve_deal_idea": "map:action",
+    "dismiss_deal_idea": "map:action",
+    "stop_deal_send": "map:action"
   },
   "routes": {
     "/admin": "map:page",
@@ -1712,7 +1731,8 @@
     "telegram-callback": "map:system",
     "telegram-diagnose": "map:system",
     "telegram-send": "map:system",
-    "ticket-begin": "map:system"
+    "ticket-begin": "map:system",
+    "deal-ideas": "map:system"
   },
   "cron_jobs": {
     "tp_assistant_index_prune": "map:system",
@@ -1748,7 +1768,8 @@
     "tp_tournament_sweep": "map:system",
     "tp_shop_reward_sweep": "map:system",
     "tp_venue_files_gc": "map:system",
-    "tp_reward_voucher_sweep": "map:system"
+    "tp_reward_voucher_sweep": "map:system",
+    "tp_marketing_push_release": "map:system"
   },
   "docs": {
     "API.md": "index:doc",

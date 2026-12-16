@@ -15,13 +15,13 @@ import { classifyUpdateFailure } from '../src/features/profile/changePasswordFlo
 import {
   useAcceptTerms,
   useSetAgeBand,
+  useSetOffersPush,
   useSetBirthDate,
   useUpdateProfile,
 } from '../src/features/profile/hooks';
 import { useSetMyGender } from '../src/features/matches/hooks';
 import { rpcErrorCode } from '../src/features/booking/errors';
 import { errorMessageOf, isTransportError } from '../src/lib/network';
-import { captureException } from '../src/lib/telemetry';
 import { useLocale } from '../src/i18n/LocaleProvider';
 import { space } from '../src/theme';
 import {
@@ -40,7 +40,9 @@ import { ageBandOf } from '../src/features/playProfile/logic';
 import { birthDateToLocalDate, isValidBirthDate } from '../src/features/profile/birthDate';
 import { namePatch, NAME_PART_MAX } from '../src/features/profile/names';
 import { PhoneField } from '../src/components/phone';
-import { ConsentCheckbox } from '../src/features/profile/ConsentCheckbox';
+import { ConsentCheckbox, OffersCheckbox } from '../src/features/profile/ConsentCheckbox';
+import { registerPushToken } from '../src/features/profile/push';
+import { addBreadcrumb, captureException } from '../src/lib/telemetry';
 import { SocialSignInBlock } from '../src/components/social';
 import { useToast } from '../src/components/overlays';
 import { GenderPicker } from '../src/components/GenderPicker';
@@ -60,6 +62,7 @@ const LAST_STEP = 2;
  *      set_my_age_band), so a guest who stops here still has a whole profile.
  *   2  email, password, language, Terms. Email and password are put on the same
  *      account (auth.updateUser); the Terms are recorded with accept_terms.
+ *      An optional, unticked box turns deal notifications on (set_offers_push, 0427).
  *
  * Steps 1 and 2 need the session the code created; step 0 stays mounted under
  * them, so its signed-out guard is lifted while `registering`.
@@ -80,6 +83,8 @@ function SignUpScreen({ step }: { step: number }) {
   const preferredLang: Locale = preferredLangDraft ?? locale;
   // 0153: the Terms consent, recorded once the account has its session.
   const [agreed, setAgreed] = useDraftField('agreed');
+  // 0427: deal notifications, asked for only when ticked.
+  const [offers, setOffers] = useDraftField('offers');
   const [, setRegistering] = useDraftField('registering');
   const [fieldErrors, setFieldErrors] = useDraftField('fieldErrors');
   const [error, setError] = useDraftField('error');
@@ -91,6 +96,7 @@ function SignUpScreen({ step }: { step: number }) {
   const setAgeBand = useSetAgeBand();
   const setBirth = useSetBirthDate();
   const acceptTerms = useAcceptTerms();
+  const setOffersPush = useSetOffersPush();
   const social = useSocialSignIn({
     onComplete: () => {
       toast(t('auth.welcomeBack'), 'info');
@@ -190,6 +196,19 @@ function SignUpScreen({ step }: { step: number }) {
       } catch (err) {
         captureException(err, { scope: 'consent.accept' });
         return setError(t('consent.failed'));
+      }
+      // 0427: the box was ticked, so deal notifications go on, and the OS is asked for push
+      // permission (a deal needs the token). Never blocks the sign-up: a failure here only means
+      // Points & rewards asks again later.
+      if (offers) {
+        try {
+          await setOffersPush.mutateAsync(true);
+          void registerPushToken().then((result) =>
+            addBreadcrumb('push.register', { result, reason: 'sign-up-offers' }),
+          );
+        } catch (err) {
+          captureException(err, { scope: 'signUp.offers' });
+        }
       }
       // The chosen language becomes the app language, then the welcome and the
       // continuation speak it.
@@ -332,6 +351,11 @@ function SignUpScreen({ step }: { step: number }) {
               testID="sign-up.terms"
               checked={agreed}
               onToggle={() => setAgreed((v) => !v)}
+            />
+            <OffersCheckbox
+              testID="sign-up.offers"
+              checked={offers}
+              onToggle={() => setOffers((v) => !v)}
             />
           </>
         ) : null}

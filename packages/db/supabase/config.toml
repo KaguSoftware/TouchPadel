@@ -7,11 +7,11 @@
 # Run everything through the workspace devDependency binary:
 #   pnpm --filter @touch/db db:start / db:reset / db:types
 
-project_id = "touchpadel"
+project_id = "touchpadel-di"
 
 [api]
 enabled = true
-port = 54321
+port = 58321
 # `app` is exposed so SECURITY DEFINER RPCs are callable via supabase-js
 # (`client.schema('app').rpc(...)`) and included in generated types.
 schemas = ["public", "app", "graphql_public"]
@@ -19,18 +19,18 @@ extra_search_path = ["public"]
 max_rows = 1000
 
 [db]
-port = 54322
-shadow_port = 54320
+port = 58322
+shadow_port = 58320
 major_version = 17
 
 [studio]
 enabled = true
-port = 54323
+port = 58323
 
 # Local mail-catcher: email verification flows in dev land here.
 [inbucket]
 enabled = true
-port = 54324
+port = 58324
 
 [storage]
 enabled = true
@@ -235,6 +235,9 @@ verify_jwt = false                          # the local stand-in payment page, o
 verify_jwt = true                           # the guest's own session JWT; ticket_payment_prepare re-checks the caller's profile
 [functions.lesson-begin]
 verify_jwt = true                           # the guest's own session JWT; lesson_payment_prepare re-checks the enrolment's owner
+
+[functions.deal-ideas]
+verify_jwt = true                           # the owner's session; requireStaffRole(['owner']) inside (0427)
 
 # Edge runtime policy for `supabase functions serve` ONLY (hosted always keeps
 # workers alive). The default `oneshot` spins a fresh worker per request, so an

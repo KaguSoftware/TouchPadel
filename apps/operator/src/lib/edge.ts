@@ -35,7 +35,9 @@ export type EdgeFunctionName =
   // The owner's Launch of a new item (build-contracts-2026-09-23 §2.20, §5.3).
   | 'protocol-action'
   // Goods in's scanned receipts (0237): reads one with the connected model.
-  | 'receipt-scan';
+  | 'receipt-scan'
+  // Marketing's deal ideas (0427): one structured call, the owner only.
+  | 'deal-ideas';
 
 /** The HTTP class of a failed edge call (statusToEdgeCode). */
 export type EdgeErrorCode =
@@ -189,6 +191,8 @@ export const EDGE_TIMEOUT_MS: Partial<Record<EdgeFunctionName, number | null>> =
   'assistant-index': 120_000,
   'telegram-diagnose': 30_000,
   'receipt-scan': 90_000,
+  // One model call under a 60 s server timer, plus the reads and the store.
+  'deal-ideas': 90_000,
 };
 
 /** The deadline a call to `fn` gets when its caller names none. */

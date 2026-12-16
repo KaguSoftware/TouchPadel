@@ -5,7 +5,8 @@
 export const MARKETING_QUERY_KEY = ['marketing', 'overview'] as const;
 
 export type CampaignStatus = 'draft' | 'scheduled' | 'live' | 'ended' | 'cancelled';
-export type MarketingChannel = 'telegram' | 'guest_site' | 'in_venue';
+/** 'push' (0426): an app notification, only ever a deal idea's campaign (0427). */
+export type MarketingChannel = 'telegram' | 'guest_site' | 'in_venue' | 'push';
 
 export interface CampaignPerformance {
   sends: number;

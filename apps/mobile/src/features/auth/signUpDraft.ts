@@ -32,6 +32,8 @@ export interface SignUpDraft {
   /** null until chosen: the app language decides. */
   preferredLang: Locale | null;
   agreed: boolean;
+  /** 0427: "Send me deals and offers by notification", unticked by default. */
+  offers: boolean;
   /** The code was asked for: a session may land under the first step. */
   registering: boolean;
   fieldErrors: FieldErrors;
@@ -49,6 +51,7 @@ const initial = (): SignUpDraft => ({
   password: '',
   preferredLang: null,
   agreed: false,
+  offers: false,
   registering: false,
   fieldErrors: {},
   error: null,

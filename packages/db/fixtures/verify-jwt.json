@@ -19,6 +19,7 @@
     "protocol-action": true,
     "receipt-scan": true,
     "release-review": true,
+    "deal-ideas": true,
     "replay": true,
     "send-push": true,
     "send-sms-otp": false,

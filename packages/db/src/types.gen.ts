@@ -628,6 +628,21 @@ export type Database = {
         Args: { p_list: number; p_pct: number }
         Returns: number
       }
+      approve_deal_idea: {
+        Args: {
+          p_body_ar: string
+          p_body_en: string
+          p_id: string
+          p_per_minute?: number
+          p_percent: number
+          p_rule: Json
+          p_send_at: string
+          p_title_ar: string
+          p_title_en: string
+          p_valid_days: number
+        }
+        Returns: Json
+      }
       archive_checklist: {
         Args: { p_expected_version: number; p_template_id: string }
         Returns: Json
@@ -1799,6 +1814,41 @@ export type Database = {
       }
       day_close_online: { Args: { p_day_session_id?: string }; Returns: Json }
       day_close_shop: { Args: { p_day_session_id?: string }; Returns: Json }
+      deal_guest_facts: {
+        Args: { p_rule: Json; p_venue: string }
+        Returns: {
+          cafe_iqd: number
+          court_iqd: number
+          first_day: string
+          profile_id: string
+          spend_iqd: number
+          visits: number
+          visits_365: number
+          visits_before: number
+          visits_recent: number
+        }[]
+      }
+      deal_idea_inputs: { Args: never; Returns: Json }
+      deal_idea_preview: {
+        Args: { p_per_minute?: number; p_rule: Json; p_send_at: string }
+        Returns: Json
+      }
+      deal_ideas_overview: { Args: never; Returns: Json }
+      deal_ideas_store: {
+        Args: { p_ideas: Json; p_source: string; p_venue: string }
+        Returns: Json
+      }
+      deal_reach: { Args: { p_ids: string[] }; Returns: Json }
+      deal_rule_norm: { Args: { p_rule: Json }; Returns: Json }
+      deal_segment_members: {
+        Args: { p_rule: Json; p_venue: string }
+        Returns: string[]
+      }
+      deal_send_plan: {
+        Args: { p_per_minute: number; p_reachable: number; p_send_at: string }
+        Returns: Json
+      }
+      deal_venue: { Args: never; Returns: string }
       decide_content: {
         Args: {
           p_decision: string
@@ -2145,6 +2195,7 @@ export type Database = {
       }
       discard_count: { Args: { p_count_id: string }; Returns: Json }
       discard_staff_media: { Args: { p_paths: string[] }; Returns: number }
+      dismiss_deal_idea: { Args: { p_id: string }; Returns: Json }
       duplicate_account_groups: { Args: never; Returns: Json }
       duplicate_groups_internal: {
         Args: never
@@ -3185,6 +3236,7 @@ export type Database = {
       }
       marketing_plan_settle: { Args: { p_plan: string }; Returns: undefined }
       marketing_plan_venue: { Args: { p_venue_id: string }; Returns: string }
+      marketing_push_release: { Args: never; Returns: Json }
       marketing_requests_page: {
         Args: {
           p_filter?: string
@@ -3971,6 +4023,10 @@ export type Database = {
       promotion_amount_iqd: {
         Args: { p_base: number; p_type: string; p_value: number }
         Returns: number
+      }
+      promotion_audience_ok: {
+        Args: { p_customer: string; p_promotion: string }
+        Returns: boolean
       }
       promotion_base_iqd: {
         Args: { p_scope: Json; p_tab_id: string }
@@ -5103,6 +5159,7 @@ export type Database = {
         Returns: Json
       }
       set_my_username: { Args: { p_username: string }; Returns: Json }
+      set_offers_push: { Args: { p_on: boolean }; Returns: Json }
       set_opening_hours: {
         Args: {
           p_closed_dates?: string[]
@@ -5506,6 +5563,7 @@ export type Database = {
         Returns: Json
       }
       stock_today: { Args: { p_venue_id?: string }; Returns: Json }
+      stop_deal_send: { Args: { p_campaign_id: string }; Returns: Json }
       stop_protocol: {
         Args: { p_note: string; p_run_id: string }
         Returns: Json
@@ -8775,6 +8833,94 @@ export type Database = {
           },
         ]
       }
+      deal_ideas: {
+        Row: {
+          batch_id: string
+          body_ar: string
+          body_en: string
+          campaign_id: string | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          percent: number
+          rule: Json
+          send_hour: number
+          source: string
+          status: string
+          title_ar: string
+          title_en: string
+          valid_days: number
+          venue_id: string
+          why_ar: string
+          why_en: string
+        }
+        Insert: {
+          batch_id: string
+          body_ar: string
+          body_en: string
+          campaign_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          percent: number
+          rule: Json
+          send_hour: number
+          source: string
+          status?: string
+          title_ar: string
+          title_en: string
+          valid_days: number
+          venue_id?: string
+          why_ar?: string
+          why_en?: string
+        }
+        Update: {
+          batch_id?: string
+          body_ar?: string
+          body_en?: string
+          campaign_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          percent?: number
+          rule?: Json
+          send_hour?: number
+          source?: string
+          status?: string
+          title_ar?: string
+          title_en?: string
+          valid_days?: number
+          venue_id?: string
+          why_ar?: string
+          why_en?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_ideas_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_ideas_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_ideas_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       degraded_periods: {
         Row: {
           detected_by: string
@@ -11251,6 +11397,7 @@ export type Database = {
           channel: Database["public"]["Enums"]["marketing_channel"]
           created_at: string
           created_by: string
+          deal_idea_id: string | null
           ends_at: string | null
           id: string
           images: string[]
@@ -11259,6 +11406,9 @@ export type Database = {
           name_en: string
           promotion_id: string | null
           protocol_run_id: string | null
+          push_per_minute: number | null
+          push_title_ar: string | null
+          push_title_en: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["campaign_status"]
           suggested_at: string | null
@@ -11274,6 +11424,7 @@ export type Database = {
           channel: Database["public"]["Enums"]["marketing_channel"]
           created_at?: string
           created_by: string
+          deal_idea_id?: string | null
           ends_at?: string | null
           id?: string
           images?: string[]
@@ -11282,6 +11433,9 @@ export type Database = {
           name_en: string
           promotion_id?: string | null
           protocol_run_id?: string | null
+          push_per_minute?: number | null
+          push_title_ar?: string | null
+          push_title_en?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["campaign_status"]
           suggested_at?: string | null
@@ -11297,6 +11451,7 @@ export type Database = {
           channel?: Database["public"]["Enums"]["marketing_channel"]
           created_at?: string
           created_by?: string
+          deal_idea_id?: string | null
           ends_at?: string | null
           id?: string
           images?: string[]
@@ -11305,6 +11460,9 @@ export type Database = {
           name_en?: string
           promotion_id?: string | null
           protocol_run_id?: string | null
+          push_per_minute?: number | null
+          push_title_ar?: string | null
+          push_title_en?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["campaign_status"]
           suggested_at?: string | null
@@ -11713,6 +11871,64 @@ export type Database = {
           },
           {
             foreignKeyName: "marketing_plans_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_push_queue: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          id: number
+          outbox_id: number | null
+          profile_id: string
+          reason: string | null
+          released_at: string | null
+          status: string
+          venue_id: string
+        }
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          id?: never
+          outbox_id?: number | null
+          profile_id: string
+          reason?: string | null
+          released_at?: string | null
+          status?: string
+          venue_id?: string
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          id?: never
+          outbox_id?: number | null
+          profile_id?: string
+          reason?: string | null
+          released_at?: string | null
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_push_queue_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_push_queue_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_push_queue_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -13802,6 +14018,9 @@ export type Database = {
           level_confirmed_by: string | null
           level_confirmed_role: string | null
           level_note: string | null
+          offers_push: boolean
+          offers_push_asked_at: string | null
+          offers_push_at: string | null
           payment_sandbox: boolean
           phone: string | null
           phone_key: string | null
@@ -13837,6 +14056,9 @@ export type Database = {
           level_confirmed_by?: string | null
           level_confirmed_role?: string | null
           level_note?: string | null
+          offers_push?: boolean
+          offers_push_asked_at?: string | null
+          offers_push_at?: string | null
           payment_sandbox?: boolean
           phone?: string | null
           phone_key?: string | null
@@ -13872,6 +14094,9 @@ export type Database = {
           level_confirmed_by?: string | null
           level_confirmed_role?: string | null
           level_note?: string | null
+          offers_push?: boolean
+          offers_push_asked_at?: string | null
+          offers_push_at?: string | null
           payment_sandbox?: boolean
           phone?: string | null
           phone_key?: string | null
@@ -13891,6 +14116,39 @@ export type Database = {
             columns: ["level_confirmed_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      promotion_audience: {
+        Row: {
+          added_at: string
+          profile_id: string
+          promotion_id: string
+        }
+        Insert: {
+          added_at?: string
+          profile_id: string
+          promotion_id: string
+        }
+        Update: {
+          added_at?: string
+          profile_id?: string
+          promotion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_audience_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_audience_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
             referencedColumns: ["id"]
           },
         ]
@@ -13981,6 +14239,7 @@ export type Database = {
         Row: {
           app_blurb_ar: string | null
           app_blurb_en: string | null
+          audience_only: boolean
           auto: boolean
           code_single_use: boolean
           created_at: string
@@ -14006,6 +14265,7 @@ export type Database = {
         Insert: {
           app_blurb_ar?: string | null
           app_blurb_en?: string | null
+          audience_only?: boolean
           auto?: boolean
           code_single_use?: boolean
           created_at?: string
@@ -14031,6 +14291,7 @@ export type Database = {
         Update: {
           app_blurb_ar?: string | null
           app_blurb_en?: string | null
+          audience_only?: boolean
           auto?: boolean
           code_single_use?: boolean
           created_at?: string
@@ -19854,7 +20115,7 @@ export type Database = {
       cancellation_actor: "guest" | "staff"
       day_status: "open" | "closing" | "closed"
       ingredient_kind: "purchased" | "prepared" | "retail"
-      marketing_channel: "telegram" | "guest_site" | "in_venue"
+      marketing_channel: "telegram" | "guest_site" | "in_venue" | "push"
       movement_type:
         | "goods_in"
         | "production_in"
@@ -20052,7 +20313,7 @@ export const Constants = {
       cancellation_actor: ["guest", "staff"],
       day_status: ["open", "closing", "closed"],
       ingredient_kind: ["purchased", "prepared", "retail"],
-      marketing_channel: ["telegram", "guest_site", "in_venue"],
+      marketing_channel: ["telegram", "guest_site", "in_venue", "push"],
       movement_type: [
         "goods_in",
         "production_in",

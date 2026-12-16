@@ -42,6 +42,7 @@ import type { StaffStatusKind } from '../staff/status';
 import { isGuestPushKind } from '../matches/pushRoutes';
 import { isLessonPushKind } from '../coaching/pushRoutes';
 import { isTournamentPushKind } from '../tournaments/pushRoutes';
+import { isDealPushKind } from '../loyalty/pushRoutes';
 import {
   isGuestTap,
   isStaffTap,
@@ -356,6 +357,10 @@ export function installNotificationHandler(opts: {
   onOpenTournament?: (tournamentId: string) => void;
   /** A tournament push arrived while the app was in the foreground. */
   onTournamentNotice?: () => void;
+  /** A `deals` push tapped (0427): open Points & rewards, where the deal is listed. */
+  onOpenDeals?: () => void;
+  /** A deal push arrived while the app was in the foreground. */
+  onDealNotice?: () => void;
 }): () => void {
   let cancelled = false;
   let remove: (() => void) | null = null;
@@ -410,6 +415,9 @@ export function installNotificationHandler(opts: {
           } else if (dest?.kind === 'tournament' && opts.onOpenTournament) {
             addBreadcrumb('push.open', { kind: data?.kind, route: 'tournament' });
             opts.onOpenTournament(dest.id);
+          } else if (dest?.kind === 'deals' && opts.onOpenDeals) {
+            addBreadcrumb('push.open', { kind: data?.kind, route: 'deals' });
+            opts.onOpenDeals();
           } else {
             addBreadcrumb('push.open.noRoute', { kind: data?.kind });
           }
@@ -446,11 +454,12 @@ export function installNotificationHandler(opts: {
       // instead of waiting for their next poll. A coaching push
       // (outbox_lesson_kinds) is a guest kind too, and refreshes the lessons,
       // never the matches (coaching guest.md §4.11). A tournament push
-      // refreshes the tournaments, and only them.
+      // refreshes the tournaments, and only them. A deal (0427) refreshes the deals.
       const received = Notifications.addNotificationReceivedListener((notification) => {
         const data = notification.request.content.data as PushTapData | undefined;
         if (isLessonPushKind(data?.kind)) opts.onLessonNotice?.();
         else if (isTournamentPushKind(data?.kind)) opts.onTournamentNotice?.();
+        else if (isDealPushKind(data?.kind)) opts.onDealNotice?.();
         else if (isGuestPushKind(data?.kind)) opts.onMatchNotice?.();
       });
       remove = () => {

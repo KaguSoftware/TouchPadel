@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@touch/db';
 import type { Locale } from '@touch/i18n';
 import type { AgeBand } from '../playProfile/logic';
+import { parseOffersPush, type OffersPush } from './offersPush';
 
 type Client = SupabaseClient<Database>;
 
@@ -137,6 +138,41 @@ export async function clearPushToken(client: Client, uid: string): Promise<void>
   } catch {
     /* best effort: sign-out proceeds regardless */
   }
+}
+
+/**
+ * Deal notifications (0427): the guest's own three columns (column-granted on their row). A
+ * server without 0427 (42703 / 42501) reads as null: not known, so Settings shows no switch and
+ * Points & rewards asks nothing. Never part of fetchOwnProfile, whose fallbacks keep sign-in
+ * working; a fault here must not cost the profile.
+ */
+export async function fetchOffersPush(client: Client): Promise<OffersPush | null> {
+  const { data: userData } = await client.auth.getUser();
+  const uid = userData.user?.id;
+  if (!uid) return null;
+  const { data, error } = await client
+    .from('profiles')
+    .select('offers_push, offers_push_at, offers_push_asked_at')
+    .eq('id', uid)
+    .maybeSingle();
+  if (error) {
+    if (isMissingPlayColumns(error)) return null;
+    throw error;
+  }
+  return parseOffersPush(data);
+}
+
+/**
+ * app.set_offers_push (0427): on or off. Stamps `offers_push_asked_at` the first time, so a "Not
+ * now" is an answer too. AUTH_REQUIRED, ACCOUNT_REQUIRED (an anonymous session) and
+ * INVALID_ARGUMENT are thrown as they came.
+ */
+export async function setOffersPush(client: Client, on: boolean): Promise<OffersPush> {
+  const { data, error } = await client.schema('app').rpc('set_offers_push', { p_on: on });
+  if (error) throw error;
+  const parsed = parseOffersPush(data);
+  if (!parsed) throw new Error('OFFERS_PUSH_MALFORMED');
+  return parsed;
 }
 
 /**

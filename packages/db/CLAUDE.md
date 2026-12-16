@@ -17,6 +17,43 @@ is a line in that file.
 
 ## Migrations
 
+- **0426–0427 (2026-11-15, marketing_push_channel + deal_ideas; Majed: suggest deals for groups
+  of guests, approve with a short step that says how many it sends to, send the push at a set
+  time through a queue, never to everyone at once; guests opt IN, also on sign-up):** 0426 adds
+  `marketing_channel` value `push` (its own file). 0427: `profiles.offers_push` (default false),
+  `offers_push_at`, `offers_push_asked_at` (column-granted, written only by the guest's
+  `set_offers_push(p_on)`); `promotions.audience_only` + table `promotion_audience` (who may use a
+  private deal; `upsert_promotion` never writes the flag, so an edit keeps it private) and the
+  internal `app.promotion_audience_ok(promotion, customer)`; tables `deal_ideas` (suggested |
+  approved | dismissed, owner read, `zz_branch_guard`) and `marketing_push_queue` (pending | sent |
+  skipped with reason | cancelled, owner read, `zz_branch_guard`); `marketing_campaigns.push_title_en`
+  / `_ar`, `push_per_minute` (10–300, `marketing_campaigns_push_chk`), `deal_idea_id`. A group is a
+  rule in ONE language, `app.deal_rule_norm` (closed segments big_spenders | slipping | new_guests |
+  court_only | cafe_only with bounded integers; a stray key is BAD_RULE, never ignored), counted by
+  `app.deal_segment_members` over `app.deal_guest_facts` (settled tabs of the last 365 days, the
+  guest's own and their bookings', 0369's reading, staff and deleted accounts out). Owner RPCs at
+  the analysed branch (`app.deal_venue`): `deal_idea_inputs` (counts and averages per group only,
+  SEC-29; the suggester's whole input), `deal_idea_preview`, `deal_ideas_overview`,
+  `approve_deal_idea` (freezes the group: private percent promotion on the café bill, in the app,
+  once per guest, from the send time; audience + `push` campaign + one queue row per guest;
+  AUDIENCE_EMPTY, SEND_TIME_INVALID 2 minutes to 14 days, SUBMISSION_DECIDED), `dismiss_deal_idea`,
+  `stop_deal_send` (cancels pending; before anything went out the campaign is cancelled and the deal
+  switched off). Service role: `deal_ideas_store` (the edge function's writer, re-checks every idea)
+  and `marketing_push_release` (cron `tp_marketing_push_release`, every minute, `ensure_cron`):
+  per due campaign at most `push_per_minute` rows FOR UPDATE SKIP LOCKED into `notification_outbox`
+  kind **`deal_offer`** (payload carries the owner's approved title/body EN/AR; copy is
+  `send-push/dealMessage.ts`, not a string table; route `deals`, appended to
+  `_shared/guest-push.json` `routes`), skips who no longer said yes / has no device / deleted, one
+  `marketing_sends` row a minute, scheduled → live, then one `push_nudge`. **0427 holds the
+  outbox kind CHECK** (0299 no longer; 18 kinds, `tests/outbox-kinds.test.ts` MARKETING_KINDS),
+  **`marketing_audience_reach`** (0073 no longer: a rule with `segment` counts the deal group),
+  **`loyalty_ladder_json`, `eligible_promotions`, `my_deals`, `pick_deal`** (0410 no longer) and
+  **`set_tab_customer`** (0308 no longer): a private deal is on nobody's ladder, listed and pickable
+  only by its group (DEAL_UNAVAILABLE otherwise, as unknown), offered at a till only for a customer
+  in it, and dropped when the bill moves to someone outside it. Edge function `deal-ideas`
+  (owner, `venue_scope` in the body, `llm_begin_request` + `llm_record_usage` surface
+  `deal_ideas`, `DEAL_IDEAS_MODEL=fake` only on a local stack or `ALLOW_FAKE_IDEAS=1`; every
+  number in the model's words must be the idea's own percent or days). `tests/deal-ideas.test.ts`.
 - **0416 (2026-11-13, loyalty_card_colors; Majed: the cards are white (the starter card), Touch
   Padel green, Touch Padel blue, then black):** `loyalty_tiers_color` also takes `white`, `green`,
   `blue`; the 0376 metals stay valid but the operator offers only `CARD_LADDER`

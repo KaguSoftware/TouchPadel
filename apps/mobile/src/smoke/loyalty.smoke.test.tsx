@@ -839,3 +839,90 @@ describe.each(LOCALES)('loyalty states in %s', (locale) => {
     }
   });
 });
+
+// ── Deal notifications (0427): the one-time question above the deals ────────
+
+const OFFERS_NEVER = { on: false, at: null, askedAt: null };
+const OFFERS_ANSWERED = { on: false, at: '2026-11-15T10:00:00.000Z', askedAt: '2026-11-15T10:00:00.000Z' };
+const offersAnswer = (on: boolean) => ({
+  data: { offers_push: on, offers_push_at: '2026-11-15T10:00:00.000Z', offers_push_asked_at: '2026-11-15T10:00:00.000Z' },
+  error: null,
+});
+
+describe.each(LOCALES)('the deal notifications question in %s', (locale) => {
+  const t = makeT(locale);
+
+  it('asks an account that never answered, in its words, above the deals', () => {
+    const screen = renderRoute(LoyaltyScreen, {
+      locale,
+      session: 'in',
+      queryData: [...homeSeeds(), [profileKeys.offersPush, OFFERS_NEVER]],
+    });
+    try {
+      const card = screen.getByTestId('loyalty.offers-ask');
+      expect(within(card).getByText(t('loyalty.guest.deals.ask.title'))).toBeTruthy();
+      expect(within(card).getByText(t('loyalty.guest.deals.ask.body'))).toBeTruthy();
+      expect(within(screen.getByTestId('loyalty.offers-ask.yes')).getByText(t('loyalty.guest.deals.ask.yes'))).toBeTruthy();
+      expect(within(screen.getByTestId('loyalty.offers-ask.no')).getByText(t('loyalty.guest.deals.ask.no'))).toBeTruthy();
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('asks again never once answered, and nothing before the answer is read', () => {
+    const answered = renderRoute(LoyaltyScreen, {
+      locale,
+      session: 'in',
+      queryData: [...homeSeeds(), [profileKeys.offersPush, OFFERS_ANSWERED]],
+    });
+    try {
+      expect(answered.queryByTestId('loyalty.offers-ask')).toBeNull();
+    } finally {
+      answered.unmount();
+    }
+    const unread = renderRoute(LoyaltyScreen, { locale, session: 'in', queryData: homeSeeds() });
+    try {
+      expect(unread.queryByTestId('loyalty.offers-ask')).toBeNull();
+    } finally {
+      unread.unmount();
+    }
+  });
+
+  it('"Not now" saves a no and the card leaves', async () => {
+    const rpc = stubAppRpc(offersAnswer(false));
+    const screen = renderRoute(LoyaltyScreen, {
+      locale,
+      session: 'in',
+      queryData: [...homeSeeds(), [profileKeys.offersPush, OFFERS_NEVER]],
+    });
+    try {
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('loyalty.offers-ask.no'));
+      });
+      await waitFor(() => expect(screen.queryByTestId('loyalty.offers-ask')).toBeNull(), { timeout: 3000 });
+      expect(rpc).toHaveBeenCalledWith('set_offers_push', { p_on: false });
+      expect(rpc).toHaveBeenCalledTimes(1);
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('"Yes, send me deals" turns them on and the card leaves', async () => {
+    const rpc = stubAppRpc(offersAnswer(true));
+    const screen = renderRoute(LoyaltyScreen, {
+      locale,
+      session: 'in',
+      queryData: [...homeSeeds(), [profileKeys.offersPush, OFFERS_NEVER]],
+    });
+    try {
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('loyalty.offers-ask.yes'));
+      });
+      await waitFor(() => expect(screen.queryByTestId('loyalty.offers-ask')).toBeNull(), { timeout: 3000 });
+      expect(rpc).toHaveBeenCalledWith('set_offers_push', { p_on: true });
+      expect(screen.client.getQueryData(profileKeys.offersPush)).toMatchObject({ on: true });
+    } finally {
+      screen.unmount();
+    }
+  });
+});

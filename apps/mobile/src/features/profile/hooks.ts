@@ -2,15 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import type { AgeBand } from '../playProfile/logic';
 import type { ProfileRow } from './api';
+import type { OffersPush } from './offersPush';
 import {
   checkUsername,
   fetchMyBirthDate,
   fetchMyFrames,
+  fetchOffersPush,
   fetchOwnProfile,
   setMyAgeBand,
   setMyBirthDate,
   setMyFrame,
   setMyUsername,
+  setOffersPush,
   suggestUsername,
   updateOwnProfile,
 } from './api';
@@ -31,6 +34,12 @@ export const profileKeys = {
   usernameSuggestion: ['username-check', 'suggest'] as const,
   /** 0314: the frame picker (closed list + what is unlocked). */
   frames: ['own-frames'] as const,
+  /**
+   * 0427: deal notifications, on or off and whether the guest was ever asked. Kept on disk like
+   * the frames: a yes or no carries nothing personal, and a cold start then does not flash the
+   * one-time question at someone who already answered it.
+   */
+  offersPush: ['own-offers-push'] as const,
 };
 
 export function useOwnProfile(enabled: boolean) {
@@ -203,6 +212,41 @@ export function useSetFrame() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: profileKeys.own });
       void queryClient.invalidateQueries({ queryKey: profileKeys.frames });
+    },
+  });
+}
+
+/** Deal notifications (0427). `enabled` false for a signed-out or anonymous session. */
+export function useOffersPush(enabled: boolean) {
+  return useQuery({
+    queryKey: profileKeys.offersPush,
+    queryFn: () => fetchOffersPush(supabase),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Turns deal notifications on or off. Optimistic, as the staff alerts switch is: the switch moves
+ * at once, goes back if the write fails, and takes the server's answer (which stamps the first
+ * answer's time) when it lands. The screen says why on a failure.
+ */
+export function useSetOffersPush() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ['set-offers-push'],
+    mutationFn: (on: boolean) => setOffersPush(supabase, on),
+    onMutate: async (on: boolean) => {
+      await queryClient.cancelQueries({ queryKey: profileKeys.offersPush });
+      const before = queryClient.getQueryData<OffersPush | null>(profileKeys.offersPush);
+      if (before) queryClient.setQueryData<OffersPush>(profileKeys.offersPush, { ...before, on });
+      return { before };
+    },
+    onSuccess: (prefs) => {
+      queryClient.setQueryData(profileKeys.offersPush, prefs);
+    },
+    onError: (_err, _on, ctx) => {
+      if (ctx?.before !== undefined) queryClient.setQueryData(profileKeys.offersPush, ctx.before);
     },
   });
 }

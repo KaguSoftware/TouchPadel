@@ -163,6 +163,11 @@ const GUEST_DATA: Record<string, Record<string, Field>> = {
     // 0241: set by hand on the store review account only (its deposits go to
     // Qi's sandbox). A switch, identifies nobody.
     payment_sandbox: n,
+    // 0427: the guest's yes or no to deal notifications and when they said it. A
+    // preference, identifies nobody (App Store 4.5.4 asks for exactly this record).
+    offers_push: n,
+    offers_push_at: n,
+    offers_push_asked_at: n,
     // 0303 (loyalty contracts §1.1): app.phone_canon(phone), kept by the zz_phone_key trigger;
     // unique among live profiles (0304). The tombstone UPDATE nulls phone, so the trigger
     // nulls it too.
@@ -596,6 +601,17 @@ const GUEST_DATA: Record<string, Record<string, Field>> = {
   },
   // 0415: a reward the guest redeemed in the app, the single-use code the till scans for it, and
   // what it became. It lives 15 minutes; used, cancelled or expired it is part of the points trail.
+  // 0427: a private deal's group, frozen at approval: the club offered this guest a deal because
+  // of what they spent or how often they came. Kept with the deal's redemptions.
+  promotion_audience: {
+    promotion_id: { category: 'Purchase history', why: 'a private deal the club offered this guest because of their spend or visits', onDelete: 'keep' },
+    profile_id: n, added_at: n,
+  },
+  // 0427: whether a deal notification of a campaign went to this guest, or why not.
+  marketing_push_queue: {
+    id: n, venue_id: n, profile_id: n, outbox_id: n, released_at: n, created_at: n, status: n, reason: n,
+    campaign_id: { category: 'App activity', why: 'which deal notification the club sent this guest, and when', onDelete: 'keep' },
+  },
   loyalty_reward_vouchers: {
     id: n, profile_id: n, reward_id: n, venue_id: n,
     code: { category: 'Device or other IDs', why: 'the one-time code under the reward QR the till scans; spent or dead within 16 minutes', onDelete: 'keep' },
