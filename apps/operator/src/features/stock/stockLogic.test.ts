@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  boxSizeOf,
+  joinBoxes,
+  splitBoxes,
   ALERT_ORDER,
   alertKind,
   countEntryState,
@@ -246,5 +249,31 @@ describe('counts (F-35, F-36)', () => {
     expect(countFixReason(['12', '', undefined])).toBeNull();
     expect(countFixReason(['١٢'])).toBe('englishDigits');
     expect(countFixReason(['-3'])).toBe('invalid');
+  });
+});
+
+describe('boxes and loose pieces (eggs, 30 to a box)', () => {
+  it('splits only pieces with a whole box size', () => {
+    expect(boxSizeOf({ unit: 'pc', pack_size: 30 })).toBe(30);
+    expect(boxSizeOf({ unit: 'pc', pack_size: 8 })).toBe(8);
+    expect(boxSizeOf({ unit: 'g', pack_size: 1000 })).toBeNull();
+    expect(boxSizeOf({ unit: 'pc', pack_size: null })).toBeNull();
+    expect(boxSizeOf({ unit: 'pc', pack_size: 1 })).toBeNull();
+    expect(boxSizeOf({ unit: 'pc', pack_size: 2.5 })).toBeNull();
+    expect(boxSizeOf(null)).toBeNull();
+  });
+  it('10 boxes and 6 eggs are 306, and back', () => {
+    expect(splitBoxes(306, 30)).toEqual({ boxes: 10, loose: 6 });
+    expect(splitBoxes(300, 30)).toEqual({ boxes: 10, loose: 0 });
+    expect(splitBoxes(303 - 3, 30)).toEqual({ boxes: 10, loose: 0 });
+    expect(splitBoxes(297, 30)).toEqual({ boxes: 9, loose: 27 });
+    expect(splitBoxes(29, 30)).toEqual({ boxes: 0, loose: 29 });
+    expect(splitBoxes(-4, 30)).toEqual({ boxes: 0, loose: -4 });
+    expect(joinBoxes('10', '6', 30)).toBe('306');
+    expect(joinBoxes('', '35', 30)).toBe('35');
+    expect(joinBoxes('1', '', 8)).toBe('8');
+    expect(joinBoxes('', '', 30)).toBe('');
+    expect(joinBoxes('1.5', '', 30)).toBeNull();
+    expect(joinBoxes('x', '2', 30)).toBeNull();
   });
 });

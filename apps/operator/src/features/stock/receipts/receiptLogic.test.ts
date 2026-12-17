@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   baseQty,
   conversion,
+  conversionOf,
+  printedPack,
+  unitLooksWrong,
   confirmLines,
   draftFromLine,
   draftsTotal,
@@ -87,15 +90,70 @@ describe('a read line into a draft', () => {
     expect(baseQty(3, null, sugar)).toBeNull();
     expect(baseQty(0, 'kg', sugar)).toBeNull();
     expect(baseQty(1, 'pack', { ...sugar, pack_size: null })).toBeNull();
-    // A unit word nobody knows is never taken as pieces: "2 dozen eggs" is not 2 eggs.
-    expect(baseQty(2, 'dozen', eggs)).toBeNull();
-    expect(baseQty(2, 'درزن', eggs)).toBeNull();
+    // A dozen is twelve; a unit word nobody knows is never taken as pieces.
+    expect(baseQty(2, 'dozen', eggs)).toBe(24);
+    expect(baseQty(2, 'درزن', eggs)).toBe(24);
+    expect(baseQty(2, 'bunch', eggs)).toBeNull();
     expect(baseQty(24, '  ', eggs)).toBe(24);
     expect(conversion('box', eggs)).toBe('packs');
     expect(conversion('btl', syrup)).toBe('packs');
     expect(conversion(null, eggs)).toBe('pieces');
     expect(conversion('kg', sugar)).toBe('measure');
-    expect(conversion('dozen', eggs)).toBeNull();
+    expect(conversion('dozen', eggs)).toBe('pieces');
+    expect(conversion('bunch', eggs)).toBeNull();
+  });
+
+  it('reads units however they are written: plurals, glued numbers, two words', () => {
+    expect(readUnit('5kg')).toBe('kg');
+    expect(readUnit('كيلو غرام')).toBe('kg');
+    expect(readUnit('كيلوات')).toBe('kg');
+    expect(readUnit('لترات')).toBe('l');
+    expect(readUnit('كراتين')).toBe('pack');
+    expect(readUnit('طبقة')).toBe('pack');
+    expect(readUnit('طبقه')).toBe('pack');
+    expect(readUnit('حبات')).toBe('count');
+    expect(readUnit('٣ قطع')).toBe('count');
+    expect(readUnit('Cartons')).toBe('pack');
+    expect(readUnit('kg box')).toBeNull(); // two kinds at once: not guessed
+  });
+
+  it('sizes a pack from the receipt wording before the item box size', () => {
+    const flour: StockIngredient = { id: 'flour', unit: 'g', pack_size: 1000, pack_cost_iqd: 1500 };
+    const pepsi: StockIngredient = { id: 'pepsi', unit: 'pc', pack_size: 12, pack_cost_iqd: 6000 };
+    // Two 25 kg sacks are 50 kg, not two of the 1 kg packs the item is usually bought in.
+    expect(baseQty(2, 'كيس', flour, 'كيس طحين 25 كيلو')).toBe(50000);
+    expect(conversionOf('كيس', flour, 'كيس طحين 25 كيلو')).toEqual({ how: 'packs', factor: 25000, printed: true });
+    // A carton of 24 cans, whatever the item's usual 12.
+    expect(baseQty(2, 'carton', pepsi, 'Pepsi 330ml x24')).toBe(48);
+    expect(baseQty(3, 'كرتون', pepsi, 'بيبسي')).toBe(36);
+    // Cans counted one by one stay pieces.
+    expect(baseQty(48, 'can', pepsi, 'Pepsi 330ml x24')).toBe(48);
+    // A box of milk cartons for an item kept in ml: 12 x 1 L each.
+    expect(baseQty(1, 'box', milk, 'حليب 1 لتر × 12')).toBe(12000);
+    // Eggs by the tray: the tray's own 30.
+    expect(baseQty(2, null, eggs, 'بيض طبقة 30')).toBe(60);
+    expect(baseQty(2, 'طبقة', eggs, 'بيض')).toBe(60);
+    // No unit read, but written in the wording.
+    expect(baseQty(5, null, sugar, 'سكر 5 كيلو')).toBe(5000);
+    expect(baseQty(500, '', sugar, 'سكر ناعم 500 غرام')).toBe(500);
+    // Weight never becomes volume or pieces.
+    expect(baseQty(5, 'kg', milk, 'Milk')).toBeNull();
+    expect(baseQty(5, 'kg', eggs, 'Eggs')).toBeNull();
+    // A measure in the wording does not multiply a measured quantity twice.
+    expect(baseQty(5, 'kg', sugar, 'Sugar 5 kg')).toBe(5000);
+    expect(printedPack('Pepsi 330ml x24')).toEqual({ measure: { kind: 'ml', size: 330 }, count: 24 });
+    expect(printedPack('wax 3')).toEqual({ measure: null, count: null });
+  });
+
+  it('flags a cost that looks like a unit mix-up', () => {
+    // Sugar usually 2 IQD a gram: 2,000 a gram means a kg was read as a gram.
+    expect(unitLooksWrong(2000, sugar)).toBe(true);
+    expect(unitLooksWrong(0.002, sugar)).toBe(true);
+    expect(unitLooksWrong(2.4, sugar)).toBe(false);
+    // An egg usually 200: 6,000 an egg means a box was read as one egg.
+    expect(unitLooksWrong(6000, eggs)).toBe(true);
+    expect(unitLooksWrong(null, sugar)).toBe(false);
+    expect(unitLooksWrong(5, syrup)).toBe(false); // no usual price to compare with
   });
 
   it('costs per base unit from the printed total, else the pack price, else blank', () => {

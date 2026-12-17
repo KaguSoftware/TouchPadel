@@ -32,7 +32,7 @@ import type { StockUnit } from '../../src/features/staff/supplies/production';
 import { localName } from '../../src/features/staff/checklists/logic';
 import { Tag } from '../../src/features/staff/checklists/parts';
 import { usePullRefresh } from '../../src/lib/usePullRefresh';
-import { formatQty } from '../../src/features/staff/supplies/logic';
+import { formatBoxes, formatQty } from '../../src/features/staff/supplies/logic';
 import { searchField } from '../../src/components/fieldKeyboard';
 
 /**
@@ -78,9 +78,10 @@ function StockScreen() {
   });
   const pull = usePullRefresh(() => stock.refetch());
 
-  const qtyText = (qty: number, unit: StockUnit) =>
-    // "1 piece", "12 pieces": the phone's one quantity format (shopping and purchases use it too).
-    formatQty(t, locale, qty, unit);
+  const qtyText = (qty: number, unit: StockUnit, packSize: number | null = null) =>
+    // "1 piece", "12 pieces": the phone's one quantity format (shopping and purchases use it too);
+    // an item kept in boxes (eggs) also as "10 packs, 6 pieces".
+    formatBoxes(t, locale, qty, unit, packSize) ?? formatQty(t, locale, qty, unit);
 
   const productLine = (item: StockItem): string | null => {
     if (!item.product) return null;
@@ -101,9 +102,9 @@ function StockScreen() {
     const figures = [
       at
         ? at.here > 0
-          ? t('staff.stores.stock.here', { qty: qtyText(at.here, item.unit) })
+          ? t('staff.stores.stock.here', { qty: qtyText(at.here, item.unit, item.pack_size) })
           : t('staff.stores.stock.noneHere')
-        : t('staff.checklists.stock.onHand', { qty: qtyText(item.on_hand, item.unit) }),
+        : t('staff.checklists.stock.onHand', { qty: qtyText(item.on_hand, item.unit, item.pack_size) }),
       at && at.other > 0 ? t(`staff.stores.holds.${otherStore(store)}`, { qty: qtyText(at.other, item.unit) }) : null,
       item.par_level !== null ? t('staff.checklists.stock.par', { qty: qtyText(item.par_level, item.unit) }) : null,
       item.next_expiry ? t('staff.checklists.stock.nextExpiry', { date: dayLabel(item.next_expiry, locale) }) : null,

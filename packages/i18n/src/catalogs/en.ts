@@ -2349,6 +2349,13 @@ export const en = {
       unit: { g: 'g', ml: 'ml', pc: 'pcs' },
       // One of a unit: "1 pc", "cost per pc".
       unitOne: { g: 'g', ml: 'ml', pc: 'pc' },
+      // Pieces kept in boxes (eggs 30 to a carton): "10 boxes + 6 pcs".
+      boxOne: '{n} box',
+      boxMany: '{n} boxes',
+      boxesAndLoose: '{boxes} + {loose}',
+      boxes: 'Boxes',
+      loose: 'Loose',
+      boxOf: 'box of {size}',
       status: {
         out: 'Out of stock',
         low: 'Running low',

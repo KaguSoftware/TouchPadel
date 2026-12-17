@@ -253,7 +253,7 @@ export function IngredientForm({
             <Field label={tr(`${F}.shelfLife`)} optional hint={tr(`${F}.shelfLifeHint`)} error={numErr(shelfLife)}>
               <input style={inputStyle} dir="ltr" inputMode="numeric" value={shelfLife} onChange={(e) => setShelfLife(e.target.value)} />
             </Field>
-            <Field label={tr(`${F}.packSize`, { unit: u })} optional error={numErr(packSize)}>
+            <Field label={tr(`${F}.packSize`, { unit: u })} optional hint={tr(`${F}.packSizeHint`)} error={numErr(packSize)}>
               <input style={inputStyle} dir="ltr" inputMode="decimal" value={packSize} onChange={(e) => setPackSize(e.target.value)} />
             </Field>
             <Field label={tr(`${F}.packCost`)} optional hint={tr(`${F}.packCostHint`)} error={numErr(packCost)}>
@@ -407,7 +407,7 @@ export function IngredientForm({
         <Field label={tr('ws.manager.stock.ingredients.form.shelfLife')} optional hint={tr('ws.manager.stock.ingredients.form.shelfLifeHint')} error={numErr(shelfLife)}>
           <input style={inputStyle} dir="ltr" inputMode="numeric" value={shelfLife} onChange={(e) => setShelfLife(e.target.value)} />
         </Field>
-        <Field label={tr('ws.manager.stock.ingredients.form.packSize', { unit: u })} optional error={numErr(packSize)}>
+        <Field label={tr('ws.manager.stock.ingredients.form.packSize', { unit: u })} optional hint={tr('ws.manager.stock.ingredients.form.packSizeHint')} error={numErr(packSize)}>
           <input style={inputStyle} dir="ltr" inputMode="decimal" value={packSize} onChange={(e) => setPackSize(e.target.value)} />
         </Field>
         <Field label={tr('ws.manager.stock.ingredients.form.packCost')} optional hint={tr('ws.manager.stock.ingredients.form.packCostHint')} error={numErr(packCost)}>

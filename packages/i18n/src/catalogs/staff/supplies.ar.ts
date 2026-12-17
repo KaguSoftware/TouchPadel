@@ -13,6 +13,7 @@ export const staffSuppliesAr: DeepMessages<typeof staffSuppliesEn> = {
     // العدد 2 مثنى بلا رقم (formatQty): «قطعتان»، «عبوتان».
     two: { pc: 'قطعتان', pack: 'عبوتان' },
   },
+  boxesAndLoose: '{packs} و{loose}',
   qtyUnit: '{qty} {unit}',
   shopping: {
     title: 'قائمة التسوق',

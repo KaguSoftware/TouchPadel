@@ -73,7 +73,8 @@ import {
   type OnHandFilter,
   type StockLevel,
 } from './stockLogic';
-import { SK, fetchAlertCount, fetchByStore, fetchLastCount, fetchNeedsCostCount, fetchOnHand, fetchSummary, fetchUnfinishedCounts, type OnHandRow } from './stockKeys';
+import { SK, fetchAlertCount, fetchByStore, fetchIngredients, fetchLastCount, fetchNeedsCostCount, fetchOnHand, fetchSummary, fetchUnfinishedCounts, type OnHandRow } from './stockKeys';
+import { boxSizeOf } from './stockLogic';
 
 export { isBelowPar, isLow, isOut, stockLevel } from './stockLogic';
 
@@ -101,6 +102,21 @@ export function OnHand() {
   const byStoreQ = useQuery({ queryKey: SK.byStore, queryFn: fetchByStore, refetchInterval: 60_000 });
   const needsCostQ = useQuery({ queryKey: SK.needsCost, queryFn: fetchNeedsCostCount, refetchInterval: 60_000, enabled: venue });
   const splits = useMemo(() => splitByStore(byStoreQ.data ?? []), [byStoreQ.data]);
+  // Items kept in boxes (eggs, 30 to a box) also show as boxes + loose pieces.
+  const ingredientsQ = useQuery({ queryKey: SK.ingredients, queryFn: fetchIngredients });
+  const boxSize = useMemo(
+    () => new Map((ingredientsQ.data ?? []).map((i) => [i.id, boxSizeOf(i)] as const)),
+    [ingredientsQ.data],
+  );
+  const boxLine = (id: string, qty: number) => {
+    const size = boxSize.get(id) ?? null;
+    if (size === null || qty < size) return null;
+    return (
+      <bdi data-testid="on-hand-boxes" style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)', fontWeight: 400, whiteSpace: 'nowrap' }}>
+        {fmt.boxes(qty, size, 'pc')}
+      </bdi>
+    );
+  };
   const twoStores = scope === 'venue' && anyInBakery(splits);
 
   const go = (href: string) => void navigate({ href });
@@ -240,6 +256,7 @@ export function OnHand() {
               <span style={{ fontWeight: 700 }}>
                 <AlignedQty text={fmt.num(here)} muted={here <= 0} />
               </span>
+              {boxLine(r.ingredient_id, here)}
               <bdi style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)', fontWeight: 400, whiteSpace: 'nowrap' }}>
                 {tr('ws.stores.onHand.total', { qty: fmt.qty(r.on_hand, r.unit) })}
               </bdi>
@@ -251,6 +268,7 @@ export function OnHand() {
             <span style={{ fontWeight: 700 }}>
               <AlignedQty text={fmt.num(r.on_hand)} />
             </span>
+            {boxLine(r.ingredient_id, Number(r.on_hand))}
             {splitWorthShowing(split) && <StoreSplitLine split={split!} unit={r.unit} />}
           </span>
         );

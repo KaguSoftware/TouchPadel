@@ -17,15 +17,16 @@
  * opens exactly those items. The visual language (count block, severity only
  * on the count) is shared with ../ops/OpsVisuals on purpose.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { formatNumber } from '@touch/i18n';
 import { useLocale } from '../../lib/i18n';
-import { Button, Field } from '../../components/ui';
+import { Button, Field, inputStyle } from '../../components/ui';
 import { Icon, type IconName } from '../../components/icons';
 import { MessagePresenter, SegmentedControl } from '../../components/kit';
 import { MARK, MARK_FG, MARK_SOFT, type MarkTone } from '../ops/OpsVisuals';
 import { MOVABLE_STORES, storeOf, type StockLocation } from './storeLogic';
+import { joinBoxes, splitBoxes } from './stockLogic';
 
 const UNITS = ['g', 'ml', 'pc'] as const;
 type Unit = (typeof UNITS)[number];
@@ -47,6 +48,17 @@ export function useStockFormat() {
     /** "+40 pcs" / "−40 pcs" — the sign is always printed on a change. */
     change: (n: number, u: string) =>
       tr('op.stock.qty', { qty: `${Number(n) > 0 ? '+' : Number(n) < 0 ? '−' : ''}${num(Math.abs(Number(n)))}`, unit: unitFor(n, u) }),
+    /**
+     * "10 boxes + 6 pcs" for an item counted in boxes (boxSizeOf), else the
+     * plain quantity. A whole number of boxes drops the loose part.
+     */
+    boxes: (n: number, size: number | null, u: string) => {
+      if (size === null || Number(n) <= 0) return tr('op.stock.qty', { qty: num(n), unit: unitFor(n, u) });
+      const { boxes, loose } = splitBoxes(Number(n), size);
+      if (boxes === 0) return tr('op.stock.qty', { qty: num(loose), unit: unitFor(loose, u) });
+      const b = tr(boxes === 1 ? 'op.stock.boxOne' : 'op.stock.boxMany', { n: num(boxes) });
+      return loose === 0 ? b : tr('op.stock.boxesAndLoose', { boxes: b, loose: tr('op.stock.qty', { qty: num(loose), unit: unitFor(loose, u) }) });
+    },
     /** "2.5 IQD" — per-unit costs are fractional; see the file comment. */
     cost: (n: number | null) => (n === null ? '—' : tr('op.stock.iqd', { amount: num(n) })),
   };
@@ -271,5 +283,103 @@ export function StoreCountedNotice({ store }: { store: StockLocation }) {
         </span>
       }
     />
+  );
+}
+
+/**
+ * A piece count entered as boxes plus loose pieces (eggs: 30 to a box). The
+ * line keeps ONE quantity in pieces (`value`); the two boxes are what a person
+ * types. While typing they stay as typed; on leaving the pair a full box of
+ * loose pieces folds into the boxes (35 loose -> one more box and 5).
+ */
+export function BoxQtyInput({
+  value,
+  size,
+  onChange,
+  label,
+  disabled,
+  invalid,
+  describedBy,
+}: {
+  value: string;
+  size: number;
+  onChange: (pieces: string) => void;
+  label: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
+}) {
+  const { tr } = useLocale();
+  const fmt = useStockFormat();
+  const split = (v: string): [string, string] => {
+    if (v.trim() === '') return ['', ''];
+    const n = Number(v);
+    if (!Number.isFinite(n)) return ['', v];
+    const { boxes, loose } = splitBoxes(n, size);
+    return [boxes === 0 ? '' : String(boxes), loose === 0 && boxes > 0 ? '' : String(loose)];
+  };
+  const [typed, setTyped] = useState<[string, string]>(() => split(value));
+  // A value set from outside (a receipt draft, a reload) replaces what is shown.
+  const shownTotal = joinBoxes(typed[0], typed[1], size);
+  if (shownTotal !== null && shownTotal !== value.trim() && !(shownTotal === '' && value.trim() === '')) {
+    const next = split(value);
+    if (next[0] !== typed[0] || next[1] !== typed[1]) setTyped(next);
+  }
+  const set = (boxes: string, loose: string) => {
+    const b = boxes.replace(/[^0-9]/g, '').slice(0, 7);
+    const l = loose.replace(/[^0-9]/g, '').slice(0, 7);
+    setTyped([b, l]);
+    const total = joinBoxes(b, l, size);
+    if (total !== null) onChange(total);
+  };
+  const box: CSSProperties = {
+    ...inputStyle,
+    inlineSize: '4.5rem',
+    textAlign: 'end',
+    borderColor: invalid ? 'var(--tp-danger)' : undefined,
+  };
+  const small: CSSProperties = { color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-xs)' };
+  return (
+    <span
+      role="group"
+      aria-label={label}
+      aria-describedby={describedBy}
+      onBlur={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setTyped(split(value));
+      }}
+      style={{ display: 'inline-grid', gap: 'var(--tp-sp-1)', justifyItems: 'end' }}
+    >
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--tp-sp-1)' }}>
+        <input
+          style={box}
+          dir="ltr"
+          inputMode="numeric"
+          aria-label={`${label}: ${tr('op.stock.boxes')}`}
+          aria-invalid={invalid || undefined}
+          value={typed[0]}
+          disabled={disabled}
+          placeholder="0"
+          onChange={(e) => set(e.target.value, typed[1])}
+        />
+        <span style={small}>{tr('op.stock.boxes')}</span>
+        <input
+          style={box}
+          dir="ltr"
+          inputMode="numeric"
+          aria-label={`${label}: ${tr('op.stock.loose')}`}
+          aria-invalid={invalid || undefined}
+          value={typed[1]}
+          disabled={disabled}
+          placeholder="0"
+          onChange={(e) => set(typed[0], e.target.value)}
+        />
+        <span style={small}>{tr('op.stock.loose')}</span>
+      </span>
+      <bdi style={small}>
+        {tr('op.stock.boxOf', { size: fmt.num(size) })}
+        {value.trim() !== '' && Number.isFinite(Number(value)) ? ` · ${fmt.qty(Number(value), 'pc')}` : ''}
+      </bdi>
+    </span>
   );
 }

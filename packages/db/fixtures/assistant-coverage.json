@@ -1255,6 +1255,7 @@
     "save_protocol_template": "map:action",
     "save_teaching": "map:action",
     "scan_date": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "scan_match_key": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "scan_num": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "scan_photos_expired": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "scan_sweep_stale": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",

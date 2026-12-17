@@ -57,9 +57,9 @@ import { Button, ErrorText, Field, inputStyle, Select } from '../../components/u
 import { Money, PageHeader, Panel, StatusBadge } from '../../components/kit';
 import { Icon } from '../../components/icons';
 import { QK } from '../../lib/queries';
-import { StoreCountedNotice, StorePicker, useStockFormat } from './stockUi';
+import { BoxQtyInput, StoreCountedNotice, StorePicker, useStockFormat } from './stockUi';
 import { todayIso } from '../admin/menu/availability';
-import { isBlankLine, isShort, lineProblem, parseQty, unitCostFromPack, type DeliveryLineDraft } from './stockLogic';
+import { boxSizeOf, isBlankLine, isShort, lineProblem, parseQty, unitCostFromPack, type DeliveryLineDraft } from './stockLogic';
 import { SK, fetchIngredients, fetchStaffLogs, fetchSuppliers, fetchUnfinishedCounts, type IngredientRow } from './stockKeys';
 import { DriverPurchaseReceive, DriverPurchasesPanel, fetchPurchasesToReceive } from './DriverPurchases';
 import { readPurchases } from './driverPurchasesLogic';
@@ -614,6 +614,7 @@ function DeliveryRow({ index, line, today, ingredients, ingredient, busy, remova
   const unit = ingredient ? fmt.unit(ingredient.unit) : null;
   const withUnit = (label: string) => (unit ? `${label} (${unit})` : label);
   const total = lineTotal(line);
+  const boxSize = boxSizeOf(ingredient);
   const expiryHint = !ingredient
     ? undefined
     : ingredient.shelf_life_days !== null
@@ -647,6 +648,17 @@ function DeliveryRow({ index, line, today, ingredients, ingredient, busy, remova
       </Cell>
       <Cell error={problem === 'received' ? tr('ws.manager.stock.goodsIn.problem.received') : undefined}>
         {(describedBy) => (
+          boxSize !== null ? (
+            <BoxQtyInput
+              value={line.qtyReceived}
+              size={boxSize}
+              label={tr('ws.manager.stock.goodsIn.received')}
+              describedBy={describedBy}
+              invalid={problem === 'received'}
+              disabled={busy}
+              onChange={(v) => onPatch({ qtyReceived: v })}
+            />
+          ) : (
           <UnitInput
             value={line.qtyReceived}
             unit={unit}
@@ -656,6 +668,7 @@ function DeliveryRow({ index, line, today, ingredients, ingredient, busy, remova
             disabled={busy}
             onChange={(v) => onPatch({ qtyReceived: v })}
           />
+          )
         )}
       </Cell>
       <Cell
@@ -663,6 +676,17 @@ function DeliveryRow({ index, line, today, ingredients, ingredient, busy, remova
         hint={short ? <span style={{ color: 'var(--tp-warn-fg)', fontWeight: 600 }}>{tr('ws.manager.stock.goodsIn.short', { qty: fmt.num(Number(line.qtyExpected) - Number(line.qtyReceived)) })}</span> : undefined}
       >
         {(describedBy) => (
+          boxSize !== null ? (
+            <BoxQtyInput
+              value={line.qtyExpected}
+              size={boxSize}
+              label={tr('ws.manager.stock.goodsIn.ordered')}
+              describedBy={describedBy}
+              invalid={problem === 'ordered'}
+              disabled={busy}
+              onChange={(v) => onPatch({ qtyExpected: v })}
+            />
+          ) : (
           <UnitInput
             value={line.qtyExpected}
             unit={unit}
@@ -672,6 +696,7 @@ function DeliveryRow({ index, line, today, ingredients, ingredient, busy, remova
             disabled={busy}
             onChange={(v) => onPatch({ qtyExpected: v })}
           />
+          )
         )}
       </Cell>
       <Cell
@@ -758,6 +783,7 @@ export function LineEditor({
   const short = isShort(line);
   const unit = ingredient ? fmt.unit(ingredient.unit) : null;
   const withUnit = (label: string) => (unit ? `${label} (${unit})` : label);
+  const cardBoxSize = boxSizeOf(ingredient);
 
   const expiryHint = !ingredient
     ? undefined
@@ -799,7 +825,11 @@ export function LineEditor({
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(9.5rem, 1fr))', gap: 'var(--tp-sp-2)', alignItems: 'start' }}>
         <Field label={withUnit(tr('ws.manager.stock.goodsIn.received'))} required style={{ marginBlockEnd: 0 }} error={problem === 'received' ? tr('ws.manager.stock.goodsIn.problem.received') : undefined}>
-          <input style={inputStyle} dir="ltr" inputMode="decimal" value={line.qtyReceived} disabled={busy} onChange={(e) => onPatch({ qtyReceived: decimalKeystroke(e.target.value) })} />
+          {cardBoxSize !== null ? (
+            <BoxQtyInput value={line.qtyReceived} size={cardBoxSize} label={tr('ws.manager.stock.goodsIn.received')} disabled={busy} onChange={(v) => onPatch({ qtyReceived: v })} />
+          ) : (
+            <input style={inputStyle} dir="ltr" inputMode="decimal" value={line.qtyReceived} disabled={busy} onChange={(e) => onPatch({ qtyReceived: decimalKeystroke(e.target.value) })} />
+          )}
         </Field>
         <Field
           label={withUnit(tr('ws.manager.stock.goodsIn.ordered'))}
@@ -808,7 +838,11 @@ export function LineEditor({
           error={problem === 'ordered' ? tr('ws.manager.stock.goodsIn.problem.ordered') : undefined}
           hint={short ? <span style={{ color: 'var(--tp-warn-fg)', fontWeight: 600 }}>{tr('ws.manager.stock.goodsIn.short', { qty: fmt.num(Number(line.qtyExpected) - Number(line.qtyReceived)) })}</span> : undefined}
         >
-          <input style={inputStyle} dir="ltr" inputMode="decimal" value={line.qtyExpected} disabled={busy} onChange={(e) => onPatch({ qtyExpected: decimalKeystroke(e.target.value) })} />
+          {cardBoxSize !== null ? (
+            <BoxQtyInput value={line.qtyExpected} size={cardBoxSize} label={tr('ws.manager.stock.goodsIn.ordered')} disabled={busy} onChange={(v) => onPatch({ qtyExpected: v })} />
+          ) : (
+            <input style={inputStyle} dir="ltr" inputMode="decimal" value={line.qtyExpected} disabled={busy} onChange={(e) => onPatch({ qtyExpected: decimalKeystroke(e.target.value) })} />
+          )}
         </Field>
         <Field
           label={words.shop ? tr('ws.shop.words.costEach') : ingredient ? tr('ws.manager.stock.goodsIn.costPer', { unit: fmt.one(ingredient.unit) }) : tr('ws.manager.stock.goodsIn.cost')}

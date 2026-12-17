@@ -175,6 +175,44 @@ export function unitCostFromPack(packSize: number | null, packCostIqd: number | 
 }
 
 // ---------------------------------------------------------------------------
+// Boxes and loose pieces (Majed 2026-12-17): eggs come 30 to a carton. An item
+// counted in pieces with a box size set (the ingredient's pack size, which any
+// item can have: 30 eggs, 8 milk bottles) is entered and shown as boxes plus
+// loose pieces. Stock itself stays in pieces, so a cake that uses 3 eggs takes
+// 3 off and 10 boxes + 6 is simply 306; a full 30 loose shows as one more box.
+// ---------------------------------------------------------------------------
+
+/** The box size to split by: pieces only, a whole number of at least 2. */
+export function boxSizeOf(ing: { unit: string; pack_size: number | null } | null | undefined): number | null {
+  if (!ing || ing.unit !== 'pc' || ing.pack_size === null) return null;
+  const size = Number(ing.pack_size);
+  return Number.isInteger(size) && size >= 2 ? size : null;
+}
+
+/** 306 pieces in boxes of 30: 10 boxes and 6 loose. Negative stock is all loose. */
+export function splitBoxes(total: number, size: number): { boxes: number; loose: number } {
+  const n = Number(total);
+  if (!Number.isFinite(n) || n <= 0 || size <= 0) return { boxes: 0, loose: Number.isFinite(n) ? n : 0 };
+  const boxes = Math.floor(n / size + 1e-9);
+  return { boxes, loose: Math.round((n - boxes * size) * 1000) / 1000 };
+}
+
+/**
+ * What the two boxes come to, as the single quantity string the line keeps:
+ * '' when both are empty, null when either is not a whole number of at least 0.
+ */
+export function joinBoxes(boxes: string, loose: string, size: number): string | null {
+  const b = boxes.trim();
+  const l = loose.trim();
+  if (b === '' && l === '') return '';
+  const whole = (v: string) => (v === '' ? 0 : /^\d+$/.test(v) ? Number(v) : null);
+  const nb = whole(b);
+  const nl = whole(l);
+  if (nb === null || nl === null) return null;
+  return String(nb * size + nl);
+}
+
+// ---------------------------------------------------------------------------
 // Counts and alerts
 // ---------------------------------------------------------------------------
 

@@ -72,6 +72,9 @@ export interface VenueModels {
  * (service read; platform_settings since 0207), plus the rates themselves so a
  * model call is estimated without a round trip (F1).
  */
+/** Priced in platform_settings.llm_pricing for receipt-scan only (0458): never an assistant model. */
+export const SCAN_ONLY_MODELS: ReadonlySet<string> = new Set(['claude-haiku-5-5']);
+
 export async function venueModels(service: SupabaseClient): Promise<VenueModels> {
   const { data, error } = await service.from('platform_settings').select('llm_default_model, llm_pricing, llm_cost_micros_per_mtok').eq('id', true).maybeSingle();
   // Not fatal (the chain default and the request's model check fall back as
@@ -82,7 +85,8 @@ export async function venueModels(service: SupabaseClient): Promise<VenueModels>
   const fallback = Number(row?.llm_cost_micros_per_mtok);
   return {
     default_model: row?.llm_default_model ?? null,
-    priced: Object.keys(row?.llm_pricing ?? {}),
+    // 0458 prices claude-haiku-5-5 for scanned paper only; the assistant never offers it.
+    priced: Object.keys(row?.llm_pricing ?? {}).filter((m) => !SCAN_ONLY_MODELS.has(m)),
     rates: parseRates(row?.llm_pricing),
     fallback_per_mtok: Number.isFinite(fallback) && fallback >= 0 ? fallback : 0,
   };

@@ -47,8 +47,8 @@ import { useToast } from '../../components/toast';
 import { Button, ErrorText, inputStyle, Skeleton } from '../../components/ui';
 import { AsyncStateWrapper, DataTable, EmptyState, PageHeader, Panel, ResultCount, SearchField, SegmentedControl, StatusBadge, Toolbar, ViewMore, asyncStatus, useListCap, type Column } from '../../components/kit';
 import { CardTitle, Step } from '../ops/OpsVisuals';
-import { Footnote, useStockFormat, useStoreName } from './stockUi';
-import { afterCountRoute, countEntryState, countFixReason, matchesName } from './stockLogic';
+import { BoxQtyInput, Footnote, useStockFormat, useStoreName } from './stockUi';
+import { afterCountRoute, boxSizeOf, countEntryState, countFixReason, matchesName } from './stockLogic';
 import { countDifference, phoneCountWaitingAt, phoneCountsWaiting, storeOf, storesForScope, type StockLocation, type UnfinishedCount } from './storeLogic';
 import { useStockScope, useStockWords } from './stockScope';
 import {
@@ -276,7 +276,7 @@ function StoreCount({ store, phoneWaiting }: { store: StockLocation; phoneWaitin
             numeric: true,
             render: (l: CountLineRow) => {
               const ing = ingredientOf.get(l.ingredient_id);
-              return <bdi style={{ color: 'var(--tp-muted-fg)' }}>{ing ? fmt.qty(l.theoretical_qty, ing.unit) : fmt.num(l.theoretical_qty)}</bdi>;
+              return <bdi style={{ color: 'var(--tp-muted-fg)' }}>{ing ? fmt.boxes(l.theoretical_qty, boxSizeOf(ing), ing.unit) : fmt.num(l.theoretical_qty)}</bdi>;
             },
           } satisfies Column<CountLineRow>,
         ]
@@ -289,6 +289,19 @@ function StoreCount({ store, phoneWaiting }: { store: StockLocation; phoneWaitin
       render: (l) => {
         const ing = ingredientOf.get(l.ingredient_id);
         const bad = countEntryState(entries[l.ingredient_id]) === 'invalid';
+        const size = boxSizeOf(ing);
+        if (ing && size !== null) {
+          return (
+            <BoxQtyInput
+              value={entries[l.ingredient_id] ?? ''}
+              size={size}
+              label={pickName(locale, ing)}
+              invalid={bad}
+              disabled={busy || !can.adjustStock}
+              onChange={(v) => setLine(l.ingredient_id, v)}
+            />
+          );
+        }
         return (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--tp-sp-1-5)' }}>
             <input
@@ -566,7 +579,7 @@ function PhoneCountReview({ count, onDone }: { count: UnfinishedCount; onDone: (
       numeric: true,
       render: (l) => {
         const ing = ingredientOf.get(l.ingredient_id);
-        return <bdi style={{ color: 'var(--tp-muted-fg)' }}>{ing ? fmt.qty(l.theoretical_qty, ing.unit) : fmt.num(l.theoretical_qty)}</bdi>;
+        return <bdi style={{ color: 'var(--tp-muted-fg)' }}>{ing ? fmt.boxes(l.theoretical_qty, boxSizeOf(ing), ing.unit) : fmt.num(l.theoretical_qty)}</bdi>;
       },
     },
     {
@@ -577,6 +590,19 @@ function PhoneCountReview({ count, onDone }: { count: UnfinishedCount; onDone: (
       render: (l) => {
         const ing = ingredientOf.get(l.ingredient_id);
         const bad = countEntryState(valueOf(l)) !== 'ok';
+        const size = boxSizeOf(ing);
+        if (ing && size !== null) {
+          return (
+            <BoxQtyInput
+              value={valueOf(l)}
+              size={size}
+              label={pickName(locale, ing)}
+              invalid={bad}
+              disabled={busy || !can.adjustStock}
+              onChange={(v) => setEdits((prev) => ({ ...prev, [l.ingredient_id]: v }))}
+            />
+          );
+        }
         return (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--tp-sp-1-5)' }}>
             <input

@@ -90,6 +90,8 @@ export const receiptsEn = {
     useNewReading: 'Use the new reading',
     keepMine: 'Keep my edits',
     packAssumed: 'Counted as packs of {size} {unit}: check the quantity',
+    packPrinted: 'One {unitRead} counted as {size} {unit}, as the receipt says: check it',
+    unitCheck: 'Check the unit: this comes to {cost} per {unit}, but it usually costs {usual}',
     gone: 'This receipt is done',
     goneBody: 'It was put into stock or set aside already.',
   },

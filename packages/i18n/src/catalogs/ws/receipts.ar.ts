@@ -90,6 +90,8 @@ export const receiptsAr: DeepMessages<typeof receiptsEn> = {
     useNewReading: 'استخدام القراءة الجديدة',
     keepMine: 'إبقاء تعديلاتي',
     packAssumed: 'حُسبت الكمية بالعبوات (في كل عبوة {size} {unit}): تحقق منها',
+    packPrinted: 'حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها',
+    unitCheck: 'تحقق من الوحدة: الكلفة هنا {cost} لكل {unit}، والمعتاد {usual}',
     gone: 'سبقت معالجة هذا الإيصال',
     goneBody: 'سبق إدخاله إلى المخزون أو استبعاده.',
   },

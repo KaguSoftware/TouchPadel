@@ -39,13 +39,16 @@ import { SK, fetchIngredients, fetchSuppliers, fetchUnfinishedCounts, type Ingre
 import { SupplierField } from '../SupplierField';
 import { bakeryRefused, beingCounted, type StockLocation } from '../storeLogic';
 import {
+  baseQty,
   confirmLines,
-  conversion,
+  conversionOf,
   draftFromLine,
   draftsTotal,
+  lineCost,
   matchTone,
   readReceiptDetail,
   totalOff,
+  unitLooksWrong,
   type ReceiptLine,
   type ReviewDraft,
 } from './receiptLogic';
@@ -491,6 +494,12 @@ function ReadStrip({ line, chosen, ingredient }: { line: ReceiptLine; chosen: st
       ? tr('ws.receipts.review.match.alias')
       : tr(`ws.receipts.review.match.${tone}`);
   const qty = line.qty_read === null ? null : formatNumber(line.qty_read, locale);
+  // How this line reaches the item's unit, and whether its cost looks like a unit mix-up.
+  const conv = ingredient ? conversionOf(line.unit_read, ingredient, line.text_read) : null;
+  const base = ingredient ? baseQty(line.qty_read, line.unit_read, ingredient, line.text_read) : null;
+  const cost = lineCost(line);
+  const perBase = base !== null && base > 0 && cost !== null ? cost / base : null;
+  const usual = ingredient ? unitCostFromPack(ingredient.pack_size, ingredient.pack_cost_iqd) : null;
   return (
     <div style={{ display: 'grid', gap: 'var(--tp-sp-1)', fontSize: 'var(--tp-fs-sm)' }} data-testid="receipt.read-line">
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tp-sp-2)', flexWrap: 'wrap' }}>
@@ -515,11 +524,26 @@ function ReadStrip({ line, chosen, ingredient }: { line: ReceiptLine; chosen: st
           </span>
         )}
       </div>
-      {ingredient && line.qty_read !== null && conversion(line.unit_read, ingredient) === 'packs' && (
+      {ingredient && line.qty_read !== null && conv?.how === 'packs' && (
         <span style={{ color: 'var(--tp-warn-fg)' }} data-testid="receipt.pack-assumed">
-          {tr('ws.receipts.review.packAssumed', {
-            size: formatNumber(ingredient.pack_size ?? 0, locale),
-            unit: fmt.unit(ingredient.unit),
+          {conv.printed && line.unit_read
+            ? tr('ws.receipts.review.packPrinted', {
+                unitRead: isolate(line.unit_read),
+                size: formatNumber(conv.factor, locale),
+                unit: fmt.unit(ingredient.unit),
+              })
+            : tr('ws.receipts.review.packAssumed', {
+                size: formatNumber(conv.factor, locale),
+                unit: fmt.unit(ingredient.unit),
+              })}
+        </span>
+      )}
+      {ingredient && usual !== null && perBase !== null && unitLooksWrong(perBase, ingredient) && (
+        <span style={{ color: 'var(--tp-danger-fg)', fontWeight: 600 }} data-testid="receipt.unit-check">
+          {tr('ws.receipts.review.unitCheck', {
+            cost: fmt.cost(perBase),
+            unit: fmt.one(ingredient.unit),
+            usual: fmt.cost(usual),
           })}
         </span>
       )}

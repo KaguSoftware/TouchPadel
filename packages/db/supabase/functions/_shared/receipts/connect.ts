@@ -1,5 +1,16 @@
 /**
  * ============================================================================
+ *  CONNECTED (2026-12-17, Majed): Claude Haiku 5.5 reads both kinds of paper.
+ *  The key is RECEIPT_API_KEY, else the ANTHROPIC_API_KEY the owner assistant
+ *  already uses; the model is RECEIPT_MODEL, else claude-haiku-5-5 (priced by
+ *  0458). Kept cheap on purpose: the instructions, the schema and the branch's
+ *  name list go in ONE cached system block (a re-read or the next paper of the
+ *  same branch pays the cache-hit rate for them), the answer is minified JSON
+ *  that leaves out empty fields, and nothing is retried here.
+ *  The notes below are the original brief, kept for the next vendor change.
+ * ============================================================================
+ *
+ * ============================================================================
  *  CONNECT A MODEL HERE. This is the only file that knows which AI reads the
  *  photos: supplier receipts (-> Goods in) AND waiters' order slips (-> the
  *  till). Everything around it (the photo, the spend cap, validation, matching
@@ -168,28 +179,139 @@
  * apps/operator/src/features/till/slips/, apps/mobile/src/features/staff/scan/,
  * e2e/tests/operator-scan.spec.ts. The full record: HANDOFF.md, Day 37.
  */
-import type { ReceiptReader } from './types.ts';
+import { ReceiptReaderError, type ReceiptReader, type ReceiptReadInput, type ReceiptUsage } from './types.ts';
 
-// Uncomment when the implementation needs it:
-// import { ReceiptReaderError } from './types.ts';
+export const RECEIPT_DEFAULT_MODEL = 'claude-haiku-5-5';
+const ENDPOINT = 'https://api.anthropic.com/v1/messages';
+/** A 200-line receipt answer is long; below this long receipts come back cut off. */
+const MAX_OUTPUT_TOKENS = 8192;
 
-// Disconnected on purpose (Parsa, 2026-11-09): the scan buttons stay visible, the reading is skipped and staff type the lines.
+/** The schema as compact JSON with its descriptions dropped: the rules already say what each field is. */
+export function compactSchema(schema: unknown): string {
+  return JSON.stringify(schema, (key, value) => (key === 'description' ? undefined : value));
+}
+
+/**
+ * The request body. Everything that is the same for every paper of a branch
+ * (the rules, the schema, the supplier or menu names) is one system block
+ * marked for caching; the user turn is the photo and one short line.
+ */
+export function claudeBody(model: string, input: ReceiptReadInput): Record<string, unknown> {
+  return {
+    model,
+    max_tokens: MAX_OUTPUT_TOKENS,
+    temperature: 0,
+    system: [
+      {
+        type: 'text',
+        text: `${input.system}\n\nJSON schema of the answer:\n${compactSchema(input.schema)}\n\n${input.userText}`,
+        cache_control: { type: 'ephemeral' },
+      },
+    ],
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: input.mediaType, data: input.imageBase64 } },
+          { type: 'text', text: 'Read the photo. Answer with the JSON object only.' },
+        ],
+      },
+    ],
+  };
+}
+
+function count(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
+}
+
+/** The vendor's own token counts, cache reads and writes apart (they are priced apart). */
+export function claudeUsage(u: unknown): ReceiptUsage {
+  const o = (typeof u === 'object' && u !== null ? u : {}) as Record<string, unknown>;
+  return {
+    input: count(o.input_tokens),
+    output: count(o.output_tokens),
+    cache_write: count(o.cache_creation_input_tokens),
+    cache_read: count(o.cache_read_input_tokens),
+  };
+}
+
+function isAbort(e: unknown, signal: AbortSignal): boolean {
+  return signal.aborted || (e instanceof Error && (e.name === 'AbortError' || e.name === 'TimeoutError'));
+}
+
+export function claudeReader(apiKey: string, model: string): ReceiptReader {
+  return {
+    model,
+    async read(input) {
+      if (input.signal.aborted) throw new ReceiptReaderError('TIMEOUT', 'aborted');
+      let res: Response;
+      try {
+        res = await fetch(ENDPOINT, {
+          method: 'POST',
+          signal: input.signal,
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify(claudeBody(model, input)),
+        });
+      } catch (e) {
+        if (isAbort(e, input.signal)) throw new ReceiptReaderError('TIMEOUT', 'aborted');
+        throw new ReceiptReaderError('UPSTREAM', 'network error');
+      }
+
+      if (!res.ok) {
+        // Read only the vendor's error type, never echo the body into the log.
+        let type = '';
+        let mentionsImage = false;
+        try {
+          const err = (await res.json()) as { error?: { type?: unknown; message?: unknown } };
+          type = typeof err.error?.type === 'string' ? err.error.type.slice(0, 40) : '';
+          mentionsImage = typeof err.error?.message === 'string' && /image/i.test(err.error.message);
+        } catch {
+          // no JSON body
+        }
+        const why = `HTTP ${res.status}${type ? ` ${type}` : ''}`;
+        if (res.status === 401 || res.status === 403) throw new ReceiptReaderError('NOT_CONFIGURED', why);
+        if (res.status === 429) throw new ReceiptReaderError('RATE_LIMITED', why);
+        if (res.status === 413 || (res.status === 400 && mentionsImage)) throw new ReceiptReaderError('UNREADABLE', why);
+        throw new ReceiptReaderError('UPSTREAM', why);
+      }
+
+      let body: { content?: unknown; stop_reason?: unknown; usage?: unknown };
+      try {
+        body = (await res.json()) as typeof body;
+      } catch (e) {
+        if (isAbort(e, input.signal)) throw new ReceiptReaderError('TIMEOUT', 'aborted');
+        throw new ReceiptReaderError('UPSTREAM', 'answer is not JSON');
+      }
+      const usage = claudeUsage(body.usage);
+      if (body.stop_reason === 'max_tokens') throw new ReceiptReaderError('TRUNCATED', 'stop max_tokens', usage);
+      if (body.stop_reason === 'refusal') throw new ReceiptReaderError('UNREADABLE', 'stop refusal', usage);
+
+      const text = Array.isArray(body.content)
+        ? body.content
+            .filter((b): b is { type: 'text'; text: string } =>
+              typeof b === 'object' && b !== null && (b as { type?: unknown }).type === 'text'
+              && typeof (b as { text?: unknown }).text === 'string')
+            .map((b) => b.text)
+            .join('')
+        : '';
+      // validate.ts parses it (a ``` fence is fine) and decides what is kept.
+      return { reading: text, usage };
+    },
+  };
+}
+
+/**
+ * The reader, or null when no key is set (receipt-scan then answers 503
+ * RECEIPT_READER_NOT_CONFIGURED and staff type the lines). RECEIPT_API_KEY
+ * wins over the assistant's ANTHROPIC_API_KEY; RECEIPT_MODEL over Haiku.
+ */
 export function connectReceiptModel(get: (name: string) => string | undefined): ReceiptReader | null {
-  const apiKey = get('RECEIPT_API_KEY');
-  const model = get('RECEIPT_MODEL');
-  if (!apiKey || !model) return null;
-
-  // Not connected yet: return a reader here, e.g.
-  //
-  //   return {
-  //     model,
-  //     async read(input) {
-  //       const res = await fetch('<vendor endpoint>', { method: 'POST', signal: input.signal, … });
-  //       if (res.status === 429) throw new ReceiptReaderError('RATE_LIMITED', 'rate limited');
-  //       if (!res.ok) throw new ReceiptReaderError('UPSTREAM', `HTTP ${res.status}`);
-  //       const body = await res.json();
-  //       return { reading: <JSON text or object from body>, usage: { input: …, output: … } };
-  //     },
-  //   };
-  return null;
+  const apiKey = (get('RECEIPT_API_KEY') ?? '').trim() || (get('ANTHROPIC_API_KEY') ?? '').trim();
+  if (!apiKey) return null;
+  const model = (get('RECEIPT_MODEL') ?? '').trim() || RECEIPT_DEFAULT_MODEL;
+  return claudeReader(apiKey, model);
 }

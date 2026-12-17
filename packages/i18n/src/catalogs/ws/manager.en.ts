@@ -1647,6 +1647,7 @@ export const managerEn = {
         shelfLife: 'Shelf life (days)',
         shelfLifeHint: 'Sets the expiry date when a delivery has none.',
         packSize: 'Pack size ({unit})',
+        packSizeHint: 'For pieces, how many come in one box or pack (eggs: 30). Stock is then entered and shown as boxes plus loose pieces.',
         packCost: 'Pack price (IQD)',
         packCostHint: 'Prefills the cost when a delivery is recorded.',
         levels: 'How much to keep',

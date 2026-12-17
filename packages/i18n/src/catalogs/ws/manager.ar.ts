@@ -1608,6 +1608,7 @@ export const managerAr: DeepMessages<typeof managerEn> = {
         shelfLife: 'مدة الصلاحية (أيام)',
         shelfLifeHint: 'تحدد تاريخ الصلاحية إذا سُجّل الاستلام دون تاريخ.',
         packSize: 'حجم العبوة ({unit})',
+        packSizeHint: 'للقطع: كم قطعة في الكرتونة الواحدة (البيض: 30). يُدخَل المخزون ويُعرض عندها كراتين وقطع فرط.',
         packCost: 'سعر العبوة (د.ع)',
         packCostHint: 'يُستخدم لملء الكلفة تلقائيًا عند تسجيل استلام.',
         levels: 'حدود المخزون',

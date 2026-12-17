@@ -7,7 +7,9 @@
  *     must be real, lines are capped, and each line is flagged where its own
  *     numbers do not add up;
  *   * readerFromEnv: `fake` is the stand-in, anything else asks connect.ts,
- *     which returns nothing until a model is connected;
+ *     which connects Claude Haiku whenever a key is set (2026-12-17);
+ *   * the Claude reader against a stubbed fetch: conformance, the cached
+ *     system block, usage with cache reads, and each failure's code;
  *   * scanReceipt against fake ports: a reading is stored; no model gives the
  *     receipt back as uploaded (503, nothing spent); the spend cap gives it
  *     back too (429); a model error fails it and still records the spend; an
@@ -18,7 +20,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   validateReading,
   validateSlip,
@@ -30,6 +32,12 @@ import {
   isoDate,
 } from '../supabase/functions/_shared/receipts/validate.ts';
 import { isLocalStack, readerFromEnv } from '../supabase/functions/_shared/receipts/index.ts';
+import {
+  RECEIPT_DEFAULT_MODEL,
+  claudeBody,
+  claudeReader,
+  compactSchema,
+} from '../supabase/functions/_shared/receipts/connect.ts';
 import { readerConformance } from './receipt-reader-conformance.ts';
 import { FAKE_MODEL, FAKE_READING, FAKE_SLIP } from '../supabase/functions/_shared/receipts/fake.ts';
 import { RECEIPT_SCHEMA, SLIP_SCHEMA, promptFor, receiptUserText } from '../supabase/functions/_shared/receipts/prompt.ts';
@@ -152,7 +160,7 @@ describe('validateReading', () => {
 // ── 2. reader selection ─────────────────────────────────────────────────────
 describe('readerFromEnv', () => {
   const env = (vars: Record<string, string>) => (n: string) => vars[n];
-  it('fake is the stand-in; nothing is connected until connect.ts returns a reader', async () => {
+  it('fake is the stand-in; a key connects Claude, Haiku unless a model is named', async () => {
     const fake = readerFromEnv(env({ RECEIPT_READER: ' Fake ', SUPABASE_URL: 'http://kong:8000' }));
     expect(fake?.model).toBe(FAKE_MODEL);
     const input = (kind: 'receipt' | 'order_slip') => ({
@@ -163,7 +171,90 @@ describe('readerFromEnv', () => {
     expect(res.reading).toEqual(FAKE_READING);
     expect((await fake!.read(input('order_slip'))).reading).toEqual(FAKE_SLIP);
     expect(readerFromEnv(env({}))).toBeNull();
-    expect(readerFromEnv(env({ RECEIPT_API_KEY: 'k' }))).toBeNull();
+    expect(readerFromEnv(env({ RECEIPT_API_KEY: ' ' }))).toBeNull();
+    expect(readerFromEnv(env({ RECEIPT_API_KEY: 'k' }))?.model).toBe(RECEIPT_DEFAULT_MODEL);
+    expect(readerFromEnv(env({ ANTHROPIC_API_KEY: 'k' }))?.model).toBe('claude-haiku-5-5');
+    expect(readerFromEnv(env({ ANTHROPIC_API_KEY: 'k', RECEIPT_MODEL: 'claude-sonnet-5-5' }))?.model).toBe('claude-sonnet-5-5');
+  });
+});
+
+// ── 2b. the Claude reader, fetch stubbed ────────────────────────────────────
+describe('claudeReader', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  const answer = {
+    content: [{ type: 'text', text: '{"lines":[{"text":"سكر","qty":5,"unit":"كيلو","line_total_iqd":10000}]}' }],
+    stop_reason: 'end_turn',
+    usage: { input_tokens: 1700, output_tokens: 40, cache_creation_input_tokens: 0, cache_read_input_tokens: 1200 },
+  };
+  const input = (kind: 'receipt' | 'order_slip' = 'receipt') => ({
+    kind, imageBase64: 'AAAA', mediaType: 'image/jpeg' as const, ...promptFor(kind, ['Al Noor']),
+    signal: new AbortController().signal,
+  });
+
+  it('conforms, and sends one cached system block with the schema and the names', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (init.signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+      calls.push({ url, init });
+      return ok(answer);
+    }));
+    const reader = claudeReader('key', 'claude-haiku-5-5');
+    expect(await readerConformance(reader)).toEqual([]);
+
+    const res = await reader.read(input());
+    expect(res.usage).toEqual({ input: 1700, output: 40, cache_write: 0, cache_read: 1200 });
+    expect(validateReading(res.reading).ok).toBe(true);
+    const sent = JSON.parse(String(calls.at(-1)!.init.body));
+    expect(calls.at(-1)!.url).toBe('https://api.anthropic.com/v1/messages');
+    expect(sent.model).toBe('claude-haiku-5-5');
+    expect(sent.max_tokens).toBeGreaterThanOrEqual(8192);
+    expect(sent.system).toHaveLength(1);
+    expect(sent.system[0].cache_control).toEqual({ type: 'ephemeral' });
+    expect(sent.system[0].text).toContain('Al Noor');
+    expect(sent.system[0].text).toContain(compactSchema(RECEIPT_SCHEMA));
+    expect(compactSchema(RECEIPT_SCHEMA)).not.toContain('description');
+    expect(sent.messages[0].content[0].type).toBe('image');
+    expect(JSON.stringify(sent.messages)).not.toContain('Al Noor');
+  });
+
+  it('the body for an order slip carries the slip schema', () => {
+    const body = claudeBody('m', input('order_slip')) as { system: { text: string }[] };
+    expect(body.system[0]!.text).toContain(compactSchema(SLIP_SCHEMA));
+  });
+
+  it.each([
+    [401, {}, 'NOT_CONFIGURED'],
+    [403, {}, 'NOT_CONFIGURED'],
+    [429, {}, 'RATE_LIMITED'],
+    [413, {}, 'UNREADABLE'],
+    [400, { error: { type: 'invalid_request_error', message: 'Could not process image' } }, 'UNREADABLE'],
+    [400, { error: { type: 'invalid_request_error', message: 'max_tokens too large' } }, 'UPSTREAM'],
+    [500, {}, 'UPSTREAM'],
+    [529, { error: { type: 'overloaded_error', message: 'Overloaded' } }, 'UPSTREAM'],
+  ])('HTTP %s is %s', async (status, body, code) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: status as number })));
+    const err = await claudeReader('k', 'm').read(input()).catch((e) => e);
+    expect(err).toBeInstanceOf(ReceiptReaderError);
+    expect(err.code).toBe(code);
+    expect(err.message).not.toContain('image');
+  });
+
+  it('a cut-off answer is TRUNCATED and a refusal UNREADABLE, both with the tokens spent', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ok({ ...answer, stop_reason: 'max_tokens' })));
+    const cut = await claudeReader('k', 'm').read(input()).catch((e) => e);
+    expect([cut.code, cut.usage?.output]).toEqual(['TRUNCATED', 40]);
+    vi.stubGlobal('fetch', vi.fn(async () => ok({ ...answer, stop_reason: 'refusal' })));
+    expect((await claudeReader('k', 'm').read(input()).catch((e) => e)).code).toBe('UNREADABLE');
+  });
+
+  it('a network error is UPSTREAM and an abort TIMEOUT', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
+    expect((await claudeReader('k', 'm').read(input()).catch((e) => e)).code).toBe('UPSTREAM');
+    const abort = new AbortController();
+    vi.stubGlobal('fetch', vi.fn(async () => { abort.abort(); throw Object.assign(new Error('x'), { name: 'AbortError' }); }));
+    expect((await claudeReader('k', 'm').read({ ...input(), signal: abort.signal }).catch((e) => e)).code).toBe('TIMEOUT');
   });
 });
 

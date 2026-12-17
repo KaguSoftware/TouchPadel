@@ -164,6 +164,23 @@ export function formatQty(t: Translate, locale: Locale, qty: number, unit: strin
   });
 }
 
+/**
+ * Pieces kept in boxes (eggs, 30 to a box; Majed 2026-12-17): "10 packs, 6
+ * pieces". Stock stays in pieces, so a cake that takes 3 eggs takes 3 off and
+ * a full box of loose pieces shows as one more pack. Null when the item is not
+ * counted in boxes (not pieces, or no whole box size of 2 or more), or there is
+ * not a full box: the caller shows the plain quantity.
+ */
+export function formatBoxes(t: Translate, locale: Locale, qty: number, unit: string | null, packSize: number | null): string | null {
+  if (unit !== 'pc' || packSize === null || !Number.isInteger(Number(packSize)) || Number(packSize) < 2) return null;
+  const n = Number(qty);
+  if (!Number.isFinite(n) || n < Number(packSize)) return null;
+  const boxes = Math.floor(n / Number(packSize) + 1e-9);
+  const loose = Math.round((n - boxes * Number(packSize)) * 1000) / 1000;
+  const packs = formatQty(t, locale, boxes, 'pack');
+  return loose === 0 ? packs : t('staff.supplies.boxesAndLoose', { packs, loose: formatQty(t, locale, loose, 'pc') });
+}
+
 /** A line's name: its stock item in the reader's language (the other if one is missing), or the label as typed. */
 export function lineName(
   line: { name_en: string | null; name_ar: string | null; label: string | null },

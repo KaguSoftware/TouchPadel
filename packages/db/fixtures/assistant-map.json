@@ -1,5 +1,5 @@
 {
-  "generated_from": "005a30b7d78cd27a284ec335664308c25f69abea",
+  "generated_from": "d2cf9561f8a266de1ff3c2ee863deeb3facb99cc",
   "chunks": [
     {
       "kind": "page",
@@ -3198,7 +3198,7 @@
       "ref": "action:app.assistant_models",
       "lang": "en",
       "title": "app.assistant_models",
-      "body": "0140. Owner-only: the venue default chat model and every model the pricing table can bill — the choices the per-chat switch and the settings control offer.\nSignature: app.assistant_models() returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0207 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0140, 0207, 0458. Owner. {default_model, models}: the priced models the assistant may use (Opus 5.5, Sonnet 5.5); claude-haiku-5-5 is priced for receipt-scan only and never listed.\nSignature: app.assistant_models() returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0458 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -14270,7 +14270,7 @@
       "ref": "table:platform_settings~4",
       "lang": "en",
       "title": "table platform_settings (part 4 of 10)",
-      "body": "0207 (multi-venue slice 2, MV5). The settings that belong to the whole chain, not one branch: currency, the chain's accounting timezone for the LLM budget, the \n  llm_cost_micros_per_mtok bigint not null default 500000 — 0207 (from venue_settings, 0079). Blended fallback rate for a model absent from llm_pricing.\n  llm_pricing jsonb not null default '{}'::jsonb — 0207 (from venue_settings, 0111), 0312. Model -> four rates in USD micros per 1,000,000 tokens. Since 0312 exactly claude-opus-5-5 and claude-sonnet-5-5.\n  llm_default_model text not null default 'claude-opus-5' — 0207 (from venue_settings, 0140), 0312. The model a new assistant chat uses: claude-opus-5-5 or claude-sonnet-5-5 (CHECK), and a key of llm_pricing.\n  updated_at timestamptz not null default now()",
+      "body": "0207 (multi-venue slice 2, MV5). The settings that belong to the whole chain, not one branch: currency, the chain's accounting timezone for the LLM budget, the \n  llm_cost_micros_per_mtok bigint not null default 500000 — 0207 (from venue_settings, 0079). Blended fallback rate for a model absent from llm_pricing.\n  llm_pricing jsonb not null default '{}'::jsonb — 0207 (from venue_settings, 0111), 0312, 0458. Model -> four rates in USD micros per 1,000,000 tokens: claude-opus-5-5 and claude-sonnet-5-5 (the assistant), claude-haiku-5-5 (receipt-scan only, 0458).\n  llm_default_model text not null default 'claude-opus-5' — 0207 (from venue_settings, 0140), 0312. The model a new assistant chat uses: claude-opus-5-5 or claude-sonnet-5-5 (CHECK), and a key of llm_pricing.",
       "route": null
     },
     {
@@ -20806,7 +20806,7 @@
       "ref": "column:platform_settings.llm_pricing",
       "lang": "en",
       "title": "platform_settings.llm_pricing",
-      "body": "jsonb not null default '{}'::jsonb\n0207 (from venue_settings, 0111), 0312. Model -> four rates in USD micros per 1,000,000 tokens. Since 0312 exactly claude-opus-5-5 and claude-sonnet-5-5.",
+      "body": "jsonb not null default '{}'::jsonb\n0207 (from venue_settings, 0111), 0312, 0458. Model -> four rates in USD micros per 1,000,000 tokens: claude-opus-5-5 and claude-sonnet-5-5 (the assistant), claude-haiku-5-5 (receipt-scan only, 0458).",
       "route": null
     },
     {
@@ -27173,16 +27173,32 @@
       "kind": "label",
       "ref": "label:op.stock",
       "lang": "ar",
-      "title": "op.stock (packages/i18n/src/catalogs/ar.ts)",
-      "body": "ingredient: المكوّن\nprepared: مُحضَّر\nqty: {qty} {unit}\niqd: {amount} د.ع\nunitLabel: الوحدة\nunit.g: غ\nunit.ml: مل\nunit.pc: قطعة\nunitOne.g: غ\nunitOne.ml: مل\nunitOne.pc: قطعة\nstatus.out: نفد المخزون\nstatus.low: على وشك النفاد\nstatus.belowPar: دون الحد الأدنى\nstatus.countNeeded: يحتاج جردًا\nstatus.ok: جيد\nmovement.goods_in: استلام\nmovement.production_in: حُضّر في المطبخ\nmovement.sale_consumption: بيع\nmovement.production_consume: استُخدم لتحضير صنف مُحضَّر\nmovement.waste_spill: انسكاب\nmovement.waste_spoilage: تلف\nmovement.void_after_send: أُلغي بعد الإرسال\nmovement.expired_writeoff: منتهي الصلاحية، شُطب\nmovement.count_adjustment: تصحيح بالجرد\nmovement.refund_reversal: أُعيد بسبب الاسترداد\nmovement.product_test: استُخدم في تجربة صنف\nmovement.transfer: نُقل بين المخزنين",
+      "title": "op.stock (packages/i18n/src/catalogs/ar.ts) (part 1 of 2)",
+      "body": "ingredient: المكوّن\nprepared: مُحضَّر\nqty: {qty} {unit}\niqd: {amount} د.ع\nunitLabel: الوحدة\nunit.g: غ\nunit.ml: مل\nunit.pc: قطعة\nunitOne.g: غ\nunitOne.ml: مل\nunitOne.pc: قطعة\nboxOne: {n} كرتونة\nboxMany: {n} كراتين\nboxesAndLoose: {boxes} + {loose}\nboxes: كراتين\nloose: فرط\nboxOf: كرتونة من {size}\nstatus.out: نفد المخزون\nstatus.low: على وشك النفاد\nstatus.belowPar: دون الحد الأدنى\nstatus.countNeeded: يحتاج جردًا\nstatus.ok: جيد\nmovement.goods_in: استلام\nmovement.production_in: حُضّر في المطبخ\nmovement.sale_consumption: بيع\nmovement.production_consume: استُخدم لتحضير صنف مُحضَّر\nmovement.waste_spill: انسكاب\nmovement.waste_spoilage: تلف\nmovement.void_after_send: أُلغي بعد الإرسال\nmovement.expired_writeoff: منتهي الصلاحية، شُطب\nmovement.count_adjustment: تصحيح بالجرد",
       "route": "/stock"
     },
     {
       "kind": "label",
       "ref": "label:op.stock",
       "lang": "en",
-      "title": "op.stock (packages/i18n/src/catalogs/en.ts)",
-      "body": "ingredient: Ingredient\nprepared: Prepared\nqty: {qty} {unit}\niqd: {amount} IQD\nunitLabel: Unit\nunit.g: g\nunit.ml: ml\nunit.pc: pcs\nunitOne.g: g\nunitOne.ml: ml\nunitOne.pc: pc\nstatus.out: Out of stock\nstatus.low: Running low\nstatus.belowPar: Below par\nstatus.countNeeded: Count needed\nstatus.ok: OK\nmovement.goods_in: Delivery\nmovement.production_in: Made in the kitchen\nmovement.sale_consumption: Sold\nmovement.production_consume: Used to make a prepared item\nmovement.waste_spill: Spill\nmovement.waste_spoilage: Spoilage\nmovement.void_after_send: Voided after sending\nmovement.expired_writeoff: Expired, written off\nmovement.count_adjustment: Count correction\nmovement.refund_reversal: Returned by a refund\nmovement.product_test: Used in a product test\nmovement.transfer: Moved between stores",
+      "title": "op.stock (packages/i18n/src/catalogs/en.ts) (part 1 of 2)",
+      "body": "ingredient: Ingredient\nprepared: Prepared\nqty: {qty} {unit}\niqd: {amount} IQD\nunitLabel: Unit\nunit.g: g\nunit.ml: ml\nunit.pc: pcs\nunitOne.g: g\nunitOne.ml: ml\nunitOne.pc: pc\nboxOne: {n} box\nboxMany: {n} boxes\nboxesAndLoose: {boxes} + {loose}\nboxes: Boxes\nloose: Loose\nboxOf: box of {size}\nstatus.out: Out of stock\nstatus.low: Running low\nstatus.belowPar: Below par\nstatus.countNeeded: Count needed\nstatus.ok: OK\nmovement.goods_in: Delivery\nmovement.production_in: Made in the kitchen\nmovement.sale_consumption: Sold\nmovement.production_consume: Used to make a prepared item\nmovement.waste_spill: Spill\nmovement.waste_spoilage: Spoilage\nmovement.void_after_send: Voided after sending\nmovement.expired_writeoff: Expired, written off\nmovement.count_adjustment: Count correction",
+      "route": "/stock"
+    },
+    {
+      "kind": "label",
+      "ref": "label:op.stock~2",
+      "lang": "ar",
+      "title": "op.stock (packages/i18n/src/catalogs/ar.ts) (part 2 of 2)",
+      "body": "ingredient: المكوّن\nmovement.waste_spill: انسكاب\nmovement.waste_spoilage: تلف\nmovement.void_after_send: أُلغي بعد الإرسال\nmovement.expired_writeoff: منتهي الصلاحية، شُطب\nmovement.count_adjustment: تصحيح بالجرد\nmovement.refund_reversal: أُعيد بسبب الاسترداد\nmovement.product_test: استُخدم في تجربة صنف\nmovement.transfer: نُقل بين المخزنين",
+      "route": "/stock"
+    },
+    {
+      "kind": "label",
+      "ref": "label:op.stock~2",
+      "lang": "en",
+      "title": "op.stock (packages/i18n/src/catalogs/en.ts) (part 2 of 2)",
+      "body": "ingredient: Ingredient\nmovement.waste_spoilage: Spoilage\nmovement.void_after_send: Voided after sending\nmovement.expired_writeoff: Expired, written off\nmovement.count_adjustment: Count correction\nmovement.refund_reversal: Returned by a refund\nmovement.product_test: Used in a product test\nmovement.transfer: Moved between stores",
       "route": "/stock"
     },
     {
@@ -36398,7 +36414,7 @@
       "ref": "label:ws.manager.stock#10",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "ingredients.form.wizard.packsNote: عبوات {qty}\ningredients.form.wizard.parNote: الحد الأدنى {qty}\ningredients.form.wizard.recipeNote: {yield}% · {waste}%\ningredients.form.wizard.reviewName: الاسم\ningredients.form.wizard.reviewType: النوع\ningredients.form.wizard.reviewBuying: الشراء\ningredients.form.wizard.reviewKeep: المخزون المطلوب\ningredients.form.wizard.reviewRecipe: الوصفات\ningredients.form.wizard.bought: يُشترى\ningredients.form.wizard.made: يُحضّر في المطبخ\ningredients.form.wizard.unitWord.g: بالغرام\ningredients.form.wizard.unitWord.ml: بالمليلتر\ningredients.form.wizard.unitWord.pc: بالقطعة\ningredients.form.wizard.packFor: {qty} بسعر {price}\ningredients.form.wizard.par: الحد الأدنى {qty}",
+      "body": "ingredients.form.wizard.purchasedBody: يصل مع الاستلامات.\ningredients.form.wizard.prepared: يُحضّر في المطبخ\ningredients.form.wizard.preparedBody: له وصفته الخاصة.\ningredients.form.wizard.packsNote: عبوات {qty}\ningredients.form.wizard.parNote: الحد الأدنى {qty}\ningredients.form.wizard.recipeNote: {yield}% · {waste}%\ningredients.form.wizard.reviewName: الاسم\ningredients.form.wizard.reviewType: النوع\ningredients.form.wizard.reviewBuying: الشراء\ningredients.form.wizard.reviewKeep: المخزون المطلوب\ningredients.form.wizard.reviewRecipe: الوصفات\ningredients.form.wizard.bought: يُشترى\ningredients.form.wizard.made: يُحضّر في المطبخ\ningredients.form.wizard.unitWord.g: بالغرام\ningredients.form.wizard.unitWord.ml: بالمليلتر",
       "route": "/stock"
     },
     {
@@ -36406,7 +36422,7 @@
       "ref": "label:ws.manager.stock#10",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "ingredients.form.levels: How much to keep\ningredients.form.par: Par ({unit})\ningredients.form.parHint: The amount you like to keep. Under this shows as Below par.\ningredients.form.low: Reorder point ({unit})\ningredients.form.lowHint: At or under this shows as Running low and raises an alert.\ningredients.form.lowAbovePar: The reorder point cannot be above par. Lower it or raise par to save.\ningredients.form.recipeMaths: Recipe maths\ningredients.form.yield: Usable after prep (%)\ningredients.form.yieldHint: 100 if nothing is trimmed or peeled off.\ningredients.form.yieldRange: Enter a number above 0 and up to 100.\ningredients.form.waste: Expected waste (%)\ningredients.form.wasteHint: Normal loss, so counts do not show it as missing.",
+      "body": "ingredients.form.packCost: Pack price (IQD)\ningredients.form.packCostHint: Prefills the cost when a delivery is recorded.\ningredients.form.levels: How much to keep\ningredients.form.par: Par ({unit})\ningredients.form.parHint: The amount you like to keep. Under this shows as Below par.\ningredients.form.low: Reorder point ({unit})\ningredients.form.lowHint: At or under this shows as Running low and raises an alert.\ningredients.form.lowAbovePar: The reorder point cannot be above par. Lower it or raise par to save.\ningredients.form.recipeMaths: Recipe maths\ningredients.form.yield: Usable after prep (%)\ningredients.form.yieldHint: 100 if nothing is trimmed or peeled off.\ningredients.form.yieldRange: Enter a number above 0 and up to 100.",
       "route": "/stock"
     },
     {
@@ -36414,7 +36430,7 @@
       "ref": "label:ws.manager.stock#10~2",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "ingredients.form.wizard.packsNote: عبوات {qty}\ningredients.form.wizard.unitWord.ml: بالمليلتر\ningredients.form.wizard.unitWord.pc: بالقطعة\ningredients.form.wizard.packFor: {qty} بسعر {price}\ningredients.form.wizard.par: الحد الأدنى {qty}\ningredients.form.wizard.reorderAt: إعادة الطلب عند {qty}\ningredients.form.wizard.usable: استفادة {n}%\ningredients.form.wizard.wasteValue: هدر {n}%\ningredients.form.wizard.inUse: قيد الاستخدام\ningredients.form.wizard.notInUse: غير مستخدم\nrecipes.lead: ما يدخل في كل صنف. عند بيعه تُخصم مكوّنات وصفته من المخزون.\nrecipes.kind.variant: أصناف المنيو\nrecipes.kind.modifier: الإضافات\nrecipes.kind.output: الأصناف المحضّرة\nrecipes.kindHint.variant: لكل حجم وصفته الخاصة.\nrecipes.kindHint.modifier: تُخصم فوق الصنف الذي طُلبت معه. الجرعة المزدوجة تخصم القهوة مرتين.",
+      "body": "ingredients.form.wizard.purchasedBody: يصل مع الاستلامات.\ningredients.form.wizard.bought: يُشترى\ningredients.form.wizard.made: يُحضّر في المطبخ\ningredients.form.wizard.unitWord.g: بالغرام\ningredients.form.wizard.unitWord.ml: بالمليلتر\ningredients.form.wizard.unitWord.pc: بالقطعة\ningredients.form.wizard.packFor: {qty} بسعر {price}\ningredients.form.wizard.par: الحد الأدنى {qty}\ningredients.form.wizard.reorderAt: إعادة الطلب عند {qty}\ningredients.form.wizard.usable: استفادة {n}%\ningredients.form.wizard.wasteValue: هدر {n}%\ningredients.form.wizard.inUse: قيد الاستخدام\ningredients.form.wizard.notInUse: غير مستخدم\nrecipes.lead: ما يدخل في كل صنف. عند بيعه تُخصم مكوّنات وصفته من المخزون.\nrecipes.kind.variant: أصناف المنيو\nrecipes.kind.modifier: الإضافات\nrecipes.kind.output: الأصناف المحضّرة",
       "route": "/stock"
     },
     {
@@ -36422,7 +36438,7 @@
       "ref": "label:ws.manager.stock#10~2",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "ingredients.form.levels: How much to keep\ningredients.form.yieldRange: Enter a number above 0 and up to 100.\ningredients.form.waste: Expected waste (%)\ningredients.form.wasteHint: Normal loss, so counts do not show it as missing.\ningredients.form.active: In use\ningredients.form.activeHint: Turn off to hide it from deliveries, recipes and counts.\ningredients.form.notNumber: Enter a number.\ningredients.form.fixErrors: Fix the fields marked in red.\ningredients.form.nothingChanged: Change something to save.\ningredients.form.save: Save\ningredients.form.wizard.lead: Stock is never typed in. Deliveries and counts set it.\ningredients.form.wizard.purchased: Bought from a supplier\ningredients.form.wizard.purchasedBody: Arrives in deliveries.\ningredients.form.wizard.prepared: Made in the kitchen",
+      "body": "ingredients.form.packCost: Pack price (IQD)\ningredients.form.yield: Usable after prep (%)\ningredients.form.yieldHint: 100 if nothing is trimmed or peeled off.\ningredients.form.yieldRange: Enter a number above 0 and up to 100.\ningredients.form.waste: Expected waste (%)\ningredients.form.wasteHint: Normal loss, so counts do not show it as missing.\ningredients.form.active: In use\ningredients.form.activeHint: Turn off to hide it from deliveries, recipes and counts.\ningredients.form.notNumber: Enter a number.\ningredients.form.fixErrors: Fix the fields marked in red.\ningredients.form.nothingChanged: Change something to save.\ningredients.form.save: Save\ningredients.form.wizard.lead: Stock is never typed in. Deliveries and counts set it.\ningredients.form.wizard.purchased: Bought from a supplier",
       "route": "/stock"
     },
     {
@@ -36430,7 +36446,7 @@
       "ref": "label:ws.manager.stock#10~3",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "ingredients.form.wizard.packsNote: عبوات {qty}\nrecipes.kind.output: الأصناف المحضّرة\nrecipes.kindHint.variant: لكل حجم وصفته الخاصة.\nrecipes.kindHint.modifier: تُخصم فوق الصنف الذي طُلبت معه. الجرعة المزدوجة تخصم القهوة مرتين.\nrecipes.kindHint.output: ما يدخل في دفعة تُحضَّر في المطبخ، مثل الصوص.\nrecipes.nameHeader.variant: الصنف والحجم\nrecipes.nameHeader.modifier: الإضافة\nrecipes.nameHeader.output: الصنف المحضّر\nrecipes.status: الوصفة\nrecipes.noRecipe: بلا وصفة\nrecipes.hasRecipe: له وصفة\nrecipes.ingredientCount: المكوّنات: {count}\nrecipes.add: إضافة وصفة\nrecipes.missing: بلا وصفة بعد\nrecipes.missingHint.variant: بيعها لا يخصم شيئًا من المخزون، فيُظهر الجرد مكوّناتها كنقص.\nrecipes.missingHint.modifier: طلبها لا يخصم شيئًا إضافيًا من المخزون.",
+      "body": "ingredients.form.wizard.purchasedBody: يصل مع الاستلامات.\nrecipes.lead: ما يدخل في كل صنف. عند بيعه تُخصم مكوّنات وصفته من المخزون.\nrecipes.kind.variant: أصناف المنيو\nrecipes.kind.modifier: الإضافات\nrecipes.kind.output: الأصناف المحضّرة\nrecipes.kindHint.variant: لكل حجم وصفته الخاصة.\nrecipes.kindHint.modifier: تُخصم فوق الصنف الذي طُلبت معه. الجرعة المزدوجة تخصم القهوة مرتين.\nrecipes.kindHint.output: ما يدخل في دفعة تُحضَّر في المطبخ، مثل الصوص.\nrecipes.nameHeader.variant: الصنف والحجم\nrecipes.nameHeader.modifier: الإضافة\nrecipes.nameHeader.output: الصنف المحضّر\nrecipes.status: الوصفة\nrecipes.noRecipe: بلا وصفة\nrecipes.hasRecipe: له وصفة\nrecipes.ingredientCount: المكوّنات: {count}\nrecipes.add: إضافة وصفة\nrecipes.missing: بلا وصفة بعد",
       "route": "/stock"
     },
     {
@@ -36438,7 +36454,7 @@
       "ref": "label:ws.manager.stock#10~3",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "ingredients.form.levels: How much to keep\ningredients.form.wizard.purchased: Bought from a supplier\ningredients.form.wizard.purchasedBody: Arrives in deliveries.\ningredients.form.wizard.prepared: Made in the kitchen\ningredients.form.wizard.preparedBody: Has its own recipe.\ningredients.form.wizard.packsNote: {qty} packs\ningredients.form.wizard.parNote: Par {qty}\ningredients.form.wizard.recipeNote: {yield}% · {waste}%\ningredients.form.wizard.reviewName: Name\ningredients.form.wizard.reviewType: Type\ningredients.form.wizard.reviewBuying: Buying\ningredients.form.wizard.reviewKeep: Keep\ningredients.form.wizard.reviewRecipe: Recipe\ningredients.form.wizard.bought: Bought\ningredients.form.wizard.made: Made in the kitchen\ningredients.form.wizard.unitWord.g: grams",
+      "body": "ingredients.form.packCost: Pack price (IQD)\ningredients.form.save: Save\ningredients.form.wizard.lead: Stock is never typed in. Deliveries and counts set it.\ningredients.form.wizard.purchased: Bought from a supplier\ningredients.form.wizard.purchasedBody: Arrives in deliveries.\ningredients.form.wizard.prepared: Made in the kitchen\ningredients.form.wizard.preparedBody: Has its own recipe.\ningredients.form.wizard.packsNote: {qty} packs\ningredients.form.wizard.parNote: Par {qty}\ningredients.form.wizard.recipeNote: {yield}% · {waste}%\ningredients.form.wizard.reviewName: Name\ningredients.form.wizard.reviewType: Type\ningredients.form.wizard.reviewBuying: Buying\ningredients.form.wizard.reviewKeep: Keep\ningredients.form.wizard.reviewRecipe: Recipe\ningredients.form.wizard.bought: Bought",
       "route": "/stock"
     },
     {
@@ -36446,7 +36462,7 @@
       "ref": "label:ws.manager.stock#10~4",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "ingredients.form.wizard.packsNote: عبوات {qty}\nrecipes.missing: بلا وصفة بعد\nrecipes.missingHint.variant: بيعها لا يخصم شيئًا من المخزون، فيُظهر الجرد مكوّناتها كنقص.\nrecipes.missingHint.modifier: طلبها لا يخصم شيئًا إضافيًا من المخزون.\nrecipes.missingHint.output: تحضير دفعة منها لا يخصم شيئًا من المخزون.\nrecipes.allSet: كل ما هنا له وصفة.\nrecipes.search: بحث\nrecipes.empty.variant: لا أصناف في المنيو بعد.\nrecipes.empty.modifier: لا إضافات بعد.",
+      "body": "ingredients.form.wizard.purchasedBody: يصل مع الاستلامات.\nrecipes.status: الوصفة\nrecipes.noRecipe: بلا وصفة\nrecipes.hasRecipe: له وصفة\nrecipes.ingredientCount: المكوّنات: {count}\nrecipes.add: إضافة وصفة\nrecipes.missing: بلا وصفة بعد\nrecipes.missingHint.variant: بيعها لا يخصم شيئًا من المخزون، فيُظهر الجرد مكوّناتها كنقص.\nrecipes.missingHint.modifier: طلبها لا يخصم شيئًا إضافيًا من المخزون.",
       "route": "/stock"
     },
     {
@@ -36454,15 +36470,15 @@
       "ref": "label:ws.manager.stock#10~4",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "ingredients.form.levels: How much to keep\ningredients.form.wizard.reviewRecipe: Recipe\ningredients.form.wizard.bought: Bought\ningredients.form.wizard.made: Made in the kitchen\ningredients.form.wizard.unitWord.g: grams\ningredients.form.wizard.unitWord.ml: millilitres\ningredients.form.wizard.unitWord.pc: pieces\ningredients.form.wizard.packFor: {qty} for {price}",
+      "body": "ingredients.form.packCost: Pack price (IQD)\ningredients.form.wizard.reviewBuying: Buying\ningredients.form.wizard.reviewKeep: Keep\ningredients.form.wizard.reviewRecipe: Recipe\ningredients.form.wizard.bought: Bought\ningredients.form.wizard.made: Made in the kitchen\ningredients.form.wizard.unitWord.g: grams",
       "route": "/stock"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.stock#11",
       "lang": "ar",
-      "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts)",
-      "body": "recipes.empty.output: لا أصناف محضّرة بعد. حدّد مكوّنًا على أنه يُحضَّر في المطبخ من شاشة المكوّنات.\nrecipes.dialogTitle: الوصفة: {name}\nrecipes.perOne.variant: الكميات لحصة واحدة.\nrecipes.perOne.modifier: الكميات لإضافة واحدة.\nrecipes.perOne.output: الكميات لتحضير وحدة واحدة ({unit}).\nrecipes.sizes: الأحجام:\nrecipes.amount: الكمية\nrecipes.amountIn: الكمية ({unit})\nrecipes.addIngredient: إضافة مكوّن\nrecipes.noLines: لا مكوّنات بعد\nrecipes.incompleteLine: كل سطر يحتاج مكوّنًا وكمية أكبر من صفر. أكمله أو احذفه.\nrecipes.save: حفظ الوصفة\nrecipes.saved: حُفظت الوصفة.\nrecipes.batch: ناتج الدفعة الواحدة ({unit})\nrecipes.batchHint: عندما يسجّل الطاهي دفعة عبر الهاتف تُملأ هذه الكمية تلقائيًا. اتركها فارغة إن لم يكن للدفعة حجم معتاد.\nrecipes.batchInvalid: أدخل كمية أكبر من صفر، أو اتركها فارغة.",
+      "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 2)",
+      "body": "recipes.missingHint.output: تحضير دفعة منها لا يخصم شيئًا من المخزون.\nrecipes.allSet: كل ما هنا له وصفة.\nrecipes.search: بحث\nrecipes.empty.variant: لا أصناف في المنيو بعد.\nrecipes.empty.modifier: لا إضافات بعد.\nrecipes.empty.output: لا أصناف محضّرة بعد. حدّد مكوّنًا على أنه يُحضَّر في المطبخ من شاشة المكوّنات.\nrecipes.dialogTitle: الوصفة: {name}\nrecipes.perOne.variant: الكميات لحصة واحدة.\nrecipes.perOne.modifier: الكميات لإضافة واحدة.\nrecipes.perOne.output: الكميات لتحضير وحدة واحدة ({unit}).\nrecipes.sizes: الأحجام:\nrecipes.amount: الكمية\nrecipes.amountIn: الكمية ({unit})\nrecipes.addIngredient: إضافة مكوّن\nrecipes.noLines: لا مكوّنات بعد\nrecipes.incompleteLine: كل سطر يحتاج مكوّنًا وكمية أكبر من صفر. أكمله أو احذفه.",
       "route": "/stock"
     },
     {
@@ -36470,7 +36486,15 @@
       "ref": "label:ws.manager.stock#11",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "ingredients.form.wizard.par: Par {qty}\ningredients.form.wizard.reorderAt: reorder at {qty}\ningredients.form.wizard.usable: {n}% usable\ningredients.form.wizard.wasteValue: {n}% waste\ningredients.form.wizard.inUse: in use\ningredients.form.wizard.notInUse: not in use\nrecipes.lead: What goes into each item. When it sells, its recipe comes off stock.\nrecipes.kind.variant: Menu items\nrecipes.kind.modifier: Add-ons\nrecipes.kind.output: Prepared items\nrecipes.kindHint.variant: Each size has its own recipe.\nrecipes.kindHint.modifier: Taken on top of the item it is ordered with. A double shot takes the coffee twice.\nrecipes.kindHint.output: What goes into a batch you make in the kitchen, like a sauce.\nrecipes.nameHeader.variant: Item and size",
+      "body": "ingredients.form.wizard.unitWord.ml: millilitres\ningredients.form.wizard.unitWord.pc: pieces\ningredients.form.wizard.packFor: {qty} for {price}\ningredients.form.wizard.par: Par {qty}\ningredients.form.wizard.reorderAt: reorder at {qty}\ningredients.form.wizard.usable: {n}% usable\ningredients.form.wizard.wasteValue: {n}% waste\ningredients.form.wizard.inUse: in use\ningredients.form.wizard.notInUse: not in use\nrecipes.lead: What goes into each item. When it sells, its recipe comes off stock.\nrecipes.kind.variant: Menu items\nrecipes.kind.modifier: Add-ons\nrecipes.kind.output: Prepared items\nrecipes.kindHint.variant: Each size has its own recipe.",
+      "route": "/stock"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.stock#11~2",
+      "lang": "ar",
+      "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 2)",
+      "body": "recipes.missingHint.output: تحضير دفعة منها لا يخصم شيئًا من المخزون.\nrecipes.amountIn: الكمية ({unit})\nrecipes.addIngredient: إضافة مكوّن\nrecipes.noLines: لا مكوّنات بعد\nrecipes.incompleteLine: كل سطر يحتاج مكوّنًا وكمية أكبر من صفر. أكمله أو احذفه.\nrecipes.save: حفظ الوصفة\nrecipes.saved: حُفظت الوصفة.\nrecipes.batch: ناتج الدفعة الواحدة ({unit})\nrecipes.batchHint: عندما يسجّل الطاهي دفعة عبر الهاتف تُملأ هذه الكمية تلقائيًا. اتركها فارغة إن لم يكن للدفعة حجم معتاد.\nrecipes.batchInvalid: أدخل كمية أكبر من صفر، أو اتركها فارغة.",
       "route": "/stock"
     },
     {
@@ -36478,7 +36502,7 @@
       "ref": "label:ws.manager.stock#11~2",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "ingredients.form.wizard.par: Par {qty}\nrecipes.kindHint.output: What goes into a batch you make in the kitchen, like a sauce.\nrecipes.nameHeader.variant: Item and size\nrecipes.nameHeader.modifier: Add-on\nrecipes.nameHeader.output: Prepared item\nrecipes.status: Recipe\nrecipes.noRecipe: No recipe\nrecipes.hasRecipe: Has a recipe\nrecipes.ingredientCount: Ingredients: {count}\nrecipes.add: Add recipe\nrecipes.missing: No recipe yet\nrecipes.missingHint.variant: Selling these takes nothing off stock, so counts will show their ingredients as missing.\nrecipes.missingHint.modifier: Ordering these takes nothing extra off stock.\nrecipes.missingHint.output: Making a batch of these takes nothing off stock.\nrecipes.allSet: Everything here has a recipe.\nrecipes.search: Search",
+      "body": "ingredients.form.wizard.unitWord.ml: millilitres\nrecipes.kind.variant: Menu items\nrecipes.kind.modifier: Add-ons\nrecipes.kind.output: Prepared items\nrecipes.kindHint.variant: Each size has its own recipe.\nrecipes.kindHint.modifier: Taken on top of the item it is ordered with. A double shot takes the coffee twice.\nrecipes.kindHint.output: What goes into a batch you make in the kitchen, like a sauce.\nrecipes.nameHeader.variant: Item and size\nrecipes.nameHeader.modifier: Add-on\nrecipes.nameHeader.output: Prepared item\nrecipes.status: Recipe\nrecipes.noRecipe: No recipe\nrecipes.hasRecipe: Has a recipe\nrecipes.ingredientCount: Ingredients: {count}\nrecipes.add: Add recipe\nrecipes.missing: No recipe yet",
       "route": "/stock"
     },
     {
@@ -36486,7 +36510,7 @@
       "ref": "label:ws.manager.stock#11~3",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "ingredients.form.wizard.par: Par {qty}\nrecipes.missingHint.output: Making a batch of these takes nothing off stock.\nrecipes.allSet: Everything here has a recipe.\nrecipes.search: Search\nrecipes.empty.variant: No menu items yet.\nrecipes.empty.modifier: No add-ons yet.\nrecipes.empty.output: No prepared items yet. Mark an ingredient as made in the kitchen under Ingredients.\nrecipes.dialogTitle: Recipe: {name}\nrecipes.perOne.variant: Amounts for one serving.\nrecipes.perOne.modifier: Amounts for one add-on.\nrecipes.perOne.output: Amounts to make one {unit}.\nrecipes.sizes: Sizes:\nrecipes.amount: Amount\nrecipes.amountIn: Amount ({unit})\nrecipes.addIngredient: Add ingredient\nrecipes.noLines: No ingredients yet",
+      "body": "ingredients.form.wizard.unitWord.ml: millilitres\nrecipes.status: Recipe\nrecipes.noRecipe: No recipe\nrecipes.hasRecipe: Has a recipe\nrecipes.ingredientCount: Ingredients: {count}\nrecipes.add: Add recipe\nrecipes.missing: No recipe yet\nrecipes.missingHint.variant: Selling these takes nothing off stock, so counts will show their ingredients as missing.\nrecipes.missingHint.modifier: Ordering these takes nothing extra off stock.\nrecipes.missingHint.output: Making a batch of these takes nothing off stock.\nrecipes.allSet: Everything here has a recipe.\nrecipes.search: Search\nrecipes.empty.variant: No menu items yet.\nrecipes.empty.modifier: No add-ons yet.\nrecipes.empty.output: No prepared items yet. Mark an ingredient as made in the kitchen under Ingredients.\nrecipes.dialogTitle: Recipe: {name}",
       "route": "/stock"
     },
     {
@@ -36494,7 +36518,7 @@
       "ref": "label:ws.manager.stock#11~4",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "ingredients.form.wizard.par: Par {qty}\nrecipes.sizes: Sizes:\nrecipes.amount: Amount\nrecipes.amountIn: Amount ({unit})\nrecipes.addIngredient: Add ingredient\nrecipes.noLines: No ingredients yet\nrecipes.incompleteLine: Every line needs an ingredient and an amount above zero. Fill it in or remove it.",
+      "body": "ingredients.form.wizard.unitWord.ml: millilitres\nrecipes.empty.modifier: No add-ons yet.\nrecipes.empty.output: No prepared items yet. Mark an ingredient as made in the kitchen under Ingredients.\nrecipes.dialogTitle: Recipe: {name}\nrecipes.perOne.variant: Amounts for one serving.\nrecipes.perOne.modifier: Amounts for one add-on.\nrecipes.perOne.output: Amounts to make one {unit}.\nrecipes.sizes: Sizes:\nrecipes.amount: Amount\nrecipes.amountIn: Amount ({unit})\nrecipes.addIngredient: Add ingredient",
       "route": "/stock"
     },
     {
@@ -36502,7 +36526,7 @@
       "ref": "label:ws.manager.stock#12",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts)",
-      "body": "recipes.save: Save recipe\nrecipes.saved: Recipe saved.\nrecipes.batch: One batch makes ({unit})\nrecipes.batchHint: When a chef records a batch on the phone, this amount is filled in. Leave it empty if there is no usual batch size.\nrecipes.batchInvalid: Enter an amount above zero, or leave it empty.",
+      "body": "recipes.noLines: No ingredients yet\nrecipes.incompleteLine: Every line needs an ingredient and an amount above zero. Fill it in or remove it.\nrecipes.save: Save recipe\nrecipes.saved: Recipe saved.\nrecipes.batch: One batch makes ({unit})\nrecipes.batchHint: When a chef records a batch on the phone, this amount is filled in. Leave it empty if there is no usual batch size.\nrecipes.batchInvalid: Enter an amount above zero, or leave it empty.",
       "route": "/stock"
     },
     {
@@ -36958,7 +36982,7 @@
       "ref": "label:ws.manager.stock#9",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.unitName.ml: مليلتر (مل)\ningredients.form.unitName.pc: قطعة\ningredients.form.kind: النوع\ningredients.form.purchased: يُشترى من مورّد\ningredients.form.prepared: يُحضّر في المطبخ (له وصفته الخاصة)\ningredients.form.locked: مقفل: لهذا المكوّن سجل مخزون.\ningredients.form.buying: الشراء\ningredients.form.shelfLife: مدة الصلاحية (أيام)\ningredients.form.shelfLifeHint: تحدد تاريخ الصلاحية إذا سُجّل الاستلام دون تاريخ.\ningredients.form.packSize: حجم العبوة ({unit})\ningredients.form.packCost: سعر العبوة (د.ع)\ningredients.form.packCostHint: يُستخدم لملء الكلفة تلقائيًا عند تسجيل استلام.\ningredients.form.levels: حدود المخزون\ningredients.form.par: الحد الأدنى ({unit})",
+      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.unitName.ml: مليلتر (مل)\ningredients.form.unitName.pc: قطعة\ningredients.form.kind: النوع\ningredients.form.purchased: يُشترى من مورّد\ningredients.form.prepared: يُحضّر في المطبخ (له وصفته الخاصة)\ningredients.form.locked: مقفل: لهذا المكوّن سجل مخزون.\ningredients.form.buying: الشراء\ningredients.form.shelfLife: مدة الصلاحية (أيام)\ningredients.form.shelfLifeHint: تحدد تاريخ الصلاحية إذا سُجّل الاستلام دون تاريخ.\ningredients.form.packSize: حجم العبوة ({unit})\ningredients.form.packSizeHint: للقطع: كم قطعة في الكرتونة الواحدة (البيض: 30). يُدخَل المخزون ويُعرض عندها كراتين وقطع فرط.\ningredients.form.packCost: سعر العبوة (د.ع)\ningredients.form.packCostHint: يُستخدم لملء الكلفة تلقائيًا عند تسجيل استلام.",
       "route": "/stock"
     },
     {
@@ -36974,7 +36998,7 @@
       "ref": "label:ws.manager.stock#9~2",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.packCostHint: يُستخدم لملء الكلفة تلقائيًا عند تسجيل استلام.\ningredients.form.levels: حدود المخزون\ningredients.form.par: الحد الأدنى ({unit})\ningredients.form.parHint: الكمية التي تريد الاحتفاظ بها. ما دونها يظهر «دون الحد الأدنى».\ningredients.form.low: حد إعادة الطلب ({unit})\ningredients.form.lowHint: عند هذا الحد أو دونه يظهر «على وشك النفاد» ويُطلق تنبيهًا.\ningredients.form.lowAbovePar: لا يمكن أن يتجاوز حد إعادة الطلب الحد الأدنى. اخفضه أو ارفع الحد الأدنى ثم احفظ.\ningredients.form.recipeMaths: حساب الوصفات\ningredients.form.yield: نسبة الاستفادة بعد التحضير (%)\ningredients.form.yieldHint: اكتب 100 إن لم يُشذَّب أو يُقشَّر شيء.\ningredients.form.yieldRange: أدخل رقمًا أكبر من 0 ولا يتجاوز 100.",
+      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.packCost: سعر العبوة (د.ع)\ningredients.form.packCostHint: يُستخدم لملء الكلفة تلقائيًا عند تسجيل استلام.\ningredients.form.levels: حدود المخزون\ningredients.form.par: الحد الأدنى ({unit})\ningredients.form.parHint: الكمية التي تريد الاحتفاظ بها. ما دونها يظهر «دون الحد الأدنى».\ningredients.form.low: حد إعادة الطلب ({unit})\ningredients.form.lowHint: عند هذا الحد أو دونه يظهر «على وشك النفاد» ويُطلق تنبيهًا.\ningredients.form.lowAbovePar: لا يمكن أن يتجاوز حد إعادة الطلب الحد الأدنى. اخفضه أو ارفع الحد الأدنى ثم احفظ.\ningredients.form.recipeMaths: حساب الوصفات\ningredients.form.yield: نسبة الاستفادة بعد التحضير (%)\ningredients.form.yieldHint: اكتب 100 إن لم يُشذَّب أو يُقشَّر شيء.",
       "route": "/stock"
     },
     {
@@ -36990,7 +37014,7 @@
       "ref": "label:ws.manager.stock#9~3",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.yield: نسبة الاستفادة بعد التحضير (%)\ningredients.form.yieldHint: اكتب 100 إن لم يُشذَّب أو يُقشَّر شيء.\ningredients.form.yieldRange: أدخل رقمًا أكبر من 0 ولا يتجاوز 100.\ningredients.form.waste: الهدر المتوقع (%)\ningredients.form.wasteHint: الفاقد الطبيعي، كي لا يظهر في الجرد كنقص.\ningredients.form.active: قيد الاستخدام\ningredients.form.activeHint: أوقفه لإخفائه من الاستلام والوصفات والجرد.\ningredients.form.notNumber: أدخل رقمًا.\ningredients.form.fixErrors: صحّح الحقول المعلّمة بالأحمر.\ningredients.form.nothingChanged: لا توجد تغييرات لحفظها.\ningredients.form.save: حفظ\ningredients.form.wizard.lead: لا يُدخَل المخزون يدويًا، بل تحدّده الاستلامات والجرد.\ningredients.form.wizard.purchased: يُشترى من مورّد",
+      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.recipeMaths: حساب الوصفات\ningredients.form.yield: نسبة الاستفادة بعد التحضير (%)\ningredients.form.yieldHint: اكتب 100 إن لم يُشذَّب أو يُقشَّر شيء.\ningredients.form.yieldRange: أدخل رقمًا أكبر من 0 ولا يتجاوز 100.\ningredients.form.waste: الهدر المتوقع (%)\ningredients.form.wasteHint: الفاقد الطبيعي، كي لا يظهر في الجرد كنقص.\ningredients.form.active: قيد الاستخدام\ningredients.form.activeHint: أوقفه لإخفائه من الاستلام والوصفات والجرد.\ningredients.form.notNumber: أدخل رقمًا.\ningredients.form.fixErrors: صحّح الحقول المعلّمة بالأحمر.\ningredients.form.nothingChanged: لا توجد تغييرات لحفظها.\ningredients.form.save: حفظ\ningredients.form.wizard.lead: لا يُدخَل المخزون يدويًا، بل تحدّده الاستلامات والجرد.",
       "route": "/stock"
     },
     {
@@ -37006,7 +37030,7 @@
       "ref": "label:ws.manager.stock#9~4",
       "lang": "ar",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.save: حفظ\ningredients.form.wizard.lead: لا يُدخَل المخزون يدويًا، بل تحدّده الاستلامات والجرد.\ningredients.form.wizard.purchased: يُشترى من مورّد\ningredients.form.wizard.purchasedBody: يصل مع الاستلامات.\ningredients.form.wizard.prepared: يُحضّر في المطبخ\ningredients.form.wizard.preparedBody: له وصفته الخاصة.",
+      "body": "ingredients.form.unitName.g: غرام (غ)\ningredients.form.nothingChanged: لا توجد تغييرات لحفظها.\ningredients.form.save: حفظ\ningredients.form.wizard.lead: لا يُدخَل المخزون يدويًا، بل تحدّده الاستلامات والجرد.\ningredients.form.wizard.purchased: يُشترى من مورّد",
       "route": "/stock"
     },
     {
@@ -37014,7 +37038,7 @@
       "ref": "label:ws.manager.stock#9~4",
       "lang": "en",
       "title": "ws.manager.stock (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "margins.sort.pctAsc: Margin %, lowest first\ningredients.form.shelfLife: Shelf life (days)\ningredients.form.shelfLifeHint: Sets the expiry date when a delivery has none.\ningredients.form.packSize: Pack size ({unit})\ningredients.form.packCost: Pack price (IQD)\ningredients.form.packCostHint: Prefills the cost when a delivery is recorded.",
+      "body": "margins.sort.pctAsc: Margin %, lowest first\ningredients.form.shelfLife: Shelf life (days)\ningredients.form.shelfLifeHint: Sets the expiry date when a delivery has none.\ningredients.form.packSize: Pack size ({unit})\ningredients.form.packSizeHint: For pieces, how many come in one box or pack (eggs: 30). Stock is then entered and shown as boxes plus loose pieces.",
       "route": "/stock"
     },
     {
@@ -41717,7 +41741,7 @@
       "kind": "label",
       "ref": "label:ws.receipts.review",
       "lang": "ar",
-      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 3)",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 4)",
       "body": "title: مراجعة إيصال ممسوح\nback: العودة إلى استلام البضائع\nphoto: صورة الإيصال\nopenPhoto: فتح الصورة\nreading: جارٍ قراءة الإيصال. قد يستغرق ذلك حتى دقيقة.\nlead: قارن كل سطر بالصورة. الكميات بوحدة المخزون والكلفة لكل وحدة منها. احذف الأسطر التي ليست من المخزون، مثل أجرة التوصيل.\nmanualLead: اكتب من الصورة كل سطر يخص المخزون.\nonReceipt: في الإيصال\nqty: الكمية {qty}\nqtyUnit: الكمية {qty} {unit}\nlineTotal: المجموع {amount}\nmatch.sure: مطابَق\nmatch.alias: مطابَق من إيصال سابق\nmatch.check: تحقّق من هذه المطابقة\nmatch.none: لا مطابقة: اختر المكوّن أو احذف السطر\nmatch.manual: اختير يدويًّا\nflag.ARITHMETIC: الكمية × السعر لا تساوي مجموع السطر\nflag.NO_PRICE: لم يُقرأ أي سعر\nflag.TOTAL_MISMATCH: مجموع الأسطر لا يساوي مجموع الإيصال\nflag.UNCLEAR: صعب القراءة: قارنه بالصورة",
       "route": null
     },
@@ -41731,9 +41755,17 @@
     },
     {
       "kind": "label",
+      "ref": "label:ws.receipts.review#2",
+      "lang": "en",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts)",
+      "body": "unitCheck: Check the unit: this comes to {cost} per {unit}, but it usually costs {usual}\ngone: This receipt is done\ngoneBody: It was put into stock or set aside already.",
+      "route": null
+    },
+    {
+      "kind": "label",
       "ref": "label:ws.receipts.review~2",
       "lang": "ar",
-      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 3)",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 4)",
       "body": "title: مراجعة إيصال ممسوح\nflag.ARITHMETIC: الكمية × السعر لا تساوي مجموع السطر\nflag.NO_PRICE: لم يُقرأ أي سعر\nflag.TOTAL_MISMATCH: مجموع الأسطر لا يساوي مجموع الإيصال\nflag.UNCLEAR: صعب القراءة: قارنه بالصورة\nflag.SMALL_AMOUNT: مبلغ صغير جدًا: غالبًا مكتوب بالآلاف (15 تعني 15,000). قارنه بالصورة\nflag.TRUNCATED: في الإيصال أسطر أكثر مما يمكن قراءته دفعة واحدة: أضف الباقي من الصورة\nsupplierRead: اسم المورّد في الإيصال: {name}\ndated: بتاريخ {date}\ntotal: مجموع هذه الأسطر {drafted}.\ntotalOff: مجموع هذه الأسطر {drafted}، والمكتوب في الإيصال {printed}.\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmed: أُدخل الإيصال إلى المخزون\nnoLines: أضف أولًا سطرًا واحدًا على الأقل من المخزون.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟",
       "route": null
     },
@@ -41749,8 +41781,8 @@
       "kind": "label",
       "ref": "label:ws.receipts.review~3",
       "lang": "ar",
-      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 3 of 3)",
-      "body": "title: مراجعة إيصال ممسوح\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmed: أُدخل الإيصال إلى المخزون\nnoLines: أضف أولًا سطرًا واحدًا على الأقل من المخزون.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟\nrejectBody: لن يدخل أي شيء إلى المخزون. استخدم هذا الخيار لصورة ليست إيصال مورّد أو لإيصال سبق إدخاله.\nrejected: استُبعد الإيصال\nreadAgain: إعادة القراءة\nstale: توقفت القراءة عن الاستجابة. أعد القراءة أو استبعد الإيصال أو اكتب الأسطر من الصورة.\nnewReading: وصلت قراءة جديدة أثناء تعديلك.\nuseNewReading: استخدام القراءة الجديدة\nkeepMine: إبقاء تعديلاتي\npackAssumed: حُسبت الكمية بالعبوات (في كل عبوة {size} {unit}): تحقق منها\ngone: سبقت معالجة هذا الإيصال\ngoneBody: سبق إدخاله إلى المخزون أو استبعاده.",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 3 of 4)",
+      "body": "title: مراجعة إيصال ممسوح\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmed: أُدخل الإيصال إلى المخزون\nnoLines: أضف أولًا سطرًا واحدًا على الأقل من المخزون.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟\nrejectBody: لن يدخل أي شيء إلى المخزون. استخدم هذا الخيار لصورة ليست إيصال مورّد أو لإيصال سبق إدخاله.\nrejected: استُبعد الإيصال\nreadAgain: إعادة القراءة\nstale: توقفت القراءة عن الاستجابة. أعد القراءة أو استبعد الإيصال أو اكتب الأسطر من الصورة.\nnewReading: وصلت قراءة جديدة أثناء تعديلك.\nuseNewReading: استخدام القراءة الجديدة\nkeepMine: إبقاء تعديلاتي\npackAssumed: حُسبت الكمية بالعبوات (في كل عبوة {size} {unit}): تحقق منها\npackPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\nunitCheck: تحقق من الوحدة: الكلفة هنا {cost} لكل {unit}، والمعتاد {usual}",
       "route": null
     },
     {
@@ -41758,7 +41790,15 @@
       "ref": "label:ws.receipts.review~3",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 3 of 4)",
-      "body": "title: Check a scanned receipt\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock\nconfirmed: Receipt put into stock\nnoLines: Add at least one stock line first.\nreject: Set aside\nrejectTitle: Set this receipt aside?\nrejectBody: Nothing goes into stock. Use this for a photo that is not a supplier receipt, or one that was already entered.\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading\nkeepMine: Keep my edits\npackAssumed: Counted as packs of {size} {unit}: check the quantity\ngone: This receipt is done",
+      "body": "title: Check a scanned receipt\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock\nconfirmed: Receipt put into stock\nnoLines: Add at least one stock line first.\nreject: Set aside\nrejectTitle: Set this receipt aside?\nrejectBody: Nothing goes into stock. Use this for a photo that is not a supplier receipt, or one that was already entered.\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading\nkeepMine: Keep my edits\npackAssumed: Counted as packs of {size} {unit}: check the quantity",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review~4",
+      "lang": "ar",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 4 of 4)",
+      "body": "title: مراجعة إيصال ممسوح\npackPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\nunitCheck: تحقق من الوحدة: الكلفة هنا {cost} لكل {unit}، والمعتاد {usual}\ngone: سبقت معالجة هذا الإيصال\ngoneBody: سبق إدخاله إلى المخزون أو استبعاده.",
       "route": null
     },
     {
@@ -41766,7 +41806,7 @@
       "ref": "label:ws.receipts.review~4",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 4 of 4)",
-      "body": "title: Check a scanned receipt\nuseNewReading: Use the new reading\nkeepMine: Keep my edits\npackAssumed: Counted as packs of {size} {unit}: check the quantity\ngone: This receipt is done\ngoneBody: It was put into stock or set aside already.",
+      "body": "title: Check a scanned receipt\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading\nkeepMine: Keep my edits\npackAssumed: Counted as packs of {size} {unit}: check the quantity\npackPrinted: One {unitRead} counted as {size} {unit}, as the receipt says: check it",
       "route": null
     },
     {

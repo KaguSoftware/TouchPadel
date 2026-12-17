@@ -139,27 +139,94 @@ export function readReceiptDetail(payload: unknown): ReceiptDetail | null {
 // A read line -> a Goods in draft
 // ---------------------------------------------------------------------------
 
-type ReadUnit = 'g' | 'kg' | 'ml' | 'l' | 'count' | 'pack';
+type ReadUnit = 'g' | 'kg' | 'ml' | 'l' | 'count' | 'dozen' | 'pack';
 
-// Receipt units as printed, English and Arabic, lower case, dots dropped.
-const UNIT_WORDS: Record<ReadUnit, readonly string[]> = {
-  g: ['g', 'gr', 'grm', 'gram', 'grams', 'غ', 'غم', 'غرام', 'جرام', 'جم'],
-  kg: ['kg', 'kgs', 'kilo', 'kilos', 'kilogram', 'kilograms', 'كغ', 'كغم', 'كيلو', 'كيلوغرام', 'كيلوجرام', 'كلغ'],
-  ml: ['ml', 'mls', 'millilitre', 'milliliter', 'مل', 'ملل'],
-  l: ['l', 'lt', 'ltr', 'litre', 'liter', 'litres', 'liters', 'لتر', 'ليتر'],
-  count: ['pc', 'pcs', 'piece', 'pieces', 'ea', 'each', 'unit', 'units', 'no', 'nos', 'btl', 'bottle', 'bottles', 'can', 'cans',
-          'حبة', 'حبه', 'قطعة', 'قطعه', 'عدد', 'قنينة', 'قنينه', 'بطل'],
-  pack: ['pack', 'packs', 'pk', 'pkt', 'packet', 'box', 'boxes', 'bx', 'carton', 'cartons', 'ctn', 'case', 'cases', 'crate',
-         'bag', 'bags', 'tray', 'عبوة', 'عبوه', 'علبة', 'علبه', 'كرتون', 'كرتونة', 'كيس', 'صندوق', 'باكيت', 'طبقة', 'طبق'],
+/**
+ * A unit or wording as the tables below spell it: lower case, Arabic-Indic
+ * digits folded, hamza seats, taa marbuta, alif maqsura, tatweel and harakat
+ * evened out (as app.search_norm does on the server), dots dropped.
+ */
+export function unitNorm(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[ـً-ْٰ]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/٫/g, '.')
+    .trim();
+}
+
+// Receipt units as printed, English and Arabic (Iraqi wording), singular and
+// plural, before unitNorm; the table is normalised once below.
+const UNIT_WORDS_RAW: Record<ReadUnit, readonly string[]> = {
+  g: ['g', 'gr', 'grm', 'grs', 'gm', 'gram', 'grams', 'gramme', 'grammes', 'غ', 'غم', 'غرام', 'غرامات', 'جرام', 'جم', 'جرامات'],
+  kg: ['kg', 'kgs', 'kilo', 'kilos', 'kilogram', 'kilograms', 'كغ', 'كغم', 'كيلو', 'كيلوات', 'كيلوغرام', 'كيلوغرامات', 'كيلوجرام', 'كلغ', 'كيلوغرام'],
+  ml: ['ml', 'mls', 'millilitre', 'milliliter', 'millilitres', 'milliliters', 'مل', 'ملل', 'مليلتر', 'ميلي'],
+  l: ['l', 'lt', 'ltr', 'ltrs', 'litre', 'liter', 'litres', 'liters', 'لتر', 'ليتر', 'لترات', 'ليترات'],
+  count: ['pc', 'pcs', 'piece', 'pieces', 'ea', 'each', 'unit', 'units', 'no', 'nos', 'btl', 'btls', 'bottle', 'bottles', 'can', 'cans',
+          'egg', 'eggs', 'حبة', 'حبات', 'حبه', 'قطعة', 'قطع', 'عدد', 'قنينة', 'قناني', 'بطل', 'بطالة', 'بيضة', 'بيضات', 'علبة صغيرة'],
+  dozen: ['dozen', 'dozens', 'doz', 'dz', 'درزن', 'دزينة', 'دزينه', 'درازن'],
+  pack: ['pack', 'packs', 'pk', 'pkt', 'pkts', 'packet', 'packets', 'box', 'boxes', 'bx', 'carton', 'cartons', 'ctn', 'ctns', 'case', 'cases',
+         'crate', 'crates', 'bag', 'bags', 'sack', 'sacks', 'tray', 'trays', 'عبوة', 'عبوات', 'علبة', 'علب', 'كرتون', 'كرتونة', 'كراتين',
+         'كيس', 'اكياس', 'صندوق', 'صناديق', 'باكيت', 'باكيتات', 'طبقة', 'طبق', 'طبقات', 'شدة', 'ربطة', 'جونية', 'شوال', 'تنكة', 'سطل'],
 };
+const UNIT_WORDS: [ReadUnit, Set<string>][] = (Object.entries(UNIT_WORDS_RAW) as [ReadUnit, readonly string[]][]).map(
+  ([kind, words]) => [kind, new Set(words.map((w) => unitNorm(w).replace(/\./g, '')))],
+);
 
+function kindOfWord(word: string): ReadUnit | null {
+  for (const [kind, words] of UNIT_WORDS) if (words.has(word)) return kind;
+  return null;
+}
+
+/**
+ * The kind of a printed unit: "Kg.", "5kg", "كيلو غرام", "2 كرتونة". A word
+ * nobody knows ("bunch") is null, never guessed.
+ */
 export function readUnit(unit: string | null): ReadUnit | null {
   if (!unit) return null;
-  const u = unit.trim().toLowerCase().replace(/\./g, '');
-  for (const [kind, words] of Object.entries(UNIT_WORDS) as [ReadUnit, readonly string[]][]) {
-    if (words.includes(u)) return kind;
+  const u = unitNorm(unit).replace(/\./g, '').replace(/[0-9]+([.,][0-9]+)?/g, ' ').replace(/(^|\s)[x×*](?=\s|$)/g, ' ').trim();
+  if (u === '') return null;
+  const whole = kindOfWord(u) ?? kindOfWord(u.replace(/\s+/g, ''));
+  if (whole) return whole;
+  const words = u.split(/\s+/).map((w) => kindOfWord(w)).filter((k): k is ReadUnit => k !== null);
+  return words.length > 0 && words.every((k) => k === words[0]) ? words[0]! : null;
+}
+
+const NUM = String.raw`([0-9]+(?:[.,][0-9]+)?)`;
+
+/**
+ * What the item wording says about one pack: a weight or volume ("كيس طحين
+ * 25 كيلو", "Milk 1L") or how many pieces ("Pepsi 330ml x24", "بيض طبقة 30",
+ * "24 حبة"). Read only to size a PACK the receipt names, so "Sugar 5 kg"
+ * bought as 5 kg is never multiplied twice.
+ */
+export function printedPack(text: string | null): { measure: { kind: 'g' | 'ml'; size: number } | null; count: number | null } {
+  const t = unitNorm(text ?? '').replace(/(\d),(\d{3})\b/g, '$1$2');
+  let measure: { kind: 'g' | 'ml'; size: number } | null = null;
+  let count: number | null = null;
+  const tokens = [...t.matchAll(new RegExp(`${NUM}\\s*([^\\s0-9.,x×*()]+)`, 'g'))];
+  for (const m of tokens) {
+    const n = Number(m[1]!.replace(',', '.'));
+    const kind = kindOfWord(m[2]!.replace(/\./g, ''));
+    if (!Number.isFinite(n) || n <= 0 || kind === null) continue;
+    if (!measure && (kind === 'g' || kind === 'kg')) measure = { kind: 'g', size: kind === 'kg' ? n * 1000 : n };
+    else if (!measure && (kind === 'ml' || kind === 'l')) measure = { kind: 'ml', size: kind === 'l' ? n * 1000 : n };
+    else if (count === null && kind === 'count' && Number.isInteger(n)) count = n;
+    else if (count === null && kind === 'dozen' && Number.isInteger(n)) count = n * 12;
   }
-  return null;
+  if (count === null) {
+    // "x24", "×24", "24x", or a pack word followed by its number ("طبقة 30", "carton 24").
+    const times = /(?:^|\s)[x×*]\s*([0-9]+)\b|\b([0-9]+)\s*[x×*](?:\s|$)/.exec(t);
+    const packWord = [...t.matchAll(/([^\s0-9]+)\s*([0-9]+)(?![.,]?[0-9])/g)].find((m) => kindOfWord(m[1]!.replace(/\./g, '')) === 'pack');
+    const raw = times ? (times[1] ?? times[2]) : packWord ? packWord[2] : undefined;
+    const n = raw === undefined ? NaN : Number(raw);
+    if (Number.isInteger(n) && n >= 2 && n <= 1000) count = n;
+  }
+  return { measure, count };
 }
 
 export interface StockIngredient {
@@ -172,39 +239,82 @@ export interface StockIngredient {
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
+export interface Conversion {
+  how: 'measure' | 'pieces' | 'packs';
+  /** Base units per receipt unit: 1000 for kg -> g, 12 for a dozen, 30 for a box of eggs. */
+  factor: number;
+  /** For packs: the size came from the receipt's own wording, not the item's set box size. */
+  printed: boolean;
+}
+
 /**
- * How the receipt's quantity becomes the ingredient's base unit: by weight or
- * volume, as pieces, as packs of the ingredient's pack size (a box, or a
- * bottle, can or piece of an ingredient kept in g or ml), or not at all (the
- * manager types it). A unit word nobody knows ("درزن", "dozen") is never
- * guessed: a piece-counted item takes the number as pieces only when the
- * receipt printed no unit at all.
+ * The receipt's unit: the one printed, else one written inside the wording
+ * ("سكر 5 كيلو" with no unit read). A printed word nobody knows stays unknown.
  */
-export function conversion(unit: string | null, ing: StockIngredient): 'measure' | 'pieces' | 'packs' | null {
-  const kind = readUnit(unit);
-  const printed = (unit ?? '').trim() !== '';
-  const pack = ing.pack_size !== null && ing.pack_size > 0;
-  if (ing.unit === 'g' && (kind === 'g' || kind === 'kg')) return 'measure';
-  if (ing.unit === 'ml' && (kind === 'ml' || kind === 'l')) return 'measure';
-  if (ing.unit === 'pc' && (kind === 'count' || !printed)) return 'pieces';
-  if ((kind === 'pack' || kind === 'count') && pack) return 'packs';
+function unitKind(unit: string | null, text: string | null): ReadUnit | null {
+  if ((unit ?? '').trim() !== '') return readUnit(unit);
+  const words = unitNorm(text ?? '').replace(/\./g, '').split(/[\s0-9.,x×*()]+/).filter(Boolean);
+  for (const w of words) {
+    const k = kindOfWord(w);
+    if (k) return k;
+  }
   return null;
 }
 
-/** The receipt's quantity in the ingredient's base unit, or null when the units cannot be reconciled. */
-export function baseQty(qty: number | null, unit: string | null, ing: StockIngredient): number | null {
-  if (qty === null || qty <= 0) return null;
-  const kind = readUnit(unit);
-  switch (conversion(unit, ing)) {
-    case 'measure':
-      return round3(kind === 'kg' || kind === 'l' ? qty * 1000 : qty);
-    case 'pieces':
-      return round3(qty);
-    case 'packs':
-      return round3(qty * (ing.pack_size ?? 0));
-    default:
-      return null;
+/**
+ * How the receipt's quantity becomes the ingredient's base unit, and by how
+ * much: by weight or volume (kg -> g, L -> ml), as pieces (a dozen is 12), as
+ * packs (a box, bag, tray or bottle) sized by the receipt's wording when it
+ * says ("كيس 25 كيلو", "x24"), else by the item's own box size, or not at all.
+ * Weight never becomes volume or pieces, and a unit word nobody knows is never
+ * guessed: the manager types it.
+ */
+export function conversionOf(unit: string | null, ing: StockIngredient, text: string | null = null): Conversion | null {
+  const kind = unitKind(unit, text);
+  const printedUnit = (unit ?? '').trim() !== '';
+  const pack = ing.pack_size !== null && ing.pack_size > 0 ? Number(ing.pack_size) : null;
+  if (ing.unit === 'g' && (kind === 'g' || kind === 'kg')) return { how: 'measure', factor: kind === 'kg' ? 1000 : 1, printed: false };
+  if (ing.unit === 'ml' && (kind === 'ml' || kind === 'l')) return { how: 'measure', factor: kind === 'l' ? 1000 : 1, printed: false };
+  if (ing.unit === 'pc' && kind === 'count') return { how: 'pieces', factor: 1, printed: false };
+  if (ing.unit === 'pc' && kind === 'dozen') return { how: 'pieces', factor: 12, printed: false };
+  if (ing.unit === 'pc' && kind === null && !printedUnit) return { how: 'pieces', factor: 1, printed: false };
+  if (kind === 'pack' || kind === 'count') {
+    const said = printedPack(text);
+    if (ing.unit !== 'pc' && said.measure && said.measure.kind === ing.unit) {
+      // "Pepsi 330ml x24" by the carton: 24 cans of 330 ml each.
+      const each = kind === 'pack' && said.count !== null ? said.count : 1;
+      return { how: 'packs', factor: round3(said.measure.size * each), printed: true };
+    }
+    if (ing.unit === 'pc' && kind === 'pack' && said.count !== null) return { how: 'packs', factor: said.count, printed: true };
+    if (pack !== null && !(ing.unit === 'pc' && kind === 'count')) return { how: 'packs', factor: pack, printed: false };
   }
+  return null;
+}
+
+/** conversionOf's kind alone (the review's "pack assumed" note reads it). */
+export function conversion(unit: string | null, ing: StockIngredient, text: string | null = null): 'measure' | 'pieces' | 'packs' | null {
+  return conversionOf(unit, ing, text)?.how ?? null;
+}
+
+/** The receipt's quantity in the ingredient's base unit, or null when the units cannot be reconciled. */
+export function baseQty(qty: number | null, unit: string | null, ing: StockIngredient, text: string | null = null): number | null {
+  if (qty === null || qty <= 0) return null;
+  const c = conversionOf(unit, ing, text);
+  return c === null ? null : round3(qty * c.factor);
+}
+
+/**
+ * A cost per base unit far from what the item usually costs (its pack price):
+ * five times or more either way. That is what a unit mix-up looks like (a kg
+ * read as g is a thousand times off, a box read as one egg thirty), so the
+ * review asks the manager to check the line before it reaches stock.
+ */
+export function unitLooksWrong(perBase: number | null, ing: StockIngredient | null): boolean {
+  if (perBase === null || perBase <= 0 || !ing) return false;
+  const usual = unitCostFromPack(ing.pack_size, ing.pack_cost_iqd);
+  if (usual === null || usual <= 0) return false;
+  const ratio = perBase / usual;
+  return ratio >= 5 || ratio <= 0.2;
 }
 
 /** What the line cost as printed: its total, else unit price x quantity. */
@@ -224,7 +334,7 @@ export function draftFromLine(
   ing: StockIngredient | null,
 ): Pick<DeliveryLineDraft, 'ingredientId' | 'qtyReceived' | 'unitCostIqd' | 'expiryDate'> {
   if (!ing) return { ingredientId: '', qtyReceived: '', unitCostIqd: '', expiryDate: l.expiry_read ?? '' };
-  const base = baseQty(l.qty_read, l.unit_read, ing);
+  const base = baseQty(l.qty_read, l.unit_read, ing, l.text_read);
   const cost = lineCost(l);
   const perBase = base !== null && base > 0 && cost !== null ? round4(cost / base) : unitCostFromPack(ing.pack_size, ing.pack_cost_iqd);
   return {

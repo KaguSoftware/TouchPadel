@@ -15,6 +15,7 @@ import {
   canCancel,
   emptyFreeLine,
   emptyShoppingDraft,
+  formatBoxes,
   formatQty,
   intentFor,
   lineName,
@@ -371,6 +372,20 @@ describe('showing a line', () => {
     expect(formatQty(ar, 'ar', 500, 'g')).toBe('500 غ');
     // A purchase line's unit can be missing: the number alone.
     expect(formatQty(en, 'en', 3, null)).toBe('3');
+  });
+
+  it('shows pieces kept in boxes as boxes and loose pieces (eggs, 30 to a box)', () => {
+    const en = makeT('en');
+    const ar = makeT('ar');
+    expect(formatBoxes(en, 'en', 306, 'pc', 30)).toBe('10 packs, 6 pieces');
+    expect(formatBoxes(en, 'en', 300, 'pc', 30)).toBe('10 packs');
+    expect(formatBoxes(en, 'en', 31, 'pc', 30)).toBe('1 pack, 1 piece');
+    expect(formatBoxes(ar, 'ar', 306, 'pc', 30)).toBe('10 عبوات و6 قطع');
+    // Less than a box, not pieces, or no whole box size: the plain quantity is the caller's.
+    expect(formatBoxes(en, 'en', 29, 'pc', 30)).toBeNull();
+    expect(formatBoxes(en, 'en', 5000, 'g', 1000)).toBeNull();
+    expect(formatBoxes(en, 'en', 40, 'pc', null)).toBeNull();
+    expect(formatBoxes(en, 'en', 40, 'pc', 2.5)).toBeNull();
   });
 
   it('names a stock line in the reader’s language, and a label line as typed', () => {

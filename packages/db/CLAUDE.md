@@ -17,6 +17,21 @@ is a line in that file.
 
 ## Migrations
 
+- **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
+  matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
+  now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model
+  `RECEIPT_MODEL`, else `claude-haiku-5-5`): one cached system block (rules + compact schema + the
+  branch's names), minified answers, no retries. 0458 merges `claude-haiku-5-5` into
+  `platform_settings.llm_pricing` and **holds `assistant_model_allowed` and `assistant_models`**
+  (0207 no longer): both read only Opus 5.5 / Sonnet 5.5, so Haiku is never an assistant model
+  (edge twin `SCAN_ONLY_MODELS`, `_shared/assistant/reads.ts`). Scans share the LLM meter: a hosted
+  `llm_daily_request_limit` of 0 answers every scan `LLM_DAILY_QUOTA`. 0459 adds
+  `app.scan_match_key(text)` (internal, immutable: numbers, multipliers, unit and pack words and a
+  leading ال set aside) and **holds `match_receipt_lines`** (0237 no longer) **and
+  `match_slip_lines`** (0239 no longer): a learned wording also matches by key when all wordings with
+  that key mean one item, trigram scores take the keyed names too, and the best candidate must beat
+  the next by 0.08 or the line is left for a person. `tests/scan-match-key.test.ts`,
+  `tests/receipt-scan.test.ts` ("claudeReader").
 - **0455–0457 (2026-12-08, café: pay first, then send; busy tables; order notes; Majed
   2026-12-07):** 0455 adds `order_service` `takeaway` (its own file). 0456:
   `cafe_tables.occupied_since` / `occupied_tab_id`, `orders.note` (≤ 500, `TEXT_TOO_LONG` hint

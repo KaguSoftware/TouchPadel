@@ -5249,6 +5249,7 @@ export type Database = {
         Returns: Json
       }
       scan_date: { Args: { p: string }; Returns: string }
+      scan_match_key: { Args: { p_text: string }; Returns: string }
       scan_num: { Args: { p: Json }; Returns: number }
       scan_photos_expired: { Args: { p_limit?: number }; Returns: string[] }
       scan_sweep_stale: { Args: never; Returns: number }

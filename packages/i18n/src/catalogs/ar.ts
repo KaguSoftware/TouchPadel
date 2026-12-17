@@ -2124,6 +2124,12 @@ export const ar: Messages = {
       unitLabel: 'الوحدة',
       unit: { g: 'غ', ml: 'مل', pc: 'قطعة' },
       unitOne: { g: 'غ', ml: 'مل', pc: 'قطعة' },
+      boxOne: '{n} كرتونة',
+      boxMany: '{n} كراتين',
+      boxesAndLoose: '{boxes} + {loose}',
+      boxes: 'كراتين',
+      loose: 'فرط',
+      boxOf: 'كرتونة من {size}',
       status: { out: 'نفد المخزون', low: 'على وشك النفاد', belowPar: 'دون الحد الأدنى', countNeeded: 'يحتاج جردًا', ok: 'جيد' },
       movement: {
         goods_in: 'استلام',

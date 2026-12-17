@@ -22,6 +22,8 @@ export const staffSuppliesEn = {
     two: { pc: '2 pieces', pack: '2 packs' },
   },
   // "2 packs", "500 g"
+  // Pieces kept in boxes: "10 packs, 6 pieces".
+  boxesAndLoose: '{packs}, {loose}',
   qtyUnit: '{qty} {unit}',
   shopping: {
     title: 'Shopping list',
