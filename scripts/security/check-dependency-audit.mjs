@@ -1,7 +1,7 @@
 /**
  * Dependency audit gate — Security Layer 1, Block 2 "Secrets".
  *
- * `pnpm audit --audit-level=high` on its own is unusable as a merge gate on this
+ * A raw audit on its own is unusable as a merge gate on this
  * repo: it reports 14 high and 2 critical advisories today, so it would land red
  * on `main`, and a gate that is red on arrival gets ignored within a day and
  * deleted within a week. The same reasoning the migrations gate uses applies —
@@ -24,7 +24,6 @@
  *   node scripts/security/check-dependency-audit.mjs
  *   node scripts/security/check-dependency-audit.mjs --level=moderate
  */
-import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -40,34 +39,76 @@ if (MIN < 0) {
   process.exit(2);
 }
 
-// `pnpm audit` exits non-zero when it finds anything, which is the whole point —
-// so the exit code is not an error condition here, only the absence of output is.
-let raw;
-try {
-  raw = execFileSync('pnpm', ['audit', '--json'], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'ignore'],
-    // pnpm is `pnpm.cmd` on Windows; without a shell execFile cannot find it and
-    // the gate reports "no output" on every developer PC. CI (Linux) is unaffected.
-    shell: process.platform === 'win32',
-  });
-} catch (err) {
-  raw = err.stdout ?? '';
+// The installed set is read from pnpm-lock.yaml and checked against npm's bulk
+// advisory endpoint, the one `npm audit` uses. `pnpm audit --json` (pnpm 9) was
+// the source until 2026-12-17, when a moderate semver advisory (GHSA-rfgr-cjwv-66j6)
+// came back with 1.09 million dependency paths: the report grew to ~500 MB, past
+// any buffer, and the gate failed with "could not parse" while nothing it guards
+// had changed. The bulk endpoint answers per package and version, without paths,
+// so its size follows the number of advisories, not the shape of the tree.
+const LOCKFILE = path.join(ROOT, 'pnpm-lock.yaml');
+const BULK_URL = 'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk';
+
+/** name -> versions, from the lockfile's `packages:` keys (`name@version`, scoped names quoted). */
+function lockedPackages() {
+  const lines = readFileSync(LOCKFILE, 'utf8').split(/\r?\n/);
+  const out = new Map();
+  let inPackages = false;
+  for (const line of lines) {
+    if (/^\S/.test(line)) {
+      inPackages = line === 'packages:';
+      continue;
+    }
+    if (!inPackages) continue;
+    const m = /^  '?((?:@[^@/\s']+\/)?[^@\s']+)@([^('\s:]+)/.exec(line);
+    if (!m) continue;
+    const [, name, version] = m;
+    if (!out.has(name)) out.set(name, new Set());
+    out.get(name).add(version);
+  }
+  return out;
 }
-if (!raw.trim()) {
-  console.error('FAIL  `pnpm audit --json` produced no output — the registry may be unreachable.');
+
+const locked = lockedPackages();
+if (locked.size === 0) {
+  console.error('FAIL  no packages read from pnpm-lock.yaml — nothing was audited.');
+  process.exit(1);
+}
+
+let bulk;
+try {
+  const res = await fetch(BULK_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(Object.fromEntries([...locked].map(([n, v]) => [n, [...v]]))),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  bulk = await res.json();
+} catch (err) {
+  console.error(`FAIL  the advisory lookup did not answer (${err.message}) — the registry may be unreachable.`);
   console.error('      Treating this as a failure on purpose: an audit that did not run is not a pass.');
   process.exit(1);
 }
 
-let report;
-try {
-  report = JSON.parse(raw);
-} catch {
-  console.error('FAIL  could not parse `pnpm audit --json` output.');
-  process.exit(1);
+// The shape the rest of this gate reads (pnpm audit's): advisories keyed by id,
+// each with its GHSA id, and metadata counts per severity.
+const report = { advisories: {}, metadata: { vulnerabilities: {} } };
+for (const [name, list] of Object.entries(bulk ?? {})) {
+  for (const a of list ?? []) {
+    const ghsa = /GHSA-[\w-]+$/.exec(a.url ?? '')?.[0] ?? String(a.id);
+    const hit = [...(locked.get(name) ?? [])].map((v) => `${name}@${v}`);
+    report.advisories[a.id] = {
+      severity: a.severity,
+      module_name: name,
+      github_advisory_id: ghsa,
+      title: a.title,
+      vulnerable_versions: a.vulnerable_versions,
+      patched_versions: '',
+      findings: [{ paths: hit }],
+    };
+    report.metadata.vulnerabilities[a.severity] = (report.metadata.vulnerabilities[a.severity] ?? 0) + 1;
+  }
 }
 
 const advisories = Object.values(report.advisories ?? {}).filter((a) => ORDER.indexOf(a.severity) >= MIN);
@@ -111,7 +152,7 @@ console.log(
 const describe = (a) =>
   `  ${a.severity.toUpperCase().padEnd(8)} ${a.module_name.padEnd(20)} ${a.github_advisory_id}\n` +
   `           ${a.title}\n` +
-  `           installed: vulnerable ${a.vulnerable_versions} · fixed in ${a.patched_versions || 'NO FIX AVAILABLE'}`;
+  `           vulnerable ${a.vulnerable_versions}`;
 
 if (stale.length > 0) {
   console.log('Stale waivers — these no longer match any advisory and should be deleted:');
