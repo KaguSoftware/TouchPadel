@@ -169,12 +169,13 @@ describe('reads.ts', () => {
   it('venueModels: the default, the priced models with their rates and the blended fallback; an unread list is logged, never fatal', async () => {
     const svc = fakeClient({
       from: () => ({
-        data: { llm_default_model: 'claude-sonnet-5-5', llm_pricing: { 'claude-opus-5-5': { input: 5_000_000, output: 25_000_000 }, 'claude-sonnet-5-5': { input: 3_000_000 } }, llm_cost_micros_per_mtok: 6_000_000 },
+        data: { llm_default_model: 'claude-sonnet-5-5', llm_pricing: { 'claude-haiku-5-5': { input: 100_000 }, 'claude-opus-5-5': { input: 5_000_000, output: 25_000_000 }, 'claude-sonnet-5-5': { input: 3_000_000 } }, llm_cost_micros_per_mtok: 6_000_000 },
         error: null,
       }),
     });
     const m = await RD.venueModels(svc.client);
     expect(m.default_model).toBe('claude-sonnet-5-5');
+    // 0458: Haiku is priced for scanned paper only, never offered to the assistant.
     expect(m.priced).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5']);
     expect(m.rates['claude-opus-5-5']).toEqual({ input: 5_000_000, output: 25_000_000 });
     expect(m.fallback_per_mtok).toBe(6_000_000);

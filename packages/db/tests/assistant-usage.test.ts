@@ -50,9 +50,10 @@ describe.skipIf(!up)('0111 LLM usage by kind', () => {
       })
       .then(outcome);
 
-  it('the default row carries exactly the Opus 5.5 and Sonnet 5.5 prices (0307)', () => {
+  it('the default row carries exactly the Opus 5.5 and Sonnet 5.5 prices (0307), and Haiku 5.5 for scans (0458)', () => {
     const p = savedPricing as Record<string, Record<string, number>>;
-    expect(Object.keys(p).sort()).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5']);
+    expect(Object.keys(p).sort()).toEqual(['claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-5']);
+    expect(p['claude-haiku-5-5']).toEqual({ input: 100000, cache_write: 125000, cache_read: 10000, output: 500000 });
     expect(p['claude-opus-5-5']).toEqual({ input: 4000000, cache_write: 5000000, cache_read: 200000, output: 20000000 });
     expect(p['claude-sonnet-5-5']).toEqual({ input: 2000000, cache_write: 2500000, cache_read: 200000, output: 10000000 });
   });
