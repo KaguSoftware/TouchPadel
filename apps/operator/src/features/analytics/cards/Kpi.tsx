@@ -28,6 +28,7 @@ import { MARK_FG } from '../../ops/OpsVisuals';
 import { describeChange, type Change, type DeltaKind } from '../change';
 import type { Formatters } from '../format';
 import { Sparkline, type SparkSeries } from '../charts/Sparkline';
+import { useCardsHeld } from './hold';
 
 export interface KpiDrill {
   /** Names the figure when a tile carries more than one; a lone drill reads "See transactions". */
@@ -104,8 +105,10 @@ function ChangeLine({ change, previous }: { change: Change | null; previous?: st
 }
 
 /** A lead figure: a tile with a large value. */
-export function Kpi({ label, value, delta, kind, invert, neutral, previous, note, tip, drills, loading, unavailable, tone, f, spark, aside }: FigureProps & LeadVisuals) {
+export function Kpi({ label, value, delta, kind, invert, neutral, previous, note, tip, drills, loading: givenLoading, unavailable, tone, f, spark, aside }: FigureProps & LeadVisuals) {
   const { tr } = useLocale();
+  const held = useCardsHeld();
+  const loading = givenLoading || held;
   const change = useChange(unavailable ? null : delta, kind, invert, neutral, f);
   const live = !loading && !unavailable;
   return (
@@ -188,8 +191,10 @@ export function Kpi({ label, value, delta, kind, invert, neutral, previous, note
  * stretched over the whole row (the info tip sits above it), so there is no
  * arrow on the row; the frame's note says the figures open.
  */
-export function FigureLine({ label, value, delta, kind, invert, neutral, previous, note, tip, drills, loading, unavailable, f }: FigureProps) {
+export function FigureLine({ label, value, delta, kind, invert, neutral, previous, note, tip, drills, loading: givenLoading, unavailable, f }: FigureProps) {
   const { tr } = useLocale();
+  const held = useCardsHeld();
+  const loading = givenLoading || held;
   const change = useChange(unavailable ? null : delta, kind, invert, neutral, f);
   const live = !loading && !unavailable;
   const drill = live ? drills?.[0] : undefined;

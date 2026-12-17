@@ -11,6 +11,7 @@ import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, X
 import { useLocale } from '../../../lib/i18n';
 import { useChartColors } from './colors';
 import type { StackedRow, StackedSeries } from './StackedBars';
+import { useSeriesAnimation } from '../cards/hold';
 
 export function StackedArea({
   rows,
@@ -24,6 +25,7 @@ export function StackedArea({
   format: (n: number) => string;
   interval?: number;
 }) {
+  const anim = useSeriesAnimation();
   const { AXIS, GRID, SERIES, SURFACE } = useChartColors();
   const { dir } = useLocale();
   return (
@@ -40,7 +42,7 @@ export function StackedArea({
         />
         <Legend wrapperStyle={{ fontSize: 'var(--tp-fs-xs)', direction: dir }} />
         {series.slice(0, 3).map((s, i) => (
-          <Area
+          <Area {...anim}
             key={s.key}
             type="linear"
             dataKey={s.key}

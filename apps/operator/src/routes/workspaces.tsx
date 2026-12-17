@@ -21,6 +21,7 @@ import { WORKSPACES, workspaceHome, type WorkspaceKey } from '../lib/workspaces'
 import { canAccess, useAuth } from '../lib/auth';
 import { pickerIndexForKey, pickerLayout, PICKER_TRACKS } from '../lib/workspaceGrid';
 import { PageHeader } from '../components/kit';
+import { BranchLine } from '../components/RailBranch';
 import { ChevronForward, Icon } from '../components/icons';
 import { WorkspaceArt } from '../components/WorkspaceArt';
 import { isTypingTarget } from '../lib/typingTarget';
@@ -74,18 +75,21 @@ function WorkspaceSwitcherScreen() {
        here is its content box. Each row keeps at least 14rem, so a short
        window scrolls rather than squashing the drawings. */
     <div style={{ minBlockSize: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--tp-sp-5)' }}>
-      <PageHeader
-        title={tr('ws.shell.switcher.title')}
-        subtitle={tr('ws.shell.switcher.lead')}
-        actions={
-          available.length > 1 ? (
-            <span style={{ color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-md)' }}>
-              {tr('ws.shell.switcher.keys', { last: String(Math.min(available.length, 9)) })}
-            </span>
-          ) : undefined
-        }
-        style={{ marginBlockEnd: 0 }}
-      />
+      {/* Three columns: the title at the start, the branch in the middle (a
+          switcher for whoever may switch, the name for everyone else; Sait,
+          2026-12-08) and the number-key hint at the end. The outer columns
+          share the width equally, so the branch sits on the page's centre. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center', gap: 'var(--tp-sp-4)' }}>
+        <PageHeader title={tr('ws.shell.switcher.title')} subtitle={tr('ws.shell.switcher.lead')} style={{ marginBlockEnd: 0 }} />
+        <BranchLine tone="page" />
+        {available.length > 1 ? (
+          <span style={{ justifySelf: 'end', textAlign: 'end', color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-md)' }}>
+            {tr('ws.shell.switcher.keys', { last: String(Math.min(available.length, 9)) })}
+          </span>
+        ) : (
+          <span />
+        )}
+      </div>
       <div
         style={{
           flex: 1,

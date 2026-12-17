@@ -17,14 +17,12 @@
  * cash and card, as ordinary payments). Hidden when every figure is zero, and
  * on a server without the read (RPC_MISSING). Every figure is the server's.
  */
-import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatNumber } from '@touch/i18n';
 import { appRpc, isRpcMissing } from '../../lib/appRpc';
 import { useLocale } from '../../lib/i18n';
-import { Button, ErrorText } from '../../components/ui';
-import { Money, Panel } from '../../components/kit';
-import { CardTitle } from '../ops/OpsVisuals';
+import { Money } from '../../components/kit';
+import { DetailFrame, FrameRetry, LineFigure, LineGroup, LineList, LineRow } from './DayCloseTiles';
 import {
   onlineGroupTitleKey,
   onlineIsEmpty,
@@ -58,58 +56,62 @@ export function useDayCloseOnline(daySessionId: string | null | undefined, enabl
   });
 }
 
-export function DayCloseOnline({ daySessionId }: { daySessionId?: string | null }) {
+/** The Online and Lessons tiles' pop-up, in the day close's detail frame (Majed 2026-12-07). */
+export function DayCloseOnline({ daySessionId, onClose }: { daySessionId?: string | null; onClose: () => void }) {
   const { tr } = useLocale();
   const q = useDayCloseOnline(daySessionId);
-
-  if (q.isError && !q.data) {
-    return (
-      <Panel title={<CardTitle icon="card">{tr('ws.matches.dayClose.title')}</CardTitle>}>
-        <div style={{ display: 'grid', gap: 'var(--tp-sp-2)', justifyItems: 'start' }}>
-          <ErrorText error={q.error} style={{ marginBlock: 0 }} />
-          <Button size="sm" icon="refresh" onClick={() => void q.refetch()}>
-            {tr('ws.kit.async.retry')}
-          </Button>
-        </div>
-      </Panel>
-    );
-  }
-  const d = q.data;
-  if (!d || onlineIsEmpty(d)) return null;
-
+  const d = q.data && !onlineIsEmpty(q.data) ? q.data : null;
+  const owed = d?.matches.owed_iqd ?? 0;
   return (
-    <Panel title={<CardTitle icon="card">{tr('ws.matches.dayClose.title')}</CardTitle>} data-testid="day-close-online">
-      <p style={{ margin: 0, marginBlockEnd: 'var(--tp-sp-3)', fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>{tr('ws.matches.dayClose.lead')}</p>
-      <div style={{ display: 'grid', gap: 'var(--tp-sp-3)' }}>
-        {onlineMoneyOf(d).map((g) => (
-          <section
-            key={g.id}
-            aria-label={tr(onlineGroupTitleKey(g.id))}
-            data-testid={`day-close-online-${g.id}`}
-            style={{ color: g.id === 'sandbox' ? 'var(--tp-muted-fg)' : undefined }}
-          >
-            <h3 style={{ margin: 0, marginBlockEnd: 'var(--tp-sp-1)', fontSize: 'var(--tp-fs-sm)', fontWeight: 600 }}>{tr(onlineGroupTitleKey(g.id))}</h3>
-            <dl style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 'var(--tp-sp-1) var(--tp-sp-3)', margin: 0, fontSize: 'var(--tp-fs-sm)' }}>
-              {g.rows.map((r) => (
-                <OnlineFigure key={r.id} label={tr(onlineLabelKey(g.id, r))} row={r} />
-              ))}
-            </dl>
-          </section>
-        ))}
-      </div>
-    </Panel>
+    <DetailFrame
+      title={tr('ws.matches.dayClose.title')}
+      onClose={onClose}
+      testId="day-close-online"
+      figures={
+        d
+          ? [
+              { label: tr('ws.manager.dayClose.frame.received'), value: <Money amount={d.deposits.received_iqd ?? 0} unit={false} /> },
+              { label: tr('ws.manager.dayClose.frame.owedToPlayers'), value: <Money amount={owed} unit={false} />, tone: owed > 0 ? 'warn' : undefined },
+              ...(d.lessons ? [{ label: tr('ws.manager.dayClose.frame.toCoaches'), value: <Money amount={d.lessons.owed_to_coaches_iqd ?? 0} unit={false} /> }] : []),
+            ]
+          : undefined
+      }
+      note={tr('ws.matches.dayClose.lead')}
+    >
+      {q.isError && !q.data ? (
+        <FrameRetry error={q.error} onRetry={() => void q.refetch()} />
+      ) : !d ? null : (
+        <div style={{ display: 'grid', gap: 'var(--tp-sp-3)' }}>
+          {onlineMoneyOf(d).map((g) => (
+            <LineGroup key={g.id} title={tr(onlineGroupTitleKey(g.id))} testId={`day-close-online-${g.id}`}>
+              <div style={{ color: g.id === 'sandbox' ? 'var(--tp-muted-fg)' : undefined }}>
+                <LineList>
+                  {g.rows.map((r) => (
+                    <OnlineFigure key={r.id} label={tr(onlineLabelKey(g.id, r))} row={r} />
+                  ))}
+                </LineList>
+              </div>
+            </LineGroup>
+          ))}
+        </div>
+      )}
+    </DetailFrame>
   );
 }
 
-/** Label, then the count (muted) and the money, each where the row has it. */
+/** One line: the label, then the count (muted) and the money, each where the row has it. */
 function OnlineFigure({ label, row }: { label: string; row: OnlineRow }) {
   const { locale } = useLocale();
   const count = row.count == null ? '—' : formatNumber(row.count, locale);
   return (
-    <Fragment>
-      <dt>{label}</dt>
-      <dd style={{ margin: 0, textAlign: 'end', color: 'var(--tp-muted-fg)', fontVariantNumeric: 'tabular-nums' }}>{row.shows === 'amount' ? '' : count}</dd>
-      <dd style={{ margin: 0, textAlign: 'end' }}>{row.shows === 'count' ? '' : row.amount == null ? '—' : <Money amount={row.amount} />}</dd>
-    </Fragment>
+    <LineRow
+      main={<span style={{ fontWeight: 400 }}>{label}</span>}
+      end={
+        <>
+          {row.shows !== 'amount' && <span style={{ color: 'var(--tp-muted-fg)', fontVariantNumeric: 'tabular-nums', minInlineSize: '2.5em', textAlign: 'end' }}>{count}</span>}
+          {row.shows !== 'count' && <LineFigure>{row.amount == null ? '—' : <Money amount={row.amount} />}</LineFigure>}
+        </>
+      }
+    />
   );
 }

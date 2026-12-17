@@ -805,6 +805,8 @@ test.describe('operator coaching', () => {
     const E = C.coachesAdmin.editor;
     const page = await signIn(browser, SEED_STAFF.manager);
     await page.goto(`${OPERATOR_URL}/admin/coaches?tab=coaches&coach=${charlie.coachId}`);
+    await page.getByRole('dialog').getByRole('button', { name: E.edit, exact: true }).click();
+    await page.getByTestId('coach-editor.step.status').click();
     await page.getByRole('button', { name: E.retire, exact: true }).click();
     const confirm = page.getByRole('dialog', { name: phrase(E.retireTitle) });
     // The count is a direction-isolated number ("⁦2⁩ lessons").

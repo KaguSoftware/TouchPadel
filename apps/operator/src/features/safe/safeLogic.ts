@@ -165,8 +165,9 @@ export const EMPTY_PAY: PayDraft = { amount: null, category: null, payee: '', pa
 /** Why the Pay button is not ready yet, the first thing missing; null when it is. */
 export type PayBlock = 'amount' | 'category' | 'payeeLong' | 'noteLong' | null;
 export function payBlock(d: PayDraft): PayBlock {
-  if (d.amount === null || d.amount <= 0 || d.amount > AMOUNT_MAX) return 'amount';
+  // In the form's order: What for, then How much.
   if (d.category === null) return 'category';
+  if (d.amount === null || d.amount <= 0 || d.amount > AMOUNT_MAX) return 'amount';
   if (d.payee.trim().length > PAYEE_MAX) return 'payeeLong';
   if (d.note.trim().length > NOTE_MAX) return 'noteLong';
   return null;
@@ -289,4 +290,39 @@ export function shiftMonth(month: string, by: number): string {
   const [y, m] = month.split('-').map(Number) as [number, number];
   const d = new Date(Date.UTC(y, m - 1 + by, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
+}
+
+/**
+ * A move out of the safe larger than what the safe shows: warned about, as a
+ * payment from the safe is, never refused.
+ */
+export function moveTakesSafeBelowZero(d: Pick<MoveDraft, 'amount' | 'direction'>, balance: number | null): boolean {
+  return d.direction === 'out' && balance !== null && d.amount !== null && d.amount > balance;
+}
+
+/** What a count would record while it is still being typed: counted minus expected, or null. */
+export function countDifference(counted: number | null, expected: number | null): number | null {
+  return counted === null || expected === null ? null : counted - expected;
+}
+
+export interface LedgerDay {
+  day: string;
+  /** What the day moved the safe by, taken-back rows left out. */
+  netIqd: number;
+  entries: SafeEntry[];
+}
+
+/** The ledger cut into days, keeping the server's order (a new group whenever the day changes). */
+export function groupByDay(entries: readonly SafeEntry[]): LedgerDay[] {
+  const days: LedgerDay[] = [];
+  for (const e of entries) {
+    let last = days[days.length - 1];
+    if (!last || last.day !== e.occurredOn) {
+      last = { day: e.occurredOn, netIqd: 0, entries: [] };
+      days.push(last);
+    }
+    last.entries.push(e);
+    if (e.voidedAt === null) last.netIqd += e.deltaIqd;
+  }
+  return days;
 }

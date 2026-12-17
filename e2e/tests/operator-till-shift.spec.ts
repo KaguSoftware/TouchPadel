@@ -203,12 +203,19 @@ test.describe('operator till shifts', () => {
   test('(c) day close lists both shifts, the open one a warning that never holds the close', async ({ browser }) => {
     const page = await signIn(browser, SEED_STAFF.manager);
     await page.goto(`${OPERATOR_URL}/admin/day-close`);
-    // The close is three screens (cash, card, close); the shifts are on the last.
+    // The close is four screens (check, cash, card, close); the shifts are on the last.
+    const toCash = page.getByRole('button', { name: 'Next', exact: true });
+    await expect(toCash).toBeVisible({ timeout: 30_000 });
+    await toCash.click();
     const counted = page.getByLabel('Counted cash (IQD)');
     await expect(counted).toBeVisible({ timeout: 30_000 });
     await counted.fill('1');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
+    // The close step lists the short and the open shift under "Check before you close";
+    // their full rows open in the cashier shifts pop-up.
+    await expect(page.getByTestId('day-close-group-check')).toContainText('still open', { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Open the cashier shifts' }).first().click();
     const step = page.getByTestId('day-close-shifts');
     await expect(step).toBeVisible({ timeout: 30_000 });
     await expect(step.getByText('Short by 1,000 IQD').first()).toBeVisible();

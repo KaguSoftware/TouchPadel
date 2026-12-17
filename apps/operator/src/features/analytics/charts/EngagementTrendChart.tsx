@@ -13,11 +13,13 @@ import { useLocale } from '../../../lib/i18n';
 import type { Formatters } from '../format';
 import { useChartColors } from './colors';
 import { TREND_SYNC_ID } from './SalesTrendChart';
+import { useSeriesAnimation } from '../cards/hold';
 
 /** A day the period has no row for carries nulls: the lines break there (see fillTrendDays). */
 export type TrendDay = Omit<SalesVsEngagementDay, 'views' | 'waiterCalls'> & { views: number | null; waiterCalls: number | null };
 
 export function EngagementTrendChart({ rows, f, showViews = true, label = f.date }: { rows: readonly TrendDay[]; f: Formatters; showViews?: boolean; label?: (iso: string) => string }) {
+  const anim = useSeriesAnimation();
   const { AXIS, GRID, SERIES_2, SERIES_3 } = useChartColors();
   const { tr, dir } = useLocale();
   const data = rows.map((r) => ({ label: label(r.date), views: r.views, waiterCalls: r.waiterCalls }));
@@ -34,9 +36,9 @@ export function EngagementTrendChart({ rows, f, showViews = true, label = f.date
           formatter={(value, name) => [f.num(Number(value)), String(name)] as [string, string]}
         />
         <Legend wrapperStyle={{ fontSize: 'var(--tp-fs-xs)', direction: dir }} />
-        {showViews && <Line type="linear" dataKey="views" name={tr('analytics.cards.viewsSeries')} stroke={SERIES_2} dot={{ r: 2 }} strokeWidth={2} />}
+        {showViews && <Line {...anim} type="linear" dataKey="views" name={tr('analytics.cards.viewsSeries')} stroke={SERIES_2} dot={{ r: 2 }} strokeWidth={2} />}
         {/* Straight segments with a dot per day: a smoothed curve drew values between days that never happened. */}
-        <Line type="linear" dataKey="waiterCalls" name={tr('analytics.cards.callsSeries')} stroke={SERIES_3} dot={{ r: 2 }} strokeWidth={1.5} />
+        <Line {...anim} type="linear" dataKey="waiterCalls" name={tr('analytics.cards.callsSeries')} stroke={SERIES_3} dot={{ r: 2 }} strokeWidth={1.5} />
       </LineChart>
     </ResponsiveContainer>
   );

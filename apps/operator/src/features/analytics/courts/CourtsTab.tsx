@@ -64,6 +64,7 @@ import { shopLead } from './shop';
 import { smallCourtSample } from './derive';
 import { COURT_ZONES } from './zones';
 import { cafeTakeaway, courtsTakeaway, guestsTakeaway, lossesTakeaway, shapeTakeaway, whenTakeaway } from './takeaways';
+import { CardsHeld, ChartsEntering, useFirstEntrance } from '../cards/hold';
 
 /** The RPCs each section reads. */
 const NEEDS = {
@@ -160,7 +161,17 @@ export function CourtsTab() {
   // 0349: the padel desk's monthly reports from before the system, when the range holds a whole report month.
   notices.push(...legacyNotices(raw?.summary?.history ?? null, 'courts', tr, locale));
 
+  // Every card waits on its skeleton until all of the tab's reads have answered
+  // once (cards/hold.ts), so the tab arrives whole rather than card by card.
+  const firstLoad = state.loading || data.stored.loading || venue.state === 'loading' || shop.state === 'loading';
+
+  // The charts draw in once, as the skeletons first release; never on a later change.
+  const entering = useFirstEntrance(firstLoad);
+
   return (
+    <CardsHeld.Provider value={firstLoad}>
+    <ChartsEntering.Provider value={entering}>
+    <div className={entering ? 'tp-an-enter' : undefined} style={{ display: 'contents' }}>
     <AnalyticsFrame subtitle={periodLine} actions={<ExportButton onExport={exportPulse} disabled={stateFor(NEEDS.pulse) !== 'ready'} />}>
       <AnalyticsBar tab="courts" search={search} setSearch={setSearch} zones={COURT_ZONES} compareBasis={data.compareBasis} compareRange={data.compareRange} courts={courts} deck={{ startHour: data.startHour }} />
       <Notices notices={notices} onRetry={state.error != null ? data.refetchAll : undefined} />
@@ -261,5 +272,8 @@ export function CourtsTab() {
       </Zone>
       {drill.layer}
     </AnalyticsFrame>
+    </div>
+    </ChartsEntering.Provider>
+    </CardsHeld.Provider>
   );
 }

@@ -30,13 +30,15 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { useLocale } from '../lib/i18n';
 
 export interface SelectMenuOption<T extends string> {
   value: T;
   label: string;
   disabled?: boolean;
+  /** A mark beside the label, on the row and on the closed control, on one line with it. */
+  icon?: IconName;
 }
 
 /**
@@ -342,6 +344,7 @@ export function SelectMenu<T extends string>({
   }
 
   const current = selectedIndex >= 0 ? options[selectedIndex]?.label : undefined;
+  const currentIcon = selectedIndex >= 0 ? options[selectedIndex]?.icon : undefined;
 
   return (
     <>
@@ -372,7 +375,17 @@ export function SelectMenu<T extends string>({
           ...style,
         }}
       >
-        <span style={current === undefined && placeholder !== undefined ? { color: 'var(--tp-muted-fg)' } : undefined}>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 'var(--tp-sp-2)',
+            minInlineSize: 0,
+            whiteSpace: 'nowrap',
+            ...(current === undefined && placeholder !== undefined ? { color: 'var(--tp-muted-fg)' } : null),
+          }}
+        >
+          {currentIcon && <Icon name={currentIcon} size={16} style={{ flexShrink: 0 }} />}
           {current ?? placeholder ?? ''}
         </span>
         <Icon name="chevronDown" size={14} style={{ color: 'var(--tp-muted-fg)', flexShrink: 0 }} />
@@ -495,6 +508,7 @@ export function SelectMenu<T extends string>({
                   boxShadow: isSelected && i === active ? 'inset 0 0 0 2px var(--tp-success-mark)' : undefined,
                 }}
               >
+                {o.icon && <Icon name={o.icon} size={16} style={{ flexShrink: 0 }} />}
                 {o.label}
               </button>
             );

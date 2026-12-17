@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
+  countQueueStates,
+  countOpenTabKinds,
+  isFirstLoad,
+  filterOpenTabs,
+  openTabKind,
   closeBlock,
   dayCloseCsv,
   deriveDayCloseState,
@@ -575,5 +580,53 @@ describe('played, not paid: open-match rows', () => {
     expect(unpaidSeats(row).map((x) => x.seat_no)).toEqual([2, 4]);
     expect(unpaidSeats({ seats_owing: [{ seat_no: 1, label: null, owed_iqd: Number.NaN }] })).toEqual([]);
     expect(unpaidSeats({})).toEqual([]);
+  });
+});
+
+describe('open tabs review: kinds and the filter', () => {
+  const tabs = [
+    { id: 'a', name: 'محمد', reservation_id: 'r1', table: { table_number: '4' } },
+    { id: 'b', name: 'Table 1', reservation_id: null, table: { table_number: '1' } },
+    { id: 'c', name: '#10', reservation_id: null, table: null },
+    { id: 'd', name: 'Ali', reservation_id: 'r2', table: null },
+  ];
+  const nameOf = (t: (typeof tabs)[number]) => t.name;
+
+  it('a booking bill is a booking even at a table; a table tab is a table; the rest are other', () => {
+    expect(tabs.map(openTabKind)).toEqual(['booking', 'table', 'other', 'booking']);
+  });
+
+  it('counts each kind, zero for a kind with none', () => {
+    expect(countOpenTabKinds(tabs)).toEqual({ booking: 2, table: 1, other: 1 });
+    expect(countOpenTabKinds([])).toEqual({ booking: 0, table: 0, other: 0 });
+  });
+
+  it('filters by kind and by the shown name, case and spaces ignored, keeping the order', () => {
+    expect(filterOpenTabs(tabs, 'all', '', nameOf).map((t) => t.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(filterOpenTabs(tabs, 'booking', '', nameOf).map((t) => t.id)).toEqual(['a', 'd']);
+    expect(filterOpenTabs(tabs, 'all', '  ali ', nameOf).map((t) => t.id)).toEqual(['d']);
+    expect(filterOpenTabs(tabs, 'all', 'مح', nameOf).map((t) => t.id)).toEqual(['a']);
+    expect(filterOpenTabs(tabs, 'table', 'ali', nameOf)).toEqual([]);
+  });
+});
+
+describe('isFirstLoad', () => {
+  const q = (isPending: boolean, fetchStatus: 'fetching' | 'paused' | 'idle') => ({ isPending, fetchStatus });
+  it('holds while any read has not answered and is fetching', () => {
+    expect(isFirstLoad([q(false, 'idle'), q(true, 'fetching')])).toBe(true);
+    expect(isFirstLoad([q(true, 'paused')])).toBe(true);
+  });
+  it('lets go once every read answered, and ignores reads that are not running', () => {
+    expect(isFirstLoad([q(false, 'idle'), q(false, 'fetching')])).toBe(false); // a background refetch
+    expect(isFirstLoad([q(true, 'idle')])).toBe(false); // disabled: no open day to ask about
+    expect(isFirstLoad([])).toBe(false);
+  });
+});
+
+describe('countQueueStates', () => {
+  it('splits rows into still-syncing and refused', () => {
+    const rows = [{ state: 'pending' }, { state: 'inflight' }, { state: 'failed' }, { state: 'conflict' }, { state: 'pending' }];
+    expect(countQueueStates(rows)).toEqual({ waiting: 3, refused: 2 });
+    expect(countQueueStates([])).toEqual({ waiting: 0, refused: 0 });
   });
 });

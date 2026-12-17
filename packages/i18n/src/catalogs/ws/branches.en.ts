@@ -11,6 +11,8 @@
 export const branchesEn = {
   switcher: {
     label: 'Branch',
+    /** The rail's branch line, read aloud: the pixels show only a pin and the name. */
+    current: 'Branch: {name}',
     all: 'All branches',
     thisStation: 'This station’s branch',
     preparing: 'Preparing',

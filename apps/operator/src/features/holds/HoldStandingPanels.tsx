@@ -1,7 +1,7 @@
 /**
  * The hold ladder (migration 0252) on two staff screens, one row body:
  *
- *   HoldReviewsPanel      day close, the day's record: guests the ladder
+ *   HoldReviewsDetail     day close, the day's record: guests the ladder
  *                         suspended at this branch, waiting for a decision.
  *                         Hidden when there is none; never blocks the close.
  *   CustomerHoldStanding  customer record: where this guest stands, whenever
@@ -20,7 +20,8 @@ import { can, useAuth } from '../../lib/auth';
 import { useToast } from '../../components/toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Button, ErrorText } from '../../components/ui';
-import { Panel, StatusBadge, type Tone } from '../../components/kit';
+import { EmptyState, Panel, StatusBadge, type Tone } from '../../components/kit';
+import { DetailFrame, FrameRetry } from '../admin/DayCloseTiles';
 import { CardTitle } from '../ops/OpsVisuals';
 import { decideHoldStanding, fetchGuestHoldStanding, fetchHoldReviews, guestHoldStandingKey, holdReviewsKey } from './holdApi';
 import { holdStandingActions, showHoldStanding, type HoldStanding, type HoldStandingStatus } from './holdStandingLogic';
@@ -35,7 +36,11 @@ const TONE: Record<HoldStandingStatus, Tone> = {
   banned: 'danger',
 };
 
-export function HoldReviewsPanel() {
+/**
+ * Day close's hold reviews, in the day close's detail frame (Majed 2026-12-07):
+ * the count in the band, the guests waiting as one figure, then their rows.
+ */
+export function HoldReviewsDetail({ onClose }: { onClose: () => void }) {
   const { tr, locale } = useLocale();
   const branch = currentBranchId();
   const q = useQuery({
@@ -44,30 +49,30 @@ export function HoldReviewsPanel() {
     refetchInterval: 60_000,
   });
   const rows = q.data ?? [];
-  if (rows.length === 0 && !q.error) return null;
 
   return (
-    <Panel
-      title={<CardTitle icon="ban">{tr(`${K}.reviewTitle`)}</CardTitle>}
-      actions={rows.length > 0 ? <StatusBadge tone="warn" label={tr(`${K}.reviewBadge`, { count: formatNumber(rows.length, locale) })} /> : undefined}
-      data-testid="day-close-hold-reviews"
+    <DetailFrame
+      title={tr(`${K}.reviewTitle`)}
+      onClose={onClose}
+      testId="day-close-hold-reviews"
+      badge={rows.length > 0 ? <StatusBadge tone="warn" label={tr(`${K}.reviewBadge`, { count: formatNumber(rows.length, locale) })} /> : undefined}
+      figures={rows.length > 0 ? [{ label: tr('ws.manager.dayClose.frame.guests'), value: formatNumber(rows.length, locale), tone: 'warn' }] : undefined}
+      note={tr(`${K}.reviewLead`)}
     >
-      <p style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)', marginBlockEnd: 'var(--tp-sp-2)', maxInlineSize: '70ch' }}>{tr(`${K}.reviewLead`)}</p>
       {rows.length === 0 ? (
-        <>
-          <ErrorText error={q.error} />
-          <Button size="sm" icon="refresh" onClick={() => void q.refetch()}>
-            {tr('ws.kit.async.retry')}
-          </Button>
-        </>
+        q.error ? (
+          <FrameRetry error={q.error} onRetry={() => void q.refetch()} />
+        ) : (
+          <EmptyState compact kind="nothingToDo" icon="check" title={tr(`${K}.reviewTitle`)} />
+        )
       ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
+        <ul className="tp-lines" style={{ listStyle: 'none', margin: 0, padding: 0, paddingInline: 'var(--tp-sp-3)', display: 'grid', border: '1px solid var(--tp-border)', borderRadius: 'calc(var(--tp-radius-ctl) + 2px)', background: 'var(--tp-branch-tile)' }}>
           {rows.map((s) => (
-            <StandingRow key={s.id} standing={s} withName />
+            <StandingRow key={s.id} standing={s} withName inFrame />
           ))}
         </ul>
       )}
-    </Panel>
+    </DetailFrame>
   );
 }
 
@@ -87,7 +92,7 @@ export function CustomerHoldStanding({ customerId }: { customerId: string }) {
   );
 }
 
-function StandingRow({ standing: s, withName }: { standing: HoldStanding; withName: boolean }) {
+function StandingRow({ standing: s, withName, inFrame = false }: { standing: HoldStanding; withName: boolean; /** In the day close's white list, which rules between its rows itself. */ inFrame?: boolean }) {
   const { tr, locale } = useLocale();
   const toast = useToast();
   const qc = useQueryClient();
@@ -122,7 +127,7 @@ function StandingRow({ standing: s, withName }: { standing: HoldStanding; withNa
   }
 
   return (
-    <li style={{ display: 'grid', gap: 'var(--tp-sp-2)', paddingBlock: 'var(--tp-sp-3)', borderBlockEnd: '1px solid var(--tp-border)' }}>
+    <li style={{ display: 'grid', gap: 'var(--tp-sp-2)', paddingBlock: 'var(--tp-sp-3)', borderBlockEnd: inFrame ? undefined : '1px solid var(--tp-border)' }}>
       {withName && (
         <span style={{ display: 'inline-flex', gap: 'var(--tp-sp-2)', alignItems: 'center', flexWrap: 'wrap' }}>
           <strong>

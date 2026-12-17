@@ -27,7 +27,7 @@ export function PriceBandBars({ bands, f, hasViews }: { bands: readonly PriceBan
   const maxSold = Math.max(1, ...bands.map((b) => b.sold));
   const bar = (share: number, fill: string) => (
     <div style={{ background: 'var(--tp-surface)', borderRadius: '0.25rem', blockSize: '0.6rem' }}>
-      <div style={{ inlineSize: `${Math.round(Math.min(1, share) * 100)}%`, blockSize: '100%', background: fill, borderRadius: '0.25rem' }} />
+      <div className="tp-an-grow" style={{ inlineSize: `${Math.round(Math.min(1, share) * 100)}%`, blockSize: '100%', background: fill, borderRadius: '0.25rem' }} />
     </div>
   );
   return (

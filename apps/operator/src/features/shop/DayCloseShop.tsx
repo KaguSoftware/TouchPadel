@@ -9,9 +9,8 @@ import { useQuery } from '@tanstack/react-query';
 import { formatIQD, formatTime } from '@touch/i18n';
 import { appRpc } from '../../lib/appRpc';
 import { useLocale } from '../../lib/i18n';
-import { ErrorText } from '../../components/ui';
-import { MessagePresenter, Money, Panel } from '../../components/kit';
-import { CardTitle } from '../ops/OpsVisuals';
+import { MessagePresenter, Money } from '../../components/kit';
+import { DetailFrame, FrameRetry, LineFigure, LineGroup, LineList, LineRow } from '../admin/DayCloseTiles';
 
 export interface DayCloseShopData {
   day_session_id: string;
@@ -41,90 +40,98 @@ export function shopDayIsEmpty(d: DayCloseShopData | undefined): boolean {
   return !d || (Number(d.sales_iqd) === 0 && Number(d.refunds_iqd) === 0 && d.open_sales.length === 0 && d.shifts.length === 0);
 }
 
-export function DayCloseShop({ daySessionId }: { daySessionId?: string | null }) {
-  const { tr, locale } = useLocale();
-  const q = useQuery({
+/** app.day_close_shop for the day on screen: one read, shared by this card and the day close's Shop tile. */
+export function useDayCloseShop(daySessionId?: string | null) {
+  return useQuery({
     queryKey: ['dayClose', 'shop', daySessionId ?? 'open'] as const,
     queryFn: () => appRpc<DayCloseShopData>('day_close_shop', daySessionId ? { p_day_session_id: daySessionId } : {}),
     refetchInterval: 60_000,
   });
-  const d = q.data;
-  if (q.isError) {
-    return (
-      <Panel title={<CardTitle icon="tag">{tr('ws.shop.dayClose.title')}</CardTitle>}>
-        <ErrorText error={q.error} />
-      </Panel>
-    );
-  }
-  if (shopDayIsEmpty(d)) return null;
-  const methods = Object.entries(d!.by_method).filter(([, v]) => Number(v) !== 0);
-  return (
-    <Panel title={<CardTitle icon="tag">{tr('ws.shop.dayClose.title')}</CardTitle>} data-testid="day-close-shop">
-      <p style={{ margin: 0, marginBlockEnd: 'var(--tp-sp-3)', fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>
-        {tr('ws.shop.dayClose.lead')}
-      </p>
-      <dl style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--tp-sp-1) var(--tp-sp-3)', margin: 0 }}>
-        <dt>{tr('ws.shop.dayClose.sales')}</dt>
-        <dd style={{ margin: 0 }}><Money amount={Number(d!.sales_iqd)} /></dd>
-        {methods.map(([method, amount]) => (
-          <FragmentRow
-            key={method}
-            label={method === 'cash' || method === 'card' ? tr(`ws.shop.dayClose.method.${method}`) : tr('ws.shop.dayClose.method.other')}
-            amount={Number(amount)}
-          />
-        ))}
-        <dt>{tr('ws.shop.dayClose.refunds')}</dt>
-        <dd style={{ margin: 0 }}><Money amount={-Number(d!.refunds_iqd)} /></dd>
-        <dt style={{ fontWeight: 700 }}>{tr('ws.shop.dayClose.net')}</dt>
-        <dd style={{ margin: 0 }}><Money amount={Number(d!.net_iqd)} strong /></dd>
-      </dl>
-      <p style={{ margin: 0, marginBlockStart: 'var(--tp-sp-2)', fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>
-        {tr('ws.shop.dayClose.settled', { count: d!.settled_sales })}
-      </p>
-      {d!.open_sales.length > 0 && (
-        <MessagePresenter
-          tone="refused"
-          style={{ marginBlockStart: 'var(--tp-sp-3)' }}
-          message={
-            <>
-              <strong>{tr('ws.shop.dayClose.openSales', { count: d!.open_sales.length })}</strong>
-              <br />
-              {tr('ws.shop.dayClose.openSalesHint')}
-            </>
-          }
-        />
-      )}
-      <h3 style={{ fontSize: 'var(--tp-fs-sm)', margin: 0, marginBlockStart: 'var(--tp-sp-3)' }}>{tr('ws.shop.dayClose.drawers')}</h3>
-      {d!.shifts.length === 0 ? (
-        <p style={{ margin: 0, color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-sm)' }}>{tr('ws.shop.dayClose.noDrawer')}</p>
-      ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--tp-sp-1)' }}>
-          {d!.shifts.map((s) => (
-            <li key={s.till_shift_id} style={{ fontSize: 'var(--tp-fs-sm)' }}>
-              <bdi>{s.staff_name}</bdi> · <span dir="ltr">{s.station_id}</span> ·{' '}
-              {s.closed_at === null ? (
-                tr('ws.shop.dayClose.drawerOpen', { time: formatTime(new Date(s.opened_at), locale) })
-              ) : (
-                <span>
-                  {tr('ws.shop.dayClose.drawerCounted', {
-                    counted: formatIQD(Number(s.cash_counted_iqd ?? 0), locale),
-                    expected: formatIQD(Number(s.cash_expected_iqd ?? 0), locale),
-                  })}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
 }
 
-function FragmentRow({ label, amount }: { label: string; amount: number }) {
+/** The Shop tile's pop-up, in the day close's detail frame (Majed 2026-12-07): sales, refunds and net on top, then the methods and the drawers. */
+export function DayCloseShop({ daySessionId, onClose }: { daySessionId?: string | null; onClose: () => void }) {
+  const { tr, locale } = useLocale();
+  const q = useDayCloseShop(daySessionId);
+  const d = q.data;
+  const methods = d ? Object.entries(d.by_method).filter(([, v]) => Number(v) !== 0) : [];
   return (
-    <>
-      <dt style={{ paddingInlineStart: 'var(--tp-sp-3)', color: 'var(--tp-muted-fg)' }}>{label}</dt>
-      <dd style={{ margin: 0, color: 'var(--tp-muted-fg)' }}><Money amount={amount} /></dd>
-    </>
+    <DetailFrame
+      title={tr('ws.shop.dayClose.title')}
+      onClose={onClose}
+      testId="day-close-shop"
+      figures={
+        d
+          ? [
+              { label: tr('ws.shop.dayClose.sales'), value: <Money amount={Number(d.sales_iqd)} unit={false} /> },
+              { label: tr('ws.shop.dayClose.refunds'), value: <Money amount={-Number(d.refunds_iqd)} unit={false} /> },
+              { label: tr('ws.shop.dayClose.net'), value: <Money amount={Number(d.net_iqd)} unit={false} /> },
+            ]
+          : undefined
+      }
+      note={d ? tr('ws.shop.dayClose.settled', { count: d.settled_sales }) : tr('ws.shop.dayClose.lead')}
+    >
+      {q.isError && !d ? (
+        <FrameRetry error={q.error} onRetry={() => void q.refetch()} />
+      ) : !d ? null : (
+        <div style={{ display: 'grid', gap: 'var(--tp-sp-3)' }}>
+          {d.open_sales.length > 0 && (
+            <MessagePresenter
+              tone="refused"
+              message={
+                <>
+                  <strong>{tr('ws.shop.dayClose.openSales', { count: d.open_sales.length })}</strong>
+                  <br />
+                  {tr('ws.shop.dayClose.openSalesHint')}
+                </>
+              }
+            />
+          )}
+          {methods.length > 0 && (
+            <LineGroup title={tr('ws.manager.dayClose.frame.byMethod')}>
+              <LineList>
+                {methods.map(([method, amount]) => (
+                  <LineRow
+                    key={method}
+                    main={method === 'cash' || method === 'card' ? tr(`ws.shop.dayClose.method.${method}`) : tr('ws.shop.dayClose.method.other')}
+                    end={
+                      <LineFigure>
+                        <Money amount={Number(amount)} unit={false} />
+                      </LineFigure>
+                    }
+                  />
+                ))}
+              </LineList>
+            </LineGroup>
+          )}
+          <LineGroup title={tr('ws.shop.dayClose.drawers')}>
+            {d.shifts.length === 0 ? (
+              <p style={{ margin: 0, color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-sm)' }}>{tr('ws.shop.dayClose.noDrawer')}</p>
+            ) : (
+              <LineList>
+                {d.shifts.map((s) => (
+                  <LineRow
+                    key={s.till_shift_id}
+                    main={
+                      <>
+                        <bdi>{s.staff_name}</bdi> · <span dir="ltr">{s.station_id}</span>
+                      </>
+                    }
+                    sub={
+                      s.closed_at === null
+                        ? tr('ws.shop.dayClose.drawerOpen', { time: formatTime(new Date(s.opened_at), locale) })
+                        : tr('ws.shop.dayClose.drawerCounted', {
+                            counted: formatIQD(Number(s.cash_counted_iqd ?? 0), locale),
+                            expected: formatIQD(Number(s.cash_expected_iqd ?? 0), locale),
+                          })
+                    }
+                  />
+                ))}
+              </LineList>
+            )}
+          </LineGroup>
+        </div>
+      )}
+    </DetailFrame>
   );
 }

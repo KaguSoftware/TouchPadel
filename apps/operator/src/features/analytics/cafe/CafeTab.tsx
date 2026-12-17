@@ -74,6 +74,7 @@ import { dayLabeler, daySeries, fillTrendDays } from '../spark';
 import { downloadTable } from '../exportTables';
 import { useAnalyticsDrill } from '../drill';
 import { pulseCsvRows, type PulseFigure } from '../pulseCsv';
+import { CardsHeld, ChartsEntering, useFirstEntrance } from '../cards/hold';
 
 /** The queries each card needs; `eng` adds the PostHog batch. */
 const NEEDS = {
@@ -262,7 +263,22 @@ export function CafeTab() {
   const salesLead = ready(stateFor(NEEDS.bestSellers)) && moneyState === 'ready' ? salesTakeaway(raw!, derived!, tr, f, locale) : null;
   const timeLead = ready(stateFor(NEEDS.hourly)) ? timeTakeaway(raw!, tr, f) : null;
 
+  // Every card waits on its skeleton until all of the tab's reads have answered
+  // once (cards/hold.ts), so the tab arrives whole rather than card by card.
+  const firstLoad =
+    state.salesLoading ||
+    state.engagement === 'loading' ||
+    data.stored.loading ||
+    venue.state === 'loading' ||
+    (oldTillQ.isPending && oldTillQ.fetchStatus !== 'idle');
+
+  // The charts draw in once, as the skeletons first release; never on a later change.
+  const entering = useFirstEntrance(firstLoad);
+
   return (
+    <CardsHeld.Provider value={firstLoad}>
+    <ChartsEntering.Provider value={entering}>
+    <div className={entering ? 'tp-an-enter' : undefined} style={{ display: 'contents' }}>
     <AnalyticsFrame subtitle={periodLine} actions={<ExportButton onExport={exportPulse} disabled={moneyState !== 'ready'} />}>
       <AnalyticsBar
         tab="cafe"
@@ -744,5 +760,8 @@ export function CafeTab() {
       {oldTill && <HistorySection history={oldTill} f={f} rangeLabel={rangeLabel} />}
       {drill.layer}
     </AnalyticsFrame>
+    </div>
+    </ChartsEntering.Provider>
+    </CardsHeld.Provider>
   );
 }

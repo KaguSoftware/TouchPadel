@@ -40,8 +40,14 @@ import { currentBranchId } from '../../../lib/venueScope';
 import { useToast } from '../../../components/toast';
 import { useConfirm } from '../../../components/ConfirmDialog';
 import { Button, ErrorText, Field, Modal, inputStyle } from '../../../components/ui';
-import { MessagePresenter, Panel, StatusBadge, type Tone } from '../../../components/kit';
+import { MessagePresenter, StatusBadge, type Tone } from '../../../components/kit';
 import { Icon } from '../../../components/icons';
+import {
+  ReviewList,
+  StepWizard,
+  WizardNote,
+  type WizardStep,
+} from '../../../components/StepWizard';
 import { BilingualFields, MoneyInput, SortButtons } from '../../../components/inputs';
 import { ImageField } from '../../../components/ImageField';
 import { PriceChangeButton, PriceLockNote } from '../promotions/PriceChangeStart';
@@ -167,6 +173,7 @@ export function CoachEditor({
   data,
   reachable,
   typesRefusal,
+  startEditing = false,
   onClose,
   onMakeAgain,
 }: {
@@ -174,6 +181,8 @@ export function CoachEditor({
   data: CoachesAdminData;
   reachable: boolean;
   typesRefusal: TypesRefusal | null;
+  /** Open straight on the edit wizard (the row's Edit button). */
+  startEditing?: boolean;
   onClose: () => void;
   onMakeAgain: () => void;
 }) {
@@ -182,30 +191,173 @@ export function CoachEditor({
   const name = coachName(c, locale);
   const retired = c.status === 'retired';
   const acceptance = acceptanceOf(c);
+  // Picking a coach opens this modal; Edit swaps it for the step wizard.
+  const [editing, setEditing] = useState(startEditing);
+  // Typed prices wait here (the steps unmount) until the wizard is saved.
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, number | null>>({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<unknown>(null);
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { branchId } = useVenue();
+  const offline = useOffline();
+  const priceChanges =
+    caps.editLaunchedPrices && c.active_here
+      ? Object.entries(priceDrafts).filter(
+          ([typeId, price]) =>
+            c.lesson_type_ids.includes(typeId) && price !== ownPriceOf(c, typeId),
+        )
+      : [];
+
+  if (editing && !retired) {
+    // Opened from the row's Edit: leaving the wizard goes back to the table, not the details.
+    const leave = () => {
+      setPriceDrafts({});
+      setSaveError(null);
+      if (startEditing) onClose();
+      else setEditing(false);
+    };
+    // One `set_coach_price` per changed price; a refusal keeps the wizard and the rest of the drafts.
+    const save = async () => {
+      if (priceChanges.length === 0) return leave();
+      setSaving(true);
+      setSaveError(null);
+      try {
+        for (const [typeId, price] of priceChanges) {
+          await appRpc('set_coach_price', {
+            p_coach_id: c.coach_id,
+            p_lesson_type_id: typeId,
+            p_price_iqd: price,
+          });
+        }
+        toast.ok(tr(`${E}.priceSaved`));
+        leave();
+      } catch (e) {
+        setSaveError(e);
+      } finally {
+        invalidateCoachesAdmin(qc, branchId);
+        setSaving(false);
+      }
+    };
+    const steps: WizardStep[] = [
+      {
+        key: 'profile',
+        label: tr(`${E}.profile`),
+        content: <ProfileSection coach={c} coaches={data.coaches} reachable={reachable} />,
+      },
+      {
+        key: 'branches',
+        label: tr(`${E}.branches`),
+        content: <BranchesSection coach={c} reachable={reachable} />,
+      },
+      {
+        key: 'types',
+        label: tr(`${E}.types`),
+        flagged: typesRefusal !== null,
+        content: (
+          <TypesSection
+            coach={c}
+            types={data.lesson_types}
+            reachable={reachable}
+            refusal={typesRefusal}
+          />
+        ),
+      },
+      {
+        key: 'prices',
+        label: tr(`${E}.prices`),
+        content: (
+          <PricesSection
+            coach={c}
+            types={data.lesson_types}
+            drafts={priceDrafts}
+            busy={saving}
+            onDraft={(typeId, price) => setPriceDrafts((d) => ({ ...d, [typeId]: price }))}
+          />
+        ),
+      },
+      {
+        key: 'status',
+        label: tr(`${E}.status`),
+        content: <StatusSection coach={c} reachable={reachable} />,
+      },
+    ];
+    const typeNames = data.lesson_types
+      .filter((t) => c.lesson_type_ids.includes(t.lesson_type_id))
+      .map((t) => pickName(locale, { name_en: t.name_en, name_ar: t.name_ar }));
+    return (
+      <StepWizard
+        title={name}
+        lead={tr(`${E}.editLead`)}
+        testId="coach-editor"
+        steps={steps}
+        onClose={leave}
+        submitLabel={tr(`${E}.finish`)}
+        onSubmit={() => void save()}
+        busy={saving}
+        submitBlocked={priceChanges.length > 0 && !reachable ? offline : null}
+        notice={
+          saveError ? (
+            <WizardNote tone="error">
+              {coachingErrorText(saveError, tr, {}, { scope: 'admin' })}
+            </WizardNote>
+          ) : undefined
+        }
+        review={(goTo) => (
+          <ReviewList
+            goTo={goTo}
+            rows={[
+              { label: tr(`${E}.profile`), value: <bdi>{name}</bdi>, step: 'profile' },
+              {
+                label: tr(`${E}.branches`),
+                value: tr(`${K}.branchesCount`, {
+                  count: formatNumber(c.venue_ids.length, locale),
+                }),
+                step: 'branches',
+              },
+              {
+                label: tr(`${E}.types`),
+                value: typeNames.length ? <bdi>{typeNames.join(', ')}</bdi> : '—',
+                step: 'types',
+              },
+              ...priceChanges.map(([typeId, price]) => {
+                const t = data.lesson_types.find((x) => x.lesson_type_id === typeId);
+                return {
+                  label: `${tr(`${E}.prices`)}: ${t ? pickName(locale, t) : ''}`,
+                  value: price === null ? tr(`${E}.priceDefault`) : formatIQD(price, locale),
+                  step: 'prices',
+                };
+              }),
+              { label: tr(`${E}.status`), value: <CoachBadges coach={c} />, step: 'status' },
+            ]}
+          />
+        )}
+      />
+    );
+  }
 
   return (
-    <Panel
-      title={
-        <span
-          style={{
-            display: 'inline-flex',
-            gap: 'var(--tp-sp-2)',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-          }}
-        >
-          <CoachPhoto path={c.photo_path} name={name} size="2rem" />
-          <bdi>{name}</bdi>
-          <CoachBadges coach={c} />
-        </span>
+    <Modal
+      title={name}
+      onClose={onClose}
+      size="lg"
+      titleAfter={<CoachBadges coach={c} />}
+      footer={
+        <>
+          <Button onClick={onClose}>{tr(`${E}.close`)}</Button>
+          {!retired && caps.manageCoaches && (
+            <Button kind="primary" icon="note" onClick={() => setEditing(true)}>
+              {tr(`${E}.edit`)}
+            </Button>
+          )}
+        </>
       }
-      actions={
-        <Button kind="ghost" size="sm" icon="x" aria-label={tr(`${E}.close`)} onClick={onClose} />
-      }
-      style={{ position: 'sticky', insetBlockStart: 'var(--tp-sp-2)' }}
-      data-testid="coach-editor"
     >
-      <div style={{ display: 'grid', gap: 'var(--tp-sp-4)' }}>
+      <div style={{ display: 'grid', gap: 'var(--tp-sp-4)' }} data-testid="coach-editor">
+        <div style={{ display: 'flex', gap: 'var(--tp-sp-3)', alignItems: 'center' }}>
+          <CoachPhoto path={c.photo_path} name={name} size="4rem" />
+          <bdi style={{ fontWeight: 700, fontSize: 'var(--tp-fs-lg)' }}>{name}</bdi>
+        </div>
         <AccountSection coach={c} />
         {retired ? (
           <section style={{ display: 'grid', gap: 'var(--tp-sp-2)', justifyItems: 'start' }}>
@@ -227,20 +379,23 @@ export function CoachEditor({
             {!c.active_here && (
               <MessagePresenter tone="info" icon="lock" message={tr(`${E}.notHere`)} />
             )}
-            <ProfileSection coach={c} coaches={data.coaches} reachable={reachable} />
-            <BranchesSection coach={c} reachable={reachable} />
-            <TypesSection
-              coach={c}
-              types={data.lesson_types}
-              reachable={reachable}
-              refusal={typesRefusal}
-            />
-            <PricesSection coach={c} types={data.lesson_types} reachable={reachable} />
-            <StatusSection coach={c} reachable={reachable} />
+            <Section title={tr(`${E}.branches`)}>
+              <span>
+                {tr(`${K}.branchesCount`, { count: formatNumber(c.venue_ids.length, locale) })}
+              </span>
+            </Section>
+            <Section title={tr(`${E}.types`)}>
+              <span>
+                {data.lesson_types
+                  .filter((t) => c.lesson_type_ids.includes(t.lesson_type_id))
+                  .map((t) => pickName(locale, { name_en: t.name_en, name_ar: t.name_ar }))
+                  .join(', ') || tr(`${E}.noTypesTaught`)}
+              </span>
+            </Section>
           </>
         )}
       </div>
-    </Panel>
+    </Modal>
   );
 }
 
@@ -820,11 +975,15 @@ function TypesSection({
 function PricesSection({
   coach: c,
   types,
-  reachable,
+  drafts,
+  busy,
+  onDraft,
 }: {
   coach: AdminCoach;
   types: AdminLessonType[];
-  reachable: boolean;
+  drafts: Record<string, number | null>;
+  busy: boolean;
+  onDraft: (typeId: string, price: number | null) => void;
 }) {
   const { tr, locale } = useLocale();
   const caps = useCoachingCaps();
@@ -857,7 +1016,9 @@ function PricesSection({
                 coach={c}
                 coachLabel={name}
                 type={t}
-                reachable={reachable}
+                draft={drafts[t.lesson_type_id]}
+                busy={busy}
+                onDraft={(price) => onDraft(t.lesson_type_id, price)}
                 canSet={caps.editLaunchedPrices}
                 here={c.active_here}
               />
@@ -873,57 +1034,32 @@ function PriceRow({
   coach: c,
   coachLabel,
   type: t,
-  reachable,
+  draft,
+  busy,
+  onDraft,
   canSet,
   here,
 }: {
   coach: AdminCoach;
   coachLabel: string;
   type: AdminLessonType;
-  reachable: boolean;
+  /** What was typed and not saved yet; undefined shows the saved price. */
+  draft: number | null | undefined;
+  busy: boolean;
+  onDraft: (price: number | null) => void;
   canSet: boolean;
   /** Active at this branch (OP-06): when not, the price is read-only. */
   here: boolean;
 }) {
   const { tr, locale } = useLocale();
-  const toast = useToast();
-  const qc = useQueryClient();
-  const { branchId } = useVenue();
-  const offline = useOffline();
   const own = ownPriceOf(c, t.lesson_type_id);
-  const [value, setValue] = useState<number | null>(own);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-
-  useEffect(() => setValue(own), [own]);
+  const value = draft === undefined ? own : draft;
 
   const typeLabel = pickName(locale, t);
   const typePrice =
     t.price_iqd == null
       ? tr(`${E}.noTypePrice`)
       : tr(`${E}.typePrice`, { price: formatIQD(t.price_iqd, locale) });
-
-  async function set() {
-    setBusy(true);
-    setError(null);
-    try {
-      await appRpc('set_coach_price', {
-        p_coach_id: c.coach_id,
-        p_lesson_type_id: t.lesson_type_id,
-        p_price_iqd: value,
-      });
-      toast.ok(
-        value === null
-          ? tr(`${E}.priceRemoved`, { coach: isolate(coachLabel) })
-          : tr(`${E}.priceSaved`),
-      );
-      invalidateCoachesAdmin(qc, branchId);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <li style={{ display: 'grid', gap: 'var(--tp-sp-1)', paddingBlock: 'var(--tp-sp-1)' }}>
@@ -941,27 +1077,13 @@ function PriceRow({
         )}
       </div>
       {canSet ? (
-        <div
-          style={{ display: 'flex', gap: 'var(--tp-sp-2)', alignItems: 'center', flexWrap: 'wrap' }}
-        >
-          <MoneyInput
-            value={value}
-            onChange={setValue}
-            allowEmpty
-            disabled={busy || !here}
-            aria-label={tr(`${E}.priceAria`, { coach: coachLabel, type: typeLabel })}
-            style={{ flex: '1 1 10rem' }}
-          />
-          <Button
-            size="sm"
-            busy={busy}
-            disabled={!reachable || !here || value === own}
-            disabledReason={!reachable ? offline : !here ? tr(`${E}.notHere`) : undefined}
-            onClick={() => void set()}
-          >
-            {tr(`${E}.setPrice`)}
-          </Button>
-        </div>
+        <MoneyInput
+          value={value}
+          onChange={onDraft}
+          allowEmpty
+          disabled={busy || !here}
+          aria-label={tr(`${E}.priceAria`, { coach: coachLabel, type: typeLabel })}
+        />
       ) : !here ? null : (
         <div>
           <PriceChangeButton
@@ -972,10 +1094,6 @@ function PriceRow({
           />
         </div>
       )}
-      <ErrorText
-        error={error}
-        message={error ? coachingErrorText(error, tr, {}, { scope: 'admin' }) : null}
-      />
     </li>
   );
 }

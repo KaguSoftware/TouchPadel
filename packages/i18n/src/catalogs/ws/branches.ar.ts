@@ -5,6 +5,7 @@ import type { DeepMessages } from './types';
 export const branchesAr: DeepMessages<typeof branchesEn> = {
   switcher: {
     label: 'الفرع',
+    current: 'الفرع: {name}',
     all: 'كل الفروع',
     thisStation: 'فرع هذه المحطة',
     preparing: 'قيد التجهيز',

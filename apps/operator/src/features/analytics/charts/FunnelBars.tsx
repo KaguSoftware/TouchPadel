@@ -41,6 +41,7 @@ export function FunnelBars({ steps, f }: { steps: readonly FunnelStep[]; f: Form
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', background: 'var(--tp-surface)', borderRadius: '0.25rem', blockSize: '1.5rem' }}>
               <div
+                className="tp-an-grow-mid"
                 style={{
                   inlineSize: `${Math.max(2, Math.round(ratio * 100))}%`,
                   blockSize: '100%',

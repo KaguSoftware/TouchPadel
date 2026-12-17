@@ -871,7 +871,9 @@ function WorkspaceNav({
               </span>
             </button>
           )}
-          {/* Multi-venue slice 4: which branch this screen is for (a switcher for the owner). */}
+          {/* Which branch this screen is for (a switcher for the owner): the
+              header's last line, under the title, lead and back control
+              (Sait, 2026-12-09). */}
           <RailBranch />
         </div>
       </div>

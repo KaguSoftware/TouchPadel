@@ -15,7 +15,7 @@ export function InlineMeter({ pct, children, emphasis = false }: { pct: number |
     <span style={{ display: 'inline-grid', gap: 3, minInlineSize: '4.5rem', justifyItems: 'end' }}>
       <span>{children}</span>
       <span aria-hidden="true" style={{ display: 'block', inlineSize: '100%', blockSize: 4, borderRadius: 2, background: HEAT_RAMP[1], overflow: 'hidden' }}>
-        <span style={{ display: 'block', inlineSize: `${width}%`, blockSize: '100%', borderRadius: 2, background: emphasis ? HIGHLIGHT : BAR_MUTED }} />
+        <span className="tp-an-grow" style={{ display: 'block', inlineSize: `${width}%`, blockSize: '100%', borderRadius: 2, background: emphasis ? HIGHLIGHT : BAR_MUTED }} />
       </span>
     </span>
   );
