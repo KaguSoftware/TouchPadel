@@ -1,5 +1,5 @@
 {
-  "generated_from": "a3aa1eb5ea4a8b076d85388c5e224badb3d0b2e5",
+  "generated_from": "29f5cab2fb8e264d16375856c41fa64e2aee7847",
   "chunks": [
     {
       "kind": "page",
@@ -5598,7 +5598,7 @@
       "ref": "action:app.floor_tables",
       "lang": "en",
       "title": "app.floor_tables (part 1 of 2)",
-      "body": "0251 (place an order from the staff phone). The waiter, the cashier and MGMT at the venue: {day_open, tables: [{id, table_number, zone, tabs: [{id, label, opened_at, mine, lines: [{name_en, name_ar, size_en?, size_ar?, qty}]}]}]}, the active tables in number order with their open café tabs of the open day (none while no day is open), and what is on each (voided lines left out; a size named only when the item has more than one). No money. FORBIDDEN for anyone else.\nSignature: app.floor_tables(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (waiter,cashier,manager,owner).",
+      "body": "0251, 0456. The waiter, the cashier and MGMT at the venue: {day_open, tables: [{id, table_number, zone, occupied_since, tabs: [{id, label, opened_at, mine, notes: [{note, placed_at}], lines: [{name_en, name_ar, size_en?, size_ar?, qty}]}]}]}, the active tables in number order with their open café tabs of the open day (none while no day is open), what is on each and each order's note; occupied_since is set while a paid order's table is busy (0456). No money. FORBIDDEN for anyone else.\nSignature: app.floor_tables(p_venue_id uuid default null) returns jsonb.",
       "route": null
     },
     {
@@ -5606,7 +5606,7 @@
       "ref": "action:app.floor_tables~2",
       "lang": "en",
       "title": "app.floor_tables (part 2 of 2)",
-      "body": "0251 (place an order from the staff phone). The waiter, the cashier and MGMT at the venue: {day_open, tables: [{id, table_number, zone, tabs: [{id, label, opene\nSignature: app.floor_tables(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (waiter,cashier,manager,owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0251 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0251, 0456. The waiter, the cashier and MGMT at the venue: {day_open, tables: [{id, table_number, zone, occupied_since, tabs: [{id, label, opened_at, mine, note\nSignature: app.floor_tables(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (waiter,cashier,manager,owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0456 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -7750,7 +7750,7 @@
       "ref": "action:app.order_set_delivery",
       "lang": "en",
       "title": "app.order_set_delivery (part 1 of 3)",
-      "body": "0352 (order first, the table after), 0382. Cashier, manager and owner at the order's branch: sets how one order reaches the guest, at any time after it was placed: p_service pickup (no spot), or deliver to p_table_id (an active table of the branch, TABLE_NOT_FOUND), to p_reservation_id's court (a booking or lesson of the branch, RESERVATION_NOT_FOUND; confirmed or arrived, RESERVATION_NOT_LIVE), or to neither (the tab's own seat, or on a counter tab no table yet). INVALID_ARGUMENT hint service | one spot | a pick up has no spot. The order must be live (ORDER_NOT_FOUND for none, voided or served) on an open or awaiting-payment tab",
+      "body": "0352 (order first, the table after), 0382, 0456. Cashier, manager and owner at the order's branch: sets how one order reaches the guest, at any time after it was placed, also after its bill is paid (0456): p_service pickup or takeaway (no spot), or deliver to p_table_id (an active table of the branch, TABLE_NOT_FOUND; the table is then busy until set_table_free), to p_reservation_id's court (a booking or lesson of the branch, RESERVATION_NOT_FOUND; confirmed or arrived, RESERVATION_NOT_LIVE), or to neither. INVALID_ARGUMENT hint service | one spot | a pick up has no spot. The order must be live (ORDER_NOT_FOUND for none, voided or",
       "route": "/till"
     },
     {
@@ -7758,7 +7758,7 @@
       "ref": "action:app.order_set_delivery~2",
       "lang": "en",
       "title": "app.order_set_delivery (part 2 of 3)",
-      "body": "0352 (order first, the table after), 0382. Cashier, manager and owner at the order's branch: sets how one order reaches the guest, at any time after it was plac\n(TAB_NOT_OPEN). Re-announces its ticket on kds:<venue> (ticket_status). Returns {order_id, service, deliver_table_id, deliver_reservation_id}. Audit order.delivery.\nSignature: app.order_set_delivery(p_order_id uuid, p_service text, p_table_id uuid default null, p_reservation_id uuid default null, p_device_id text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier,manager,owner).\nAudit actions written: order.delivery.\nError codes: FORBIDDEN, ORDER_NOT_FOUND, VENUE_MISMATCH, INVALID_ARGUMENT, TABLE_NOT_FOUND, RESERVATION_NOT_FOUND, RESERVATION_NOT_LIVE, TAB_NOT_OPEN.",
+      "body": "0352 (order first, the table after), 0382, 0456. Cashier, manager and owner at the order's branch: sets how one order reaches the guest, at any time after it wa\nserved) on an open, awaiting-payment or settled tab (TAB_NOT_OPEN). Re-announces its ticket on kds:<venue> (ticket_status). Returns {order_id, service, deliver_table_id, deliver_reservation_id}. Audit order.delivery.\nSignature: app.order_set_delivery(p_order_id uuid, p_service text, p_table_id uuid default null, p_reservation_id uuid default null, p_device_id text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier,manager,owner).\nAudit actions written: order.delivery.",
       "route": "/till"
     },
     {
@@ -7766,8 +7766,24 @@
       "ref": "action:app.order_set_delivery~3",
       "lang": "en",
       "title": "app.order_set_delivery (part 3 of 3)",
-      "body": "0352 (order first, the table after), 0382. Cashier, manager and owner at the order's branch: sets how one order reaches the guest, at any time after it was plac\nAudit actions written: order.delivery.\nError codes: FORBIDDEN, ORDER_NOT_FOUND, VENUE_MISMATCH, INVALID_ARGUMENT, TABLE_NOT_FOUND, RESERVATION_NOT_FOUND, RESERVATION_NOT_LIVE, TAB_NOT_OPEN.\nCalled from: apps/operator/src/features/till/DeliveryDialog.tsx (pages /till).\nDefined in migration 0382 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0352 (order first, the table after), 0382, 0456. Cashier, manager and owner at the order's branch: sets how one order reaches the guest, at any time after it wa\nGranted to: authenticated. Guard: staff role in (cashier,manager,owner).\nAudit actions written: order.delivery.\nError codes: FORBIDDEN, ORDER_NOT_FOUND, VENUE_MISMATCH, INVALID_ARGUMENT, TABLE_NOT_FOUND, RESERVATION_NOT_FOUND, RESERVATION_NOT_LIVE, TAB_NOT_OPEN.\nCalled from: apps/operator/src/features/till/DeliveryDialog.tsx (pages /till).\nDefined in migration 0456 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/till"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.orders_today",
+      "lang": "en",
+      "title": "app.orders_today (part 1 of 2)",
+      "body": "0456. Any staff at the branch: the open day's café orders, newest first (at most 200), each {id, placed_at, status, service, note, placed_by, mine, tab_label, tab_status, table_number, court_en/_ar, lines: [{name_en/_ar, size_en/_ar, qty, notes, voided}]}; no money. p_mine true (default) = the caller's own orders; false = every order, for the bar and kitchen teams, managers and the owner (FORBIDDEN for anyone else). {day_open: false, orders: []} while no day is open.\nSignature: app.orders_today(p_venue_id uuid default null, p_mine boolean default true) returns jsonb.\nGranted to: authenticated. Guard: any active staff row.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.orders_today~2",
+      "lang": "en",
+      "title": "app.orders_today (part 2 of 2)",
+      "body": "0456. Any staff at the branch: the open day's café orders, newest first (at most 200), each {id, placed_at, status, service, note, placed_by, mine, tab_label, t\nSignature: app.orders_today(p_venue_id uuid default null, p_mine boolean default true) returns jsonb.\nGranted to: authenticated. Guard: any active staff row.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0456 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
     },
     {
       "kind": "action",
@@ -7798,7 +7814,7 @@
       "ref": "action:app.place_floor_order",
       "lang": "en",
       "title": "app.place_floor_order (part 1 of 3)",
-      "body": "0251 (place an order from the staff phone). The waiter, the cashier and MGMT at the table's branch, while its day is open: adds p_items (the till's shape, [{variant_id, qty 1..99, notes?, modifiers?: [{modifier_id, qty}]}], at most 60, priced by the server) to p_tab_id, an open café tab of today on p_table_id; or, with no p_tab_id, opens a new café tab on the table (p_label, an optional name up to 40) and adds them, if any. The order is sent to the kitchen at once (order + ticket, as till_add_items). Returns {tab_id, opened, order_id, ticket_id}; no money. Idempotent by key. FORBIDDEN, TABLE_NOT_FOUND, VENUE_MISMATCH, NO_OPEN_DAY,",
+      "body": "0251 (place an order from the staff phone), 0456 (p_note, the order's note, at most 500: TEXT_TOO_LONG hint note). The waiter, the cashier and MGMT at the table's branch, while its day is open: adds p_items (the till's shape, [{variant_id, qty 1..99, notes?, modifiers?: [{modifier_id, qty}]}], at most 60, priced by the server) to p_tab_id, an open café tab of today on p_table_id; or, with no p_tab_id, opens a new café tab on the table (p_label, an optional name up to 40) and adds them, if any. The order is sent to the kitchen at once (order + ticket, as till_add_items). Returns {tab_id, opened, order_id, ticket_id}; no money.",
       "route": null
     },
     {
@@ -7806,7 +7822,7 @@
       "ref": "action:app.place_floor_order~2",
       "lang": "en",
       "title": "app.place_floor_order (part 2 of 3)",
-      "body": "0251 (place an order from the staff phone). The waiter, the cashier and MGMT at the table's branch, while its day is open: adds p_items (the till's shape, [{var\nTAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED, INVALID_ARGUMENT (hint items or tab), TEXT_TOO_LONG (hint label), EMPTY_ORDER, and add_order_items's INVALID_QTY, VARIANT_NOT_FOUND, ITEM_UNAVAILABLE, MODIFIER_INVALID, MODIFIER_SELECTION, TAB_KIND_MISMATCH. Audit floor.order.\nSignature: app.place_floor_order(p_table_id uuid, p_tab_id uuid default null, p_label text default null, p_items jsonb default '[]'::jsonb, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (waiter,cashier,manager,owner).\nAudit actions written: floor.order.",
+      "body": "0251 (place an order from the staff phone), 0456 (p_note, the order's note, at most 500: TEXT_TOO_LONG hint note). The waiter, the cashier and MGMT at the table\nIdempotent by key. FORBIDDEN, TABLE_NOT_FOUND, VENUE_MISMATCH, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED, INVALID_ARGUMENT (hint items or tab), TEXT_TOO_LONG (hint label or note), EMPTY_ORDER, and add_order_items's INVALID_QTY, VARIANT_NOT_FOUND, ITEM_UNAVAILABLE, MODIFIER_INVALID, MODIFIER_SELECTION, TAB_KIND_MISMATCH. Audit floor.order.\nSignature: app.place_floor_order(p_table_id uuid, p_tab_id uuid default null, p_label text default null, p_items jsonb default '[]'::jsonb, p_idempotency_key text default null, p_note text default null) returns jsonb.",
       "route": null
     },
     {
@@ -7814,7 +7830,7 @@
       "ref": "action:app.place_floor_order~3",
       "lang": "en",
       "title": "app.place_floor_order (part 3 of 3)",
-      "body": "0251 (place an order from the staff phone). The waiter, the cashier and MGMT at the table's branch, while its day is open: adds p_items (the till's shape, [{var\nGranted to: authenticated. Guard: staff role in (waiter,cashier,manager,owner).\nAudit actions written: floor.order.\nError codes: FORBIDDEN, TABLE_NOT_FOUND, VENUE_MISMATCH, INVALID_ARGUMENT, TEXT_TOO_LONG, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED, EMPTY_ORDER.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0251 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0251 (place an order from the staff phone), 0456 (p_note, the order's note, at most 500: TEXT_TOO_LONG hint note). The waiter, the cashier and MGMT at the table\nGranted to: authenticated. Guard: staff role in (waiter,cashier,manager,owner).\nAudit actions written: floor.order.\nError codes: FORBIDDEN, TABLE_NOT_FOUND, VENUE_MISMATCH, INVALID_ARGUMENT, TEXT_TOO_LONG, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED, EMPTY_ORDER.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0456 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -7910,7 +7926,7 @@
       "ref": "action:app.price_slot",
       "lang": "en",
       "title": "app.price_slot",
-      "body": "0139 (0007). The winning rate rule for (court, start, duration): the court's own venue only, court-specific before venue-wide, then priority. Zero rows when nothing prices it.\nSignature: app.price_slot(p_court_id uuid, p_start_at timestamptz, p_duration_min int) returns table (rule_id uuid, price_iqd bigint).\nGranted to: anon, authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0210 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0139 (0007). The winning rate rule for (court, start, duration): the court's own venue only, court-specific before venue-wide, then priority. Zero rows when nothing prices it.\nSignature: app.price_slot(p_court_id uuid, p_start_at timestamptz, p_duration_min int) returns table (rule_id uuid, price_iqd bigint).\nGranted to: anon, authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0452 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -8406,7 +8422,7 @@
       "ref": "action:app.record_purchase",
       "lang": "en",
       "title": "app.record_purchase (part 1 of 3)",
-      "body": "shopping_purchases (§2.15). The driver and MGMT at the venue: records one purchase, p_lines [{shopping_item_id?, ingredient_id?, label?, qty, price_iqd}] (1 to 40; a stock line's qty in the ingredient's base unit), the total paid, the shop (at most 80) and the receipt photo (a receipts slot of the caller, claimed as purchase:<id>). Marks the list's lines bought and tells the venue's managers (staff_task / purchase_to_receive). Never touches the till, the drawer or day close. Returns {purchase_id}. Idempotent by key. SHOPPING_ITEM_NOT_OPEN, INGREDIENT_NOT_FOUND, SHOPPING_LABEL_REQUIRED, INVALID_QTY, INVALID_AMOUNT, INVALID_ARGUMENT",
+      "body": "shopping_purchases (§2.15), 0454. The driver and MGMT at the venue: records one purchase, p_lines [{shopping_item_id?, ingredient_id?, label?, qty, price_iqd}] (1 to 40; a stock line's qty in the ingredient's base unit), the total paid, the shop (at most 80) and the receipt photo (a receipts slot of the caller, claimed as purchase:<id>; required unless the caller is a manager or the owner: RECEIPT_REQUIRED). Marks the list's lines bought and tells the venue's managers (staff_task / purchase_to_receive). Never touches the till, the drawer or day close. Returns {purchase_id}. Idempotent by key. SHOPPING_ITEM_NOT_OPEN,",
       "route": null
     },
     {
@@ -8414,7 +8430,7 @@
       "ref": "action:app.record_purchase~2",
       "lang": "en",
       "title": "app.record_purchase (part 2 of 3)",
-      "body": "shopping_purchases (§2.15). The driver and MGMT at the venue: records one purchase, p_lines [{shopping_item_id?, ingredient_id?, label?, qty, price_iqd}] (1 to \n(lines, bought_at), PHOTO_PATH_INVALID, TEXT_TOO_LONG. Audit purchase.record.\nSignature: app.record_purchase(p_venue_id uuid, p_lines jsonb, p_total_iqd bigint, p_shop text, p_receipt_path text, p_bought_at timestamptz default now(), p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver,manager,owner).\nAudit actions written: purchase.record.\nError codes: FORBIDDEN, INVALID_ARGUMENT, INVALID_AMOUNT, TEXT_TOO_LONG, INVALID_QTY, SHOPPING_ITEM_NOT_OPEN, INGREDIENT_NOT_FOUND, SHOPPING_LABEL_REQUIRED.",
+      "body": "shopping_purchases (§2.15), 0454. The driver and MGMT at the venue: records one purchase, p_lines [{shopping_item_id?, ingredient_id?, label?, qty, price_iqd}] \nINGREDIENT_NOT_FOUND, SHOPPING_LABEL_REQUIRED, INVALID_QTY, INVALID_AMOUNT, INVALID_ARGUMENT (lines, bought_at), PHOTO_PATH_INVALID, TEXT_TOO_LONG, RECEIPT_REQUIRED. Audit purchase.record.\nSignature: app.record_purchase(p_venue_id uuid, p_lines jsonb, p_total_iqd bigint, p_shop text, p_receipt_path text, p_bought_at timestamptz default now(), p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver,manager,owner).\nAudit actions written: purchase.record.",
       "route": null
     },
     {
@@ -8422,7 +8438,7 @@
       "ref": "action:app.record_purchase~3",
       "lang": "en",
       "title": "app.record_purchase (part 3 of 3)",
-      "body": "shopping_purchases (§2.15). The driver and MGMT at the venue: records one purchase, p_lines [{shopping_item_id?, ingredient_id?, label?, qty, price_iqd}] (1 to \nAudit actions written: purchase.record.\nError codes: FORBIDDEN, INVALID_ARGUMENT, INVALID_AMOUNT, TEXT_TOO_LONG, INVALID_QTY, SHOPPING_ITEM_NOT_OPEN, INGREDIENT_NOT_FOUND, SHOPPING_LABEL_REQUIRED.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0166 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "shopping_purchases (§2.15), 0454. The driver and MGMT at the venue: records one purchase, p_lines [{shopping_item_id?, ingredient_id?, label?, qty, price_iqd}] \nGranted to: authenticated. Guard: staff role in (driver,manager,owner).\nAudit actions written: purchase.record.\nError codes: FORBIDDEN, INVALID_ARGUMENT, INVALID_AMOUNT, TEXT_TOO_LONG, INVALID_QTY, SHOPPING_ITEM_NOT_OPEN, INGREDIENT_NOT_FOUND, SHOPPING_LABEL_REQUIRED, RECEIPT_REQUIRED.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0454 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -9107,6 +9123,14 @@
     },
     {
       "kind": "action",
+      "ref": "action:app.set_checkin_water",
+      "lang": "en",
+      "title": "app.set_checkin_water",
+      "body": "0454: manager or owner of the branch. Which stock item a padel booking's included water is and how many (1..24, default 4) leave the café store once the booking has started and its players are marked arrived; NULL item = none. INGREDIENT_NOT_FOUND, INVALID_QTY, FORBIDDEN. Audit venue.checkin_water.\nSignature: app.set_checkin_water(p_venue_id uuid, p_ingredient_id uuid, p_qty int default 4) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: venue.checkin_water.\nError codes: FORBIDDEN, INGREDIENT_NOT_FOUND, INVALID_QTY.\nCalled from: apps/operator/src/features/admin/courts/CheckinWaterPanel.tsx (pages /admin).\nDefined in migration 0454 (last definition). The assistant cannot call this; it only explains it.",
+      "route": "/admin"
+    },
+    {
+      "kind": "action",
       "ref": "action:app.set_clock_place",
       "lang": "en",
       "title": "app.set_clock_place",
@@ -9744,6 +9768,14 @@
       "title": "app.set_table_bell",
       "body": "Signature: app.set_table_bell(p_table_id uuid, p_enabled boolean) returns void.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: table.bell.\nError codes: FORBIDDEN, TABLE_NOT_FOUND.\nCalled from: apps/operator/src/features/admin/qr/QrPage.tsx (pages /admin).\nDefined in migration 0031 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/admin"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.set_table_free",
+      "lang": "en",
+      "title": "app.set_table_free",
+      "body": "0456. The waiter, the cashier (every barista, 0446), manager and owner at the table's branch: marks a busy table empty for the next guest (cafe_tables.occupied_since and occupied_tab_id cleared). State-idempotent: {table_id, changed}. TABLE_NOT_FOUND, VENUE_MISMATCH, FORBIDDEN. Audit table.free.\nSignature: app.set_table_free(p_table_id uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (waiter,cashier,manager,owner).\nAudit actions written: table.free.\nError codes: FORBIDDEN, TABLE_NOT_FOUND, VENUE_MISMATCH.\nCalled from: apps/operator/src/features/till/SpotDialog.tsx (pages /till).\nDefined in migration 0456 (last definition). The assistant cannot call this; it only explains it.",
+      "route": "/till"
     },
     {
       "kind": "action",
@@ -10469,16 +10501,24 @@
       "kind": "action",
       "ref": "action:app.till_add_items",
       "lang": "en",
-      "title": "app.till_add_items (part 1 of 2)",
-      "body": "The till's order (0015; 0146 shop orders, 0217 branch guard, 0244 tab kind, 0351 service). Cashier, shop_staff, manager and owner at the tab's branch: adds p_items to the open tab of the open day as one order (source till) and its kitchen ticket, or for a shop order no ticket and served on the spot. p_service deliver | pickup (INVALID_ARGUMENT hint service); left out, deliver on a table or booking tab and pickup otherwise. Idempotent by key. Returns {duplicate, order_id, tab_id, ticket_id, total_iqd, service}. FORBIDDEN, VENUE_MISMATCH, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED, IDEMPOTENCY_CONFLICT and",
+      "title": "app.till_add_items (part 1 of 3)",
+      "body": "The till's order (0015; 0146 shop orders, 0217 branch guard, 0244 tab kind, 0351 service, 0456 note and takeaway). Cashier, shop_staff, manager and owner at the tab's branch: adds p_items to the open tab of the open day as one order (source till) and its kitchen ticket, or for a shop order no ticket and served on the spot. p_service deliver | pickup | takeaway (INVALID_ARGUMENT hint service); left out, deliver on a table or booking tab and pickup otherwise. p_note: the order's note, at most 500 (TEXT_TOO_LONG hint note). Idempotent by key. Returns {duplicate, order_id, tab_id, ticket_id, total_iqd, service}. FORBIDDEN,",
       "route": null
     },
     {
       "kind": "action",
       "ref": "action:app.till_add_items~2",
       "lang": "en",
-      "title": "app.till_add_items (part 2 of 2)",
-      "body": "The till's order (0015; 0146 shop orders, 0217 branch guard, 0244 tab kind, 0351 service). Cashier, shop_staff, manager and owner at the tab's branch: adds p_it\nadd_order_items's refusals.\nSignature: app.till_add_items(p_tab_id uuid, p_items jsonb, p_idempotency_key text default null, p_device_id text default null, p_service text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier,manager,owner,shop_staff).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, VENUE_MISMATCH, INVALID_ARGUMENT, IDEMPOTENCY_CONFLICT, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED.\nCalled from: apps/operator/src/lib/mutate.ts (till queue).\nDefined in migration 0351 (last definition). The assistant cannot call this; it only explains it.",
+      "title": "app.till_add_items (part 2 of 3)",
+      "body": "The till's order (0015; 0146 shop orders, 0217 branch guard, 0244 tab kind, 0351 service, 0456 note and takeaway). Cashier, shop_staff, manager and owner at the\nVENUE_MISMATCH, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED, IDEMPOTENCY_CONFLICT and add_order_items's refusals.\nSignature: app.till_add_items(p_tab_id uuid, p_items jsonb, p_idempotency_key text default null, p_device_id text default null, p_service text default null, p_note text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier,manager,owner,shop_staff).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, VENUE_MISMATCH, INVALID_ARGUMENT, TEXT_TOO_LONG, IDEMPOTENCY_CONFLICT, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.till_add_items~3",
+      "lang": "en",
+      "title": "app.till_add_items (part 3 of 3)",
+      "body": "The till's order (0015; 0146 shop orders, 0217 branch guard, 0244 tab kind, 0351 service, 0456 note and takeaway). Cashier, shop_staff, manager and owner at the\nError codes: FORBIDDEN, VENUE_MISMATCH, INVALID_ARGUMENT, TEXT_TOO_LONG, IDEMPOTENCY_CONFLICT, NO_OPEN_DAY, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, DAY_CLOSED.\nCalled from: apps/operator/src/lib/mutate.ts (till queue).\nDefined in migration 0456 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -12261,8 +12301,16 @@
       "kind": "table",
       "ref": "table:cafe_tables",
       "lang": "en",
-      "title": "table cafe_tables",
+      "title": "table cafe_tables (part 1 of 2)",
       "body": "Created in migration 0014.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  table_number text not null unique — 0014: the number printed on the QR. 0134: unique per VENUE, not globally (cafe_tables_venue_number_key) — two venues may both have a T1.\n  zone text\n  capacity int\n  token_version int not null default 1 — ROTATION: bump => every printed QR for this table dies\n  is_active boolean not null default true\n  bell_enabled boolean not null default true — Guest \"call waiter\" bell for this table. false = the guest page hides the bell and app.raise_waiter_call raises BELL_DISABLED (0032). Default on; toggled via app.set_table_bell (manager|owner, audited table.bell).\n  venue_id uuid",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:cafe_tables~2",
+      "lang": "en",
+      "title": "table cafe_tables (part 2 of 2)",
+      "body": "Created in migration 0014.\n  venue_id uuid\n  occupied_since timestamptz — 0456: busy since a paid order was sent to this table (order_set_delivery); NULL once a staff member marks it empty (set_table_free).\n  occupied_tab_id uuid — 0456: the bill whose order made the table busy (no FK: the mark outlives nothing it needs).",
       "route": null
     },
     {
@@ -14142,7 +14190,7 @@
       "ref": "table:orders~2",
       "lang": "en",
       "title": "table orders (part 2 of 2)",
-      "body": "Created in migration 0015.\n  deliver_table_id uuid — 0352: the table this deliver order is brought to, attached after it was placed (app.order_set_delivery).\n  deliver_reservation_id uuid — 0352: the booking whose court this deliver order is brought to (app.order_set_delivery).",
+      "body": "Created in migration 0015.\n  deliver_table_id uuid — 0352: the table this deliver order is brought to, attached after it was placed (app.order_set_delivery).\n  deliver_reservation_id uuid — 0352: the booking whose court this deliver order is brought to (app.order_set_delivery).\n  note text — 0456: the order's own note, typed by the staff member who placed it (till_add_items, place_floor_order); seen by them, the people who make it and the managers (orders_today, floor_tables, the till's bill).",
       "route": null
     },
     {
@@ -14694,7 +14742,7 @@
       "ref": "table:rate_rules",
       "lang": "en",
       "title": "table rate_rules",
-      "body": "Created in migration 0007.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  name text not null — 'Weekday off-peak' — internal, staff-facing\n  court_id uuid references courts(id) — NULL = all courts\n  days_of_week int[] not null — 0=Sun..6=Sat, venue-local\n  start_time time not null\n  end_time time not null\n  priority int not null default 0 — highest priority wins on overlap\n  valid_from date\n  valid_to date\n  is_active boolean not null default true\n  venue_id uuid",
+      "body": "Created in migration 0007.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  name text not null — 'Weekday off-peak' — internal, staff-facing\n  court_id uuid references courts(id) — NULL = all courts\n  days_of_week int[] not null — 0=Sun..6=Sat, venue-local\n  start_time time not null\n  end_time time not null\n  priority int not null default 0 — highest priority wins on overlap\n  valid_from date\n  valid_to date\n  is_active boolean not null default true\n  venue_id uuid\n  hourly_price_iqd bigint — 0452: the rule's one price, per hour. price_slot prices any length as round(hourly × minutes / 60); rate_rule_prices is derived from it.",
       "route": null
     },
     {
@@ -14901,7 +14949,7 @@
       "kind": "table",
       "ref": "table:reservations",
       "lang": "en",
-      "title": "table reservations (part 1 of 4)",
+      "title": "table reservations (part 1 of 5)",
       "body": "Created in migration 0008.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  court_id uuid not null references courts(id)\n  kind reservation_kind not null\n  status reservation_status not null default 'pending'\n  start_at timestamptz not null\n  end_at timestamptz not null\n  period tstzrange generated always as (tstzrange(start_at, end_at, '[)')) stored\n  guest_id uuid references profiles(id)\n  guest_name text — walk-in without account\n  guest_phone text\n  created_by_staff_id uuid references staff(id)\n  source reservation_source not null\n  rate_rule_id uuid references rate_rules(id) — PRICE PROVENANCE\n  price_iqd iqd — snapshot at confirm; explainable forever\n  hold_expires_at timestamptz — kind='hold' only\n  cancelled_at timestamptz",
       "route": null
     },
@@ -14909,7 +14957,7 @@
       "kind": "table",
       "ref": "table:reservations~2",
       "lang": "en",
-      "title": "table reservations (part 2 of 4)",
+      "title": "table reservations (part 2 of 5)",
       "body": "Created in migration 0008.\n  rate_rule_id uuid references rate_rules(id) — PRICE PROVENANCE\n  price_iqd iqd — snapshot at confirm; explainable forever\n  hold_expires_at timestamptz — kind='hold' only\n  cancelled_at timestamptz\n  cancellation_reason text\n  notes text\n  device_id text\n  idempotency_key text unique — '{station}:{mutation_type}:{ulid}' (override #2)\n  client_ref text unique — '{station}-{ulid}' client entity ref (override #2)\n  created_at timestamptz not null default now()\n  series_id uuid references reservation_series(id)",
       "route": null
     },
@@ -14917,7 +14965,7 @@
       "kind": "table",
       "ref": "table:reservations~3",
       "lang": "en",
-      "title": "table reservations (part 3 of 4)",
+      "title": "table reservations (part 3 of 5)",
       "body": "Created in migration 0008.\n  client_ref text unique — '{station}-{ulid}' client entity ref (override #2)\n  created_at timestamptz not null default now()\n  series_id uuid references reservation_series(id)\n  cancelled_by cancellation_actor — 0088. Who cancelled this booking, stamped by app.cancel_reservation. NULL = cancelled before 0088 with no audit row to recover the actor from, or never cancelled at all — read it together with status, never on its own. A no_show leaves it null: that stamps cancelled_at (0075) but was not cancelled by anybody.\n  venue_id uuid",
       "route": null
     },
@@ -14925,8 +14973,16 @@
       "kind": "table",
       "ref": "table:reservations~4",
       "lang": "en",
-      "title": "table reservations (part 4 of 4)",
+      "title": "table reservations (part 4 of 5)",
       "body": "Created in migration 0008.\n  venue_id uuid\n  block_purpose text — event_court_blocks (§2.11): 'event' on a maintenance block a tournament asked for (app.block_courts_for_event); NULL on every other row. Analytics counts an event block as open time and reports it as event_minutes; only a block that is not an event is subtracted from open time.\n  protocol_run_id uuid — event_court_blocks (§2.11): the tournament run an event block belongs to; its stop cancels the run's future blocks. NULL on every other row.\n  lesson_id uuid — 0278. The lesson a court row is for: kind lesson, or a hold while a private lesson's online payment is open. Such a row has guest_id NULL, guest_name 'Lesson' and no price; it is changed only through the coaching RPCs.",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:reservations~5",
+      "lang": "en",
+      "title": "table reservations (part 5 of 5)",
+      "body": "Created in migration 0008.\n  arrived_at timestamptz — 0454: when the desk marked the players arrived (trigger reservations_arrived_at). The water a booking includes leaves stock only after this and the start time.\n  water_deducted_at timestamptz — 0454: when app.checkin_water_sweep took the booking's included water from the café store; once per booking.",
       "route": null
     },
     {
@@ -16014,7 +16070,7 @@
       "ref": "table:venue_settings~16",
       "lang": "en",
       "title": "table venue_settings (part 16 of 16)",
-      "body": "0006, per branch since 0208. One row per venue: opening hours, closed dates, booking and degraded-mode thresholds, guest cafe limits, tax and rounding. The chai\n  tournaments_enabled boolean not null default false — Tournaments (M7). Whether this branch runs tournaments. False (the default, every branch): no publish and no registration (TOURNAMENTS_OFF), the public reads answer off; a published tournament keeps running to its end. Owner-set via app.set_tournaments_enabled.",
+      "body": "0006, per branch since 0208. One row per venue: opening hours, closed dates, booking and degraded-mode thresholds, guest cafe limits, tax and rounding. The chai\n  tournaments_enabled boolean not null default false — Tournaments (M7). Whether this branch runs tournaments. False (the default, every branch): no publish and no registration (TOURNAMENTS_OFF), the public reads answer off; a published tournament keeps running to its end. Owner-set via app.set_tournaments_enabled.\n  checkin_water_ingredient_id uuid — 0454: the stock item (ingredients.id, this branch) a padel booking's included water is taken as; NULL = none taken.\n  checkin_water_qty int not null default 4 — 0454: how many are taken per booking on check-in (default 4).",
       "route": null
     },
     {
@@ -17359,6 +17415,22 @@
       "lang": "en",
       "title": "cafe_tables.bell_enabled",
       "body": "boolean not null default true\nGuest \"call waiter\" bell for this table. false = the guest page hides the bell and app.raise_waiter_call raises BELL_DISABLED (0032). Default on; toggled via app.set_table_bell (manager|owner, audited table.bell).",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:cafe_tables.occupied_since",
+      "lang": "en",
+      "title": "cafe_tables.occupied_since",
+      "body": "timestamptz\n0456: busy since a paid order was sent to this table (order_set_delivery); NULL once a staff member marks it empty (set_table_free).",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:cafe_tables.occupied_tab_id",
+      "lang": "en",
+      "title": "cafe_tables.occupied_tab_id",
+      "body": "uuid\n0456: the bill whose order made the table busy (no FK: the mark outlives nothing it needs).",
       "route": null
     },
     {
@@ -20619,6 +20691,14 @@
     },
     {
       "kind": "column",
+      "ref": "column:orders.note",
+      "lang": "en",
+      "title": "orders.note",
+      "body": "text\n0456: the order's own note, typed by the staff member who placed it (till_add_items, place_floor_order); seen by them, the people who make it and the managers (orders_today, floor_tables, the till's bill).",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:orders.service",
       "lang": "en",
       "title": "orders.service",
@@ -21947,6 +22027,14 @@
     },
     {
       "kind": "column",
+      "ref": "column:rate_rules.hourly_price_iqd",
+      "lang": "en",
+      "title": "rate_rules.hourly_price_iqd",
+      "body": "bigint\n0452: the rule's one price, per hour. price_slot prices any length as round(hourly × minutes / 60); rate_rule_prices is derived from it.",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:rate_rules.name",
       "lang": "en",
       "title": "rate_rules.name",
@@ -22347,6 +22435,14 @@
     },
     {
       "kind": "column",
+      "ref": "column:reservations.arrived_at",
+      "lang": "en",
+      "title": "reservations.arrived_at",
+      "body": "timestamptz\n0454: when the desk marked the players arrived (trigger reservations_arrived_at). The water a booking includes leaves stock only after this and the start time.",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:reservations.block_purpose",
       "lang": "en",
       "title": "reservations.block_purpose",
@@ -22423,6 +22519,14 @@
       "lang": "en",
       "title": "reservations.rate_rule_id",
       "body": "uuid references rate_rules(id)\nPRICE PROVENANCE",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:reservations.water_deducted_at",
+      "lang": "en",
+      "title": "reservations.water_deducted_at",
+      "body": "timestamptz\n0454: when app.checkin_water_sweep took the booking's included water from the café store; once per booking.",
       "route": null
     },
     {
@@ -24819,6 +24923,22 @@
     },
     {
       "kind": "column",
+      "ref": "column:venue_settings.checkin_water_ingredient_id",
+      "lang": "en",
+      "title": "venue_settings.checkin_water_ingredient_id",
+      "body": "uuid\n0454: the stock item (ingredients.id, this branch) a padel booking's included water is taken as; NULL = none taken.",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:venue_settings.checkin_water_qty",
+      "lang": "en",
+      "title": "venue_settings.checkin_water_qty",
+      "body": "int not null default 4\n0454: how many are taken per booking on check-in (default 4).",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:venue_settings.coach_max_open_private",
       "lang": "en",
       "title": "venue_settings.coach_max_open_private",
@@ -25539,6 +25659,22 @@
     },
     {
       "kind": "setting",
+      "ref": "setting:venue_settings.checkin_water_ingredient_id",
+      "lang": "en",
+      "title": "venue_settings.checkin_water_ingredient_id",
+      "body": "uuid\n0454: the stock item (ingredients.id, this branch) a padel booking's included water is taken as; NULL = none taken.\nOne row for the venue; read whole by the settings_read tool. Edited on /admin/settings and /admin/hours.",
+      "route": "/admin/settings"
+    },
+    {
+      "kind": "setting",
+      "ref": "setting:venue_settings.checkin_water_qty",
+      "lang": "en",
+      "title": "venue_settings.checkin_water_qty",
+      "body": "int not null default 4\n0454: how many are taken per booking on check-in (default 4).\nOne row for the venue; read whole by the settings_read tool. Edited on /admin/settings and /admin/hours.",
+      "route": "/admin/settings"
+    },
+    {
+      "kind": "setting",
       "ref": "setting:venue_settings.closed_dates",
       "lang": "en",
       "title": "venue_settings.closed_dates",
@@ -25910,7 +26046,7 @@
       "ref": "enum:movement_type",
       "lang": "en",
       "title": "enum movement_type",
-      "body": "Values: goods_in, production_in, sale_consumption, production_consume, waste_spill, waste_spoilage, void_after_send, expired_writeoff, count_adjustment, refund_reversal, product_test, transfer.\nDefined in migration 0002.",
+      "body": "Values: goods_in, production_in, sale_consumption, production_consume, waste_spill, waste_spoilage, void_after_send, expired_writeoff, count_adjustment, refund_reversal, product_test, transfer, checkin_water.\nDefined in migration 0002.",
       "route": null
     },
     {
@@ -25918,7 +26054,7 @@
       "ref": "enum:order_service",
       "lang": "en",
       "title": "enum order_service",
-      "body": "Values: deliver, pickup.\nDefined in migration 0351.",
+      "body": "Values: deliver, pickup, takeaway.\nDefined in migration 0351.",
       "route": null
     },
     {
@@ -28886,7 +29022,7 @@
       "ref": "label:ws.cashier.detail",
       "lang": "ar",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 1 of 4)",
-      "body": "title: الفاتورة\nlinesTitle: الأسطر\nunsent: غير مُرسَل\nsent: مُرسَل\nsentHint: الأسطر المؤكدة موجودة في تبويب الطلبات. إلغاء أحدها يسجّل الصنف كهدر ولا يحذفه أبدًا.\nvoidLine: إلغاء\nvoidAction: إلغاء سطر مُرسَل\nvoidConsequence: سبق تأكيد هذا الصنف. يُسجَّل إلغاؤه كهدر باسمك مع السبب، ويبقى على الفاتورة مشطوبًا.\nvoidRefused: على هذه الفاتورة دفعات، لذا لا يمكن إلغاء سطر مُرسَل الآن. استرد الدفعات أولًا، ثم ألغِ السطر.\nvoidQueued: الإلغاء بانتظار المزامنة\nrefundQueued: حُفظ الاسترداد على هذه المحطة. سيُسجَّل عند عودة الاتصال، وتُحدَّث قائمة الدفعات حينها.\nsettleQueued: حُفظت الدفعة على هذه المحطة. ستُسجَّل عند عودة الاتصال، ويُحدَّث المبلغ المستحق حينها.\nvoidedTitle: الأسطر الملغاة\nnoLines: لا شيء على هذه الفاتورة بعد. اختر أصنافًا من الشبكة.\ntotalsTitle: المجاميع",
+      "body": "title: الفاتورة\nlinesTitle: الأسطر\nunsent: غير مُرسَل\nsent: مُرسَل\nsentHint: الأسطر المؤكدة موجودة في تبويب الطلبات. إلغاء أحدها يسجّل الصنف كهدر ولا يحذفه أبدًا.\nvoidLine: إلغاء\nvoidAction: إلغاء سطر مُرسَل\nvoidConsequence: سبق تأكيد هذا الصنف. يُسجَّل إلغاؤه كهدر باسمك مع السبب، ويبقى على الفاتورة مشطوبًا.\nvoidRefused: على هذه الفاتورة دفعات، لذا لا يمكن إلغاء سطر مُرسَل الآن. استرد الدفعات أولًا، ثم ألغِ السطر.\nvoidQueued: الإلغاء بانتظار المزامنة\nrefundQueued: حُفظ الاسترداد على هذه المحطة. سيُسجَّل عند عودة الاتصال، وتُحدَّث قائمة الدفعات حينها.\norderNote: ملاحظة\nsettleQueued: حُفظت الدفعة على هذه المحطة. ستُسجَّل عند عودة الاتصال، ويُحدَّث المبلغ المستحق حينها.\nvoidedTitle: الأسطر الملغاة\nnoLines: لا شيء على هذه الفاتورة بعد. اختر أصنافًا من الشبكة.",
       "route": "/till"
     },
     {
@@ -28894,7 +29030,7 @@
       "ref": "label:ws.cashier.detail",
       "lang": "en",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 1 of 4)",
-      "body": "title: Tab\nlinesTitle: Lines\nunsent: Unsent\nsent: Sent\nsentHint: Placed lines are on the orders tab. Voiding one records the item as waste — it is never deleted.\nvoidLine: Void\nvoidAction: void a sent line\nvoidConsequence: This item has already been placed. Voiding it records it as waste, with your name and the reason. It stays on the tab, crossed out.\nvoidRefused: This tab has payments, so a sent line cannot be voided now. Refund first, then void.\nvoidQueued: Void waiting to sync\nrefundQueued: Refund saved on this station. It will be recorded when the connection is back; the payments list updates then.\nsettleQueued: Payment saved on this station. It will be recorded when the connection is back; the amount due updates then.\nvoidedTitle: Voided",
+      "body": "title: Tab\nlinesTitle: Lines\nunsent: Unsent\nsent: Sent\nsentHint: Placed lines are on the orders tab. Voiding one records the item as waste — it is never deleted.\nvoidLine: Void\nvoidAction: void a sent line\nvoidConsequence: This item has already been placed. Voiding it records it as waste, with your name and the reason. It stays on the tab, crossed out.\nvoidRefused: This tab has payments, so a sent line cannot be voided now. Refund first, then void.\nvoidQueued: Void waiting to sync\nrefundQueued: Refund saved on this station. It will be recorded when the connection is back; the payments list updates then.\norderNote: Note\nsettleQueued: Payment saved on this station. It will be recorded when the connection is back; the amount due updates then.\nvoidedTitle: Voided",
       "route": "/till"
     },
     {
@@ -28902,7 +29038,7 @@
       "ref": "label:ws.cashier.detail#2",
       "lang": "ar",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts)",
-      "body": "openedAt: فُتحت في {time}\ncourtFee: رسوم الملعب\ncourtFeeRow: رسوم الملعب · {court}\ncourtPaidEarlier: دُفعت في فاتورة سابقة",
+      "body": "lineActions: {name}: تعديل السعر أو الإلغاء\nopenedAt: فُتحت في {time}\ncourtFee: رسوم الملعب\ncourtFeeRow: رسوم الملعب · {court}\ncourtPaidEarlier: دُفعت في فاتورة سابقة",
       "route": "/till"
     },
     {
@@ -28918,7 +29054,7 @@
       "ref": "label:ws.cashier.detail~2",
       "lang": "ar",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 2 of 4)",
-      "body": "title: الفاتورة\nvoidedTitle: الأسطر الملغاة\nnoLines: لا شيء على هذه الفاتورة بعد. اختر أصنافًا من الشبكة.\ntotalsTitle: المجاميع\ngross: الإجمالي قبل الخصم\ndiscounts: الخصومات\npromotion: العرض\ntax: الضريبة\ntaxIncluded: الضريبة (مشمولة)\nnet: الصافي\npaid: المدفوع\ndue: المستحق\nchange: الباقي\nserverFigureHint: يثبّت الخادم كل رقم من جديد عند الدفع، وتعتمد هذه المعاينة القواعد نفسها.\npromoTitle: العرض\npromoApply: تطبيق عرض\npromoCode: رمز العرض (اختياري)\npromoCodePlaceholder: اتركه فارغًا لأفضل عرض تلقائي\npromoApplied: طُبّق العرض بخصم {amount}.\npromoNone: لا ينطبق أي عرض على هذه الفاتورة حاليًا.\npromoCodeInvalid: هذا الرمز ليس رمز عرض. يمكنك التحقق منه مع الضيف ثم إعادة المحاولة.",
+      "body": "title: الفاتورة\nsettleQueued: حُفظت الدفعة على هذه المحطة. ستُسجَّل عند عودة الاتصال، ويُحدَّث المبلغ المستحق حينها.\nvoidedTitle: الأسطر الملغاة\nnoLines: لا شيء على هذه الفاتورة بعد. اختر أصنافًا من الشبكة.\ntotalsTitle: المجاميع\ngross: الإجمالي قبل الخصم\ndiscounts: الخصومات\npromotion: العرض\ntax: الضريبة\ntaxIncluded: الضريبة (مشمولة)\nnet: الصافي\npaid: المدفوع\ndue: المستحق\nchange: الباقي\nserverFigureHint: يثبّت الخادم كل رقم من جديد عند الدفع، وتعتمد هذه المعاينة القواعد نفسها.\npromoTitle: العرض\npromoApply: تطبيق عرض\npromoCode: رمز العرض (اختياري)\npromoCodePlaceholder: اتركه فارغًا لأفضل عرض تلقائي\npromoApplied: طُبّق العرض بخصم {amount}.\npromoNone: لا ينطبق أي عرض على هذه الفاتورة حاليًا.\npromoCodeInvalid: هذا الرمز ليس رمز عرض. يمكنك التحقق منه مع الضيف ثم إعادة المحاولة.",
       "route": "/till"
     },
     {
@@ -28926,7 +29062,7 @@
       "ref": "label:ws.cashier.detail~2",
       "lang": "en",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 2 of 4)",
-      "body": "title: Tab\nsettleQueued: Payment saved on this station. It will be recorded when the connection is back; the amount due updates then.\nvoidedTitle: Voided\nnoLines: Nothing on this tab yet — pick items from the grid.\ntotalsTitle: Totals\ngross: Gross\ndiscounts: Discounts\npromotion: Promotion\ntax: Tax\ntaxIncluded: Tax (included)\nnet: Net\npaid: Paid\ndue: Due\nchange: Change\nserverFigureHint: The server re-stamps every figure at payment; this preview uses the same rules.\npromoTitle: Promotion\npromoApply: Apply promotion\npromoCode: Promo code (optional)\npromoCodePlaceholder: Leave empty for the best automatic offer\npromoApplied: Promotion applied — {amount} off.\npromoNone: No promotion applies to this tab right now.",
+      "body": "title: Tab\norderNote: Note\nsettleQueued: Payment saved on this station. It will be recorded when the connection is back; the amount due updates then.\nvoidedTitle: Voided\nnoLines: Nothing on this tab yet — pick items from the grid.\ntotalsTitle: Totals\ngross: Gross\ndiscounts: Discounts\npromotion: Promotion\ntax: Tax\ntaxIncluded: Tax (included)\nnet: Net\npaid: Paid\ndue: Due\nchange: Change\nserverFigureHint: The server re-stamps every figure at payment; this preview uses the same rules.\npromoTitle: Promotion\npromoApply: Apply promotion\npromoCode: Promo code (optional)\npromoCodePlaceholder: Leave empty for the best automatic offer\npromoApplied: Promotion applied — {amount} off.\npromoNone: No promotion applies to this tab right now.",
       "route": "/till"
     },
     {
@@ -28950,7 +29086,7 @@
       "ref": "label:ws.cashier.detail~4",
       "lang": "ar",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 4 of 4)",
-      "body": "title: الفاتورة\nmerge: دمج الفواتير\nrefund: استرداد\nrefundAction: استرداد دفعة\nbill: الفاتورة\npayment: الانتقال إلى الدفع\nclose: إغلاق الفاتورة\nsettledNote: هذه الفاتورة مسدّدة. يبقى عرضها والاسترداد متاحين.\nchargedTo: محمّلة على حجز\nlineActions: {name}: تعديل السعر أو الإلغاء",
+      "body": "title: الفاتورة\nmerge: دمج الفواتير\nrefund: استرداد\nrefundAction: استرداد دفعة\nbill: الفاتورة\npayment: الانتقال إلى الدفع\nclose: إغلاق الفاتورة\nsettledNote: هذه الفاتورة مسدّدة. يبقى عرضها والاسترداد متاحين.\nchargedTo: محمّلة على حجز",
       "route": "/till"
     },
     {
@@ -28998,7 +29134,7 @@
       "ref": "label:ws.cashier.floor",
       "lang": "ar",
       "title": "ws.cashier.floor (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 1 of 2)",
-      "body": "title: الصالة\nshow: عرض\ncafe: الكافيه\ncourts: الملاعب\ncourtsOpen: (المفتوحة: {count})\nlegend.free: فارغة\nlegend.open: فاتورة مفتوحة\nlegend.paying: بانتظار الدفع\nlegend.calling: الضيف ينادي\npaying: قيد الدفع\ntabCount: الفواتير: {count}\nopenFor: مفتوحة منذ {age}\nkitchen: المطبخ\nbar: البار\nentrance: المدخل\nnoTables: لا توجد طاولات قيد الاستخدام بعد. تُضاف من «الكافيه والمتجر» في «رموز QR للطاولات».\noffPlan: لم تُوضع هذه الطاولات على المخطط بعد:\nnoCourts: لا توجد ملاعب مفتوحة للحجز.\nothers: فواتير مفتوحة أخرى\nrailCalls: النداءات\nrailTabs: فواتير أخرى\nrailSwitch: شريط الخدمة\nrailNoTabs: لا توجد فواتير مفتوحة أخرى.\nothersHint: ليست على طاولة أو ملعب في المخطط.\nback: الصالة\nbackLabel: العودة إلى الصالة\ncourt.ended: انتهى\ncourt.playing: يلعبون الآن\ncourt.upcoming: الحجز التالي",
+      "body": "title: الصالة\nshow: عرض\ncafe: الكافيه\ncourts: الملاعب\ncourtsOpen: (المفتوحة: {count})\nlegend.free: فارغة\nlegend.busy: مشغولة (مدفوعة، لم تُخلَ)\nlegend.open: فاتورة مفتوحة\nlegend.paying: بانتظار الدفع\nlegend.calling: الضيف ينادي\npaying: قيد الدفع\ntabCount: الفواتير: {count}\nopenFor: مفتوحة منذ {age}\nkitchen: المطبخ\nbar: البار\nentrance: المدخل\nnoTables: لا توجد طاولات قيد الاستخدام بعد. تُضاف من «الكافيه والمتجر» في «رموز QR للطاولات».\noffPlan: لم تُوضع هذه الطاولات على المخطط بعد:\nnoCourts: لا توجد ملاعب مفتوحة للحجز.\nothers: فواتير مفتوحة أخرى\nrailCalls: النداءات\nrailTabs: فواتير أخرى\nrailSwitch: شريط الخدمة\nrailNoTabs: لا توجد فواتير مفتوحة أخرى.\nothersHint: ليست على طاولة أو ملعب في المخطط.\nback: الصالة\nbackLabel: العودة إلى الصالة\ncourt.ended: انتهى",
       "route": "/till"
     },
     {
@@ -29006,7 +29142,7 @@
       "ref": "label:ws.cashier.floor",
       "lang": "en",
       "title": "ws.cashier.floor (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 1 of 2)",
-      "body": "title: Floor\nshow: Show\ncafe: Café\ncourts: Courts\ncourtsOpen: ({count} open)\nlegend.free: Free\nlegend.open: Open tab\nlegend.paying: Waiting for payment\nlegend.calling: Guest is calling\npaying: Paying\ntabCount: {count} tabs\nopenFor: Open {age}\nkitchen: Kitchen\nbar: Bar\nentrance: Entrance\nnoTables: No tables are in use yet. They are added under Café & shop › Table QR codes.\noffPlan: These tables have no place on the plan yet:\nnoCourts: No courts are open for booking.\nothers: Other open tabs\nrailCalls: Calls\nrailTabs: Other tabs\nrailSwitch: Service rail\nrailNoTabs: No other open tabs.\nothersHint: Not on a table or a court on the plan.\nback: Floor\nbackLabel: Back to the floor\ncourt.ended: Finished\ncourt.playing: Playing now\ncourt.upcoming: Next booking",
+      "body": "title: Floor\nshow: Show\ncafe: Café\ncourts: Courts\ncourtsOpen: ({count} open)\nlegend.free: Free\nlegend.busy: Busy (paid, not cleared)\nlegend.open: Open tab\nlegend.paying: Waiting for payment\nlegend.calling: Guest is calling\npaying: Paying\ntabCount: {count} tabs\nopenFor: Open {age}\nkitchen: Kitchen\nbar: Bar\nentrance: Entrance\nnoTables: No tables are in use yet. They are added under Café & shop › Table QR codes.\noffPlan: These tables have no place on the plan yet:\nnoCourts: No courts are open for booking.\nothers: Other open tabs\nrailCalls: Calls\nrailTabs: Other tabs\nrailSwitch: Service rail\nrailNoTabs: No other open tabs.\nothersHint: Not on a table or a court on the plan.\nback: Floor\nbackLabel: Back to the floor\ncourt.ended: Finished\ncourt.playing: Playing now",
       "route": "/till"
     },
     {
@@ -29014,7 +29150,7 @@
       "ref": "label:ws.cashier.floor~2",
       "lang": "ar",
       "title": "ws.cashier.floor (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 2 of 2)",
-      "body": "title: الصالة\nothersHint: ليست على طاولة أو ملعب في المخطط.\nback: الصالة\nbackLabel: العودة إلى الصالة\ncourt.ended: انتهى\ncourt.playing: يلعبون الآن\ncourt.upcoming: الحجز التالي\ncourt.none: لا حجوزات أخرى اليوم\ncourt.alsoToday: أيضًا اليوم\ncourt.tabOpen: الفاتورة مفتوحة\ncourt.openTab: فتح فاتورة\nspot.openBookingTitle: فتح فاتورة لهذا الحجز؟\nspot.chooseTitle: على {table} أكثر من فاتورة\nspot.chooseLead: اختر الفاتورة التي تضيف إليها.\nspot.orderFirst: {table} فارغة. ابدأ طلباً وسيُحفظ على هذه الطاولة.\nspot.tabN: الفاتورة {n}\nspot.items: الأصناف: {count}\nspot.since: منذ {time}",
+      "body": "title: الصالة\nrailTabs: فواتير أخرى\nrailSwitch: شريط الخدمة\nrailNoTabs: لا توجد فواتير مفتوحة أخرى.\nothersHint: ليست على طاولة أو ملعب في المخطط.\nback: الصالة\nbackLabel: العودة إلى الصالة\ncourt.ended: انتهى\ncourt.playing: يلعبون الآن\ncourt.upcoming: الحجز التالي\ncourt.none: لا حجوزات أخرى اليوم\ncourt.alsoToday: أيضًا اليوم\ncourt.tabOpen: الفاتورة مفتوحة\ncourt.openTab: فتح فاتورة\nspot.openBookingTitle: فتح فاتورة لهذا الحجز؟\nspot.chooseTitle: على {table} أكثر من فاتورة\nspot.chooseLead: اختر الفاتورة التي تضيف إليها.\nspot.busySince: مشغولة منذ {time}: أُحضر إليها طلب مدفوع.\nspot.markEmpty: تحديد كفارغة\nspot.orderFirst: {table} فارغة. ابدأ طلباً وسيُحفظ على هذه الطاولة.\nspot.tabN: الفاتورة {n}\nspot.items: الأصناف: {count}\nspot.since: منذ {time}",
       "route": "/till"
     },
     {
@@ -29022,7 +29158,7 @@
       "ref": "label:ws.cashier.floor~2",
       "lang": "en",
       "title": "ws.cashier.floor (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 2 of 2)",
-      "body": "title: Floor\nothersHint: Not on a table or a court on the plan.\nback: Floor\nbackLabel: Back to the floor\ncourt.ended: Finished\ncourt.playing: Playing now\ncourt.upcoming: Next booking\ncourt.none: No more bookings today\ncourt.alsoToday: Also today\ncourt.tabOpen: Tab open\ncourt.openTab: Open a tab\nspot.openBookingTitle: Open a tab for this booking?\nspot.chooseTitle: {table} has more than one tab\nspot.chooseLead: Pick the tab to add to.\nspot.orderFirst: {table} is free. Start an order and it will be saved on this table.\nspot.tabN: Tab {n}\nspot.items: {count} items\nspot.since: since {time}",
+      "body": "title: Floor\nrailSwitch: Service rail\nrailNoTabs: No other open tabs.\nothersHint: Not on a table or a court on the plan.\nback: Floor\nbackLabel: Back to the floor\ncourt.ended: Finished\ncourt.playing: Playing now\ncourt.upcoming: Next booking\ncourt.none: No more bookings today\ncourt.alsoToday: Also today\ncourt.tabOpen: Tab open\ncourt.openTab: Open a tab\nspot.openBookingTitle: Open a tab for this booking?\nspot.chooseTitle: {table} has more than one tab\nspot.chooseLead: Pick the tab to add to.\nspot.busySince: Busy since {time}: a paid order was brought here.\nspot.markEmpty: Mark empty\nspot.orderFirst: {table} is free. Start an order and it will be saved on this table.\nspot.tabN: Tab {n}\nspot.items: {count} items\nspot.since: since {time}",
       "route": "/till"
     },
     {
@@ -29046,7 +29182,7 @@
       "ref": "label:ws.cashier.newTab",
       "lang": "ar",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 1 of 2)",
-      "body": "title: فاتورة جديدة\nfromBooking: مرتبطة بحجز\nfromBookingHint: تُفتح هذه الفاتورة للحجز المختار من مكتب الملاعب، وتُضاف رسوم الملعب عند التسوية.\nbookingMissing: لا يمكن فتح فاتورة لهذا الحجز: له فاتورة بالفعل، أو ليس موعده اليوم.\norderTitle: طلب جديد\nstart: بدء الطلب\ncounterSale: بيع من كاونتر المتجر\ncounterSaleHint: لمن يشتري من المتجر: دون طاولة أو حجز، باسم أو رقم فقط.\ncounterNameHint: يظهر على الفاتورة وفي إغلاق اليوم.\nneedLabel: اكتب اسمًا أو رقمًا.\nnameOrMember: الاسم أو بطاقة العضوية\nnameOrMemberHint: اكتب اسمًا أو امسح رمز QR الخاص بالعضو. إن تُرك فارغًا يأخذ رقم الكاونتر التالي.\nmemberSeen: بطاقة عضوية: يُضاف العضو إلى هذه الفاتورة.\nphone: رقم الهاتف\nphoneHint: الاسم وحده يحفظ هذا الضيف كزبون غير مكتمل. الرقم يُكمل الحساب.",
+      "body": "title: فاتورة جديدة\norderType: نوع الطلب\ncounterOrder: طلب مقهى\ncourtOrder: طلب ملعب\nnoActiveBookings: لا يوجد حجز على الملعب الآن.\nfromBooking: مرتبطة بحجز\nfromBookingHint: تُفتح هذه الفاتورة للحجز المختار من مكتب الملاعب، وتُضاف رسوم الملعب عند التسوية.\nbookingMissing: لا يمكن فتح فاتورة لهذا الحجز: له فاتورة بالفعل، أو ليس موعده اليوم.\norderTitle: طلب جديد\nstart: بدء الطلب\ncounterSale: بيع من كاونتر المتجر\ncounterSaleHint: لمن يشتري من المتجر: دون طاولة أو حجز، باسم أو رقم فقط.\ncounterNameHint: يظهر على الفاتورة وفي إغلاق اليوم.\nneedLabel: اكتب اسمًا أو رقمًا.\nnameOrMember: الاسم أو بطاقة العضوية\nnameOrMemberHint: اكتب اسمًا أو امسح رمز QR الخاص بالعضو. إن تُرك فارغًا يأخذ رقم الكاونتر التالي.\nmemberSeen: بطاقة عضوية: يُضاف العضو إلى هذه الفاتورة.\nphone: رقم الهاتف",
       "route": "/till"
     },
     {
@@ -29054,7 +29190,7 @@
       "ref": "label:ws.cashier.newTab",
       "lang": "en",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 1 of 2)",
-      "body": "title: New tab\nfromBooking: Bound to booking\nfromBookingHint: This tab is opened for the booking chosen on the desk; the court fee is added at settlement.\nbookingMissing: That booking is not available to open a tab on (already has a tab, or not today).\norderTitle: New order\nstart: Start order\ncounterSale: Shop counter sale\ncounterSaleHint: For someone buying from the shop: no table or booking, just a name or a number.\ncounterNameHint: Shown on the tab and on the day close.\nneedLabel: Type a name or a number.\nnameOrMember: Name or member card\nnameOrMemberHint: Type a name, or scan the member's QR. Left empty, it takes the next counter number.\nmemberSeen: Member card: the member goes on this bill.\nphone: Phone number",
+      "body": "title: New tab\norderType: Order type\ncounterOrder: Café order\ncourtOrder: Court order\nnoActiveBookings: No booking is on court right now.\nfromBooking: Bound to booking\nfromBookingHint: This tab is opened for the booking chosen on the desk; the court fee is added at settlement.\nbookingMissing: That booking is not available to open a tab on (already has a tab, or not today).\norderTitle: New order\nstart: Start order\ncounterSale: Shop counter sale\ncounterSaleHint: For someone buying from the shop: no table or booking, just a name or a number.\ncounterNameHint: Shown on the tab and on the day close.\nneedLabel: Type a name or a number.\nnameOrMember: Name or member card\nnameOrMemberHint: Type a name, or scan the member's QR. Left empty, it takes the next counter number.",
       "route": "/till"
     },
     {
@@ -29062,7 +29198,7 @@
       "ref": "label:ws.cashier.newTab~2",
       "lang": "ar",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 2 of 2)",
-      "body": "title: فاتورة جديدة\nmemberSeen: بطاقة عضوية: يُضاف العضو إلى هذه الفاتورة.\nphone: رقم الهاتف\nphoneHint: الاسم وحده يحفظ هذا الضيف كزبون غير مكتمل. الرقم يُكمل الحساب.\nphoneOtherName: هذا الرقم مسجّل باسم {name}. لم يُضف إلى الفاتورة: يمكن إضافته بمسح بطاقته.\nmemberNotAllowed: لا يسمح دورك بإضافة عضو إلى الفاتورة. اكتب اسمًا بدلًا من ذلك.\nappCodeHere: هذا رمز مكافأة أو عرض. ابدأ الطلب، ثم امسحه على الفاتورة.\ntableOrderBody: لـ{table} فقط.",
+      "body": "title: فاتورة جديدة\nnameOrMemberHint: اكتب اسمًا أو امسح رمز QR الخاص بالعضو. إن تُرك فارغًا يأخذ رقم الكاونتر التالي.\nmemberSeen: بطاقة عضوية: يُضاف العضو إلى هذه الفاتورة.\nphone: رقم الهاتف\nphoneHint: الاسم وحده يحفظ هذا الضيف كزبون غير مكتمل. الرقم يُكمل الحساب.\nphoneOtherName: هذا الرقم مسجّل باسم {name}. لم يُضف إلى الفاتورة: يمكن إضافته بمسح بطاقته.\nmemberNotAllowed: لا يسمح دورك بإضافة عضو إلى الفاتورة. اكتب اسمًا بدلًا من ذلك.\nappCodeHere: هذا رمز مكافأة أو عرض. ابدأ الطلب، ثم امسحه على الفاتورة.\ntableOrderBody: لـ{table} فقط.",
       "route": "/till"
     },
     {
@@ -29070,7 +29206,7 @@
       "ref": "label:ws.cashier.newTab~2",
       "lang": "en",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 2 of 2)",
-      "body": "title: New tab\nnameOrMemberHint: Type a name, or scan the member's QR. Left empty, it takes the next counter number.\nmemberSeen: Member card: the member goes on this bill.\nphone: Phone number\nphoneHint: A name alone saves this guest as an incomplete customer. A number completes the account.\nphoneOtherName: This number belongs to {name}. Not added to the bill: scan their card to add them.\nmemberNotAllowed: Your role cannot put a member on a bill. Type a name instead.\nappCodeHere: That is a reward or deal code. Start the order, then scan it on the bill.\ntableOrderBody: Just for {table}.",
+      "body": "title: New tab\nneedLabel: Type a name or a number.\nnameOrMember: Name or member card\nnameOrMemberHint: Type a name, or scan the member's QR. Left empty, it takes the next counter number.\nmemberSeen: Member card: the member goes on this bill.\nphone: Phone number\nphoneHint: A name alone saves this guest as an incomplete customer. A number completes the account.\nphoneOtherName: This number belongs to {name}. Not added to the bill: scan their card to add them.\nmemberNotAllowed: Your role cannot put a member on a bill. Type a name instead.\nappCodeHere: That is a reward or deal code. Start the order, then scan it on the bill.\ntableOrderBody: Just for {table}.",
       "route": "/till"
     },
     {
@@ -29294,7 +29430,7 @@
       "ref": "label:ws.cashier.till#2",
       "lang": "ar",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 1 of 2)",
-      "body": "note.save: حفظ الملاحظة\nnote.group.drinks: المشروبات\nnote.group.food: الطعام\nnote.group.service: الخدمة\nnote.preset.extraShot: جرعة إسبريسو إضافية\nnote.preset.decaf: خالٍ من الكافيين\nnote.preset.oatMilk: حليب الشوفان\nnote.preset.noIce: بدون ثلج\nnote.preset.extraIce: ثلج إضافي\nnote.preset.noSugar: بدون سكر\nnote.preset.extraHot: ساخن جدًا\nnote.preset.noOnion: بدون بصل\nnote.preset.sauceOnSide: الصلصة جانبًا\nnote.preset.extraSauce: صلصة إضافية\nnote.preset.noSalt: بدون ملح\nnote.preset.wellDone: استواء كامل\nnote.preset.extraSpicy: حار جدًا\nnote.preset.allergy: حساسية: اسأل الضيف\nnote.preset.takeaway: سفري\nnote.preset.serveFirst: يُقدَّم أولًا\nnote.preset.serveLast: يُقدَّم أخيرًا\nhelp.open: اختصارات لوحة المفاتيح\nhelp.title: اختصارات لوحة المفاتيح",
+      "body": "note.preview: المطبخ يقرأ:\nnote.empty: لا ملاحظة. يُطبع السطر كما هو.\nnote.clear: مسح\nnote.save: حفظ الملاحظة\nnote.group.drinks: المشروبات\nnote.group.food: الطعام\nnote.group.service: الخدمة\nnote.preset.extraShot: جرعة إسبريسو إضافية\nnote.preset.decaf: خالٍ من الكافيين\nnote.preset.oatMilk: حليب الشوفان\nnote.preset.noIce: بدون ثلج\nnote.preset.extraIce: ثلج إضافي\nnote.preset.noSugar: بدون سكر\nnote.preset.extraHot: ساخن جدًا\nnote.preset.noOnion: بدون بصل\nnote.preset.sauceOnSide: الصلصة جانبًا\nnote.preset.extraSauce: صلصة إضافية\nnote.preset.noSalt: بدون ملح\nnote.preset.wellDone: استواء كامل\nnote.preset.extraSpicy: حار جدًا\nnote.preset.allergy: حساسية: اسأل الضيف\nnote.preset.takeaway: سفري\nnote.preset.serveFirst: يُقدَّم أولًا\nnote.preset.serveLast: يُقدَّم أخيرًا",
       "route": "/till"
     },
     {
@@ -29302,7 +29438,7 @@
       "ref": "label:ws.cashier.till#2",
       "lang": "en",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 1 of 2)",
-      "body": "note.empty: No note — the line prints plain.\nnote.clear: Clear\nnote.save: Save note\nnote.group.drinks: Drinks\nnote.group.food: Food\nnote.group.service: Service\nnote.preset.extraShot: Extra espresso shot\nnote.preset.decaf: Decaf\nnote.preset.oatMilk: Oat milk\nnote.preset.noIce: No ice\nnote.preset.extraIce: Extra ice\nnote.preset.noSugar: No sugar\nnote.preset.extraHot: Extra hot\nnote.preset.noOnion: No onion\nnote.preset.sauceOnSide: Sauce on the side\nnote.preset.extraSauce: Extra sauce\nnote.preset.noSalt: No salt\nnote.preset.wellDone: Well done\nnote.preset.extraSpicy: Extra spicy\nnote.preset.allergy: Allergy — ask the guest\nnote.preset.takeaway: Takeaway\nnote.preset.serveFirst: Serve first\nnote.preset.serveLast: Serve last",
+      "body": "note.preview: The kitchen reads:\nnote.empty: No note — the line prints plain.\nnote.clear: Clear\nnote.save: Save note\nnote.group.drinks: Drinks\nnote.group.food: Food\nnote.group.service: Service\nnote.preset.extraShot: Extra espresso shot\nnote.preset.decaf: Decaf\nnote.preset.oatMilk: Oat milk\nnote.preset.noIce: No ice\nnote.preset.extraIce: Extra ice\nnote.preset.noSugar: No sugar\nnote.preset.extraHot: Extra hot\nnote.preset.noOnion: No onion\nnote.preset.sauceOnSide: Sauce on the side\nnote.preset.extraSauce: Extra sauce\nnote.preset.noSalt: No salt\nnote.preset.wellDone: Well done\nnote.preset.extraSpicy: Extra spicy\nnote.preset.allergy: Allergy — ask the guest\nnote.preset.takeaway: Takeaway\nnote.preset.serveFirst: Serve first\nnote.preset.serveLast: Serve last",
       "route": "/till"
     },
     {
@@ -29310,7 +29446,7 @@
       "ref": "label:ws.cashier.till#2~2",
       "lang": "ar",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 2 of 2)",
-      "body": "note.save: حفظ الملاحظة\nnote.preset.takeaway: سفري\nnote.preset.serveFirst: يُقدَّم أولًا\nnote.preset.serveLast: يُقدَّم أخيرًا\nhelp.open: اختصارات لوحة المفاتيح\nhelp.title: اختصارات لوحة المفاتيح\nhelp.intro: لا يُؤكَّد أي دفع إلا داخل نافذة الدفع، بزرها أو بمفتاح Enter.\nhelp.send: تأكيد الطلب\nhelp.cash: فتح لوحة الدفع النقدي\nhelp.card: فتح لوحة الدفع بالبطاقة\nhelp.newTab: فتح فاتورة جديدة\nhelp.filter: الانتقال إلى حقل التصفية\nhelp.categories: اختيار فئة\nhelp.grid: التنقّل بين الأصناف، Enter للإضافة\nhelp.escape: إغلاق النافذة أو اللوحة المفتوحة\nhelp.help: عرض هذه المساعدة\nhelp.quickAdd: في حقل التصفية: إضافة الصنف الوحيد المطابق",
+      "body": "note.preview: المطبخ يقرأ:\nnote.preset.extraSpicy: حار جدًا\nnote.preset.allergy: حساسية: اسأل الضيف\nnote.preset.takeaway: سفري\nnote.preset.serveFirst: يُقدَّم أولًا\nnote.preset.serveLast: يُقدَّم أخيرًا\nhelp.open: اختصارات لوحة المفاتيح\nhelp.title: اختصارات لوحة المفاتيح\nhelp.intro: لا يُؤكَّد أي دفع إلا داخل نافذة الدفع، بزرها أو بمفتاح Enter.\nhelp.send: تأكيد الطلب\nhelp.cash: فتح لوحة الدفع النقدي\nhelp.card: فتح لوحة الدفع بالبطاقة\nhelp.newTab: فتح فاتورة جديدة\nhelp.filter: الانتقال إلى حقل التصفية\nhelp.categories: اختيار فئة\nhelp.grid: التنقّل بين الأصناف، Enter للإضافة\nhelp.escape: إغلاق النافذة أو اللوحة المفتوحة\nhelp.help: عرض هذه المساعدة\nhelp.quickAdd: في حقل التصفية: إضافة الصنف الوحيد المطابق",
       "route": "/till"
     },
     {
@@ -29318,7 +29454,7 @@
       "ref": "label:ws.cashier.till#2~2",
       "lang": "en",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 2 of 2)",
-      "body": "note.empty: No note — the line prints plain.\nnote.preset.extraSpicy: Extra spicy\nnote.preset.allergy: Allergy — ask the guest\nnote.preset.takeaway: Takeaway\nnote.preset.serveFirst: Serve first\nnote.preset.serveLast: Serve last\nhelp.open: Keyboard shortcuts\nhelp.title: Keyboard shortcuts\nhelp.intro: Money is only ever confirmed inside the payment dialog — by its button or Enter.\nhelp.send: Place the order\nhelp.cash: Open the cash payment pane\nhelp.card: Open the card payment pane\nhelp.newTab: Open a new tab\nhelp.filter: Focus the item filter\nhelp.categories: Pick a category\nhelp.grid: Move through items, Enter adds\nhelp.escape: Close the open sheet or dialog\nhelp.help: Show this help\nhelp.quickAdd: In the filter: adds the only matching item",
+      "body": "note.preview: The kitchen reads:\nnote.preset.extraSpicy: Extra spicy\nnote.preset.allergy: Allergy — ask the guest\nnote.preset.takeaway: Takeaway\nnote.preset.serveFirst: Serve first\nnote.preset.serveLast: Serve last\nhelp.open: Keyboard shortcuts\nhelp.title: Keyboard shortcuts\nhelp.intro: Money is only ever confirmed inside the payment dialog — by its button or Enter.\nhelp.send: Place the order\nhelp.cash: Open the cash payment pane\nhelp.card: Open the card payment pane\nhelp.newTab: Open a new tab\nhelp.filter: Focus the item filter\nhelp.categories: Pick a category\nhelp.grid: Move through items, Enter adds\nhelp.escape: Close the open sheet or dialog\nhelp.help: Show this help\nhelp.quickAdd: In the filter: adds the only matching item",
       "route": "/till"
     },
     {
@@ -29342,7 +29478,7 @@
       "ref": "label:ws.cashier.till~3",
       "lang": "ar",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 3 of 4)",
-      "body": "title: كاشير الكافيه\nrail.dismissFailed: إزالة من هذا الكاشير\nrail.hint: الأسهم للتنقّل، Enter للاختيار\nbasket.title: السلة\nbasket.lines: أسطر غير مُرسَلة: {count}\nbasket.send: تأكيد الطلب\nbasket.clear: إفراغ السلة\nbasket.remove: إزالة السطر\nbasket.estimate: المجموع التقديري\nbasket.sending: جارٍ الإرسال…\nbasket.switching: الانتقال إلى فاتورة أخرى يحذف الأسطر غير المُرسَلة. أرسلها أو أفرغ السلة أولًا.\nbasket.titleFor: سلة\nbasket.collapse: إخفاء أسطر السلة\nbasket.expand: إظهار أسطر السلة\nbasket.service: كيف يصل الطلب إلى الزبون\nbasket.deliverTo: توصيل إلى {spot}\nbasket.deliver: توصيل إليه\nbasket.pickup: استلام\nnote.title: ملاحظة السطر\nnote.add: إضافة ملاحظة\nnote.edit: تعديل الملاحظة\nnote.free: شيء آخر\nnote.freePlaceholder: اكتبها كما يقرؤها المطبخ…\nnote.preview: المطبخ يقرأ:",
+      "body": "title: كاشير الكافيه\nrail.dismissFailed: إزالة من هذا الكاشير\nrail.hint: الأسهم للتنقّل، Enter للاختيار\nbasket.title: السلة\nbasket.lines: أسطر غير مُرسَلة: {count}\nbasket.send: تأكيد الطلب\nbasket.clear: إفراغ السلة\nbasket.remove: إزالة السطر\nbasket.estimate: المجموع التقديري\nbasket.sending: جارٍ الإرسال…\nbasket.switching: الانتقال إلى فاتورة أخرى يحذف الأسطر غير المُرسَلة. أرسلها أو أفرغ السلة أولًا.\nbasket.titleFor: سلة\nbasket.collapse: إخفاء أسطر السلة\nbasket.expand: إظهار أسطر السلة\nbasket.service: كيف يصل الطلب إلى الزبون\nbasket.deliverTo: توصيل إلى {spot}\nbasket.deliver: توصيل إليه\nbasket.pickup: استلام\nbasket.takeaway: سفري\nbasket.orderNote: ملاحظة الطلب (اختياري)\nnote.title: ملاحظة السطر\nnote.add: إضافة ملاحظة\nnote.edit: تعديل الملاحظة\nnote.free: شيء آخر",
       "route": "/till"
     },
     {
@@ -29350,7 +29486,7 @@
       "ref": "label:ws.cashier.till~3",
       "lang": "en",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 3 of 4)",
-      "body": "title: Café cashier\nrail.failed: Did not sync — see Day close\nrail.dismissFailed: Remove from this café cashier\nrail.hint: Arrow keys move, Enter selects\nbasket.title: Basket\nbasket.lines: {count} unsent\nbasket.send: Place order\nbasket.clear: Clear basket\nbasket.remove: Remove line\nbasket.estimate: Estimated total\nbasket.sending: Sending…\nbasket.switching: Switching tabs discards unsent lines. Send or clear first.\nbasket.titleFor: Basket for\nbasket.collapse: Hide the basket lines\nbasket.expand: Show the basket lines\nbasket.service: How it reaches the guest\nbasket.deliverTo: Bring to {spot}\nbasket.deliver: Bring it to them\nbasket.pickup: Pick up\nnote.title: Line note\nnote.add: Add a note\nnote.edit: Edit note\nnote.free: Anything else",
+      "body": "title: Café cashier\nrail.failed: Did not sync — see Day close\nrail.dismissFailed: Remove from this café cashier\nrail.hint: Arrow keys move, Enter selects\nbasket.title: Basket\nbasket.lines: {count} unsent\nbasket.send: Place order\nbasket.clear: Clear basket\nbasket.remove: Remove line\nbasket.estimate: Estimated total\nbasket.sending: Sending…\nbasket.switching: Switching tabs discards unsent lines. Send or clear first.\nbasket.titleFor: Basket for\nbasket.collapse: Hide the basket lines\nbasket.expand: Show the basket lines\nbasket.service: How it reaches the guest\nbasket.deliverTo: Bring to {spot}\nbasket.deliver: Bring it to them\nbasket.pickup: Pick up\nbasket.takeaway: Takeaway\nbasket.orderNote: Order note (optional)\nnote.title: Line note\nnote.add: Add a note\nnote.edit: Edit note",
       "route": "/till"
     },
     {
@@ -29358,7 +29494,7 @@
       "ref": "label:ws.cashier.till~4",
       "lang": "ar",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 4 of 4)",
-      "body": "title: كاشير الكافيه\nbasket.pickup: استلام\nnote.title: ملاحظة السطر\nnote.add: إضافة ملاحظة\nnote.edit: تعديل الملاحظة\nnote.free: شيء آخر\nnote.freePlaceholder: اكتبها كما يقرؤها المطبخ…\nnote.preview: المطبخ يقرأ:\nnote.empty: لا ملاحظة. يُطبع السطر كما هو.\nnote.clear: مسح",
+      "body": "title: كاشير الكافيه\nbasket.pickup: استلام\nbasket.takeaway: سفري\nbasket.orderNote: ملاحظة الطلب (اختياري)\nnote.title: ملاحظة السطر\nnote.add: إضافة ملاحظة\nnote.edit: تعديل الملاحظة\nnote.free: شيء آخر\nnote.freePlaceholder: اكتبها كما يقرؤها المطبخ…",
       "route": "/till"
     },
     {
@@ -29366,7 +29502,7 @@
       "ref": "label:ws.cashier.till~4",
       "lang": "en",
       "title": "ws.cashier.till (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 4 of 4)",
-      "body": "title: Café cashier\nbasket.deliverTo: Bring to {spot}\nbasket.deliver: Bring it to them\nbasket.pickup: Pick up\nnote.title: Line note\nnote.add: Add a note\nnote.edit: Edit note\nnote.free: Anything else\nnote.freePlaceholder: Type it the way the kitchen should read it…\nnote.preview: The kitchen reads:",
+      "body": "title: Café cashier\nbasket.deliver: Bring it to them\nbasket.pickup: Pick up\nbasket.takeaway: Takeaway\nbasket.orderNote: Order note (optional)\nnote.title: Line note\nnote.add: Add a note\nnote.edit: Edit note\nnote.free: Anything else\nnote.freePlaceholder: Type it the way the kitchen should read it…",
       "route": "/till"
     },
     {
@@ -34843,6 +34979,22 @@
     },
     {
       "kind": "label",
+      "ref": "label:ws.manager.checkinWater",
+      "lang": "ar",
+      "title": "ws.manager.checkinWater (packages/i18n/src/catalogs/ws/manager.ar.ts)",
+      "body": "title: الماء مع كل حجز\nlead: كل حجز بادل يشمل الماء. تُخصم هذه القناني من مخزون المقهى بعد بدء الحجز وتسجيل الاستقبال وصول اللاعبين، ولا تُخصم عند الحجز فقط.\nitem: صنف المخزون\nnone: لا شيء (لا يُخصم)\nqty: عدد القناني لكل حجز\nsaved: حُفظ إعداد الماء.",
+      "route": "/ops"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.checkinWater",
+      "lang": "en",
+      "title": "ws.manager.checkinWater (packages/i18n/src/catalogs/ws/manager.en.ts)",
+      "body": "title: Water with each booking\nlead: Every padel booking includes water. These bottles leave the café stock once the booking has started and the desk has marked the players arrived, never when it is only booked.\nitem: Stock item\nnone: None (take nothing)\nqty: Bottles per booking\nsaved: Water setting saved.",
+      "route": "/ops"
+    },
+    {
+      "kind": "label",
       "ref": "label:ws.manager.dayClose",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
@@ -35182,7 +35334,7 @@
       "ref": "label:ws.manager.disabled",
       "lang": "ar",
       "title": "ws.manager.disabled (packages/i18n/src/catalogs/ws/manager.ar.ts)",
-      "body": "namesRequired: أدخل الاسمين أولًا.\ndaysRequired: اختر يومًا واحدًا على الأقل.\npriceRequired: أدخل سعرًا لمدة واحدة على الأقل.\natCap: القائمة ممتلئة. احذف عنصرًا لإضافة آخر.\nnoSiteUrl: لم يُضبط عنوان الموقع العام، فستُطبع البطاقة بلا رابط.\ndurationsRequired: اختر مدة واحدة على الأقل.\nnoChanges: لا تغييرات بعد.\nself: لا يمكنك تغيير حسابك أنت.",
+      "body": "namesRequired: أدخل الاسمين أولًا.\ndaysRequired: اختر يومًا واحدًا على الأقل.\npriceRequired: أدخل سعر الساعة.\natCap: القائمة ممتلئة. احذف عنصرًا لإضافة آخر.\nnoSiteUrl: لم يُضبط عنوان الموقع العام، فستُطبع البطاقة بلا رابط.\ndurationsRequired: اختر مدة واحدة على الأقل.\nnoChanges: لا تغييرات بعد.\nself: لا يمكنك تغيير حسابك أنت.",
       "route": "/ops"
     },
     {
@@ -35190,7 +35342,7 @@
       "ref": "label:ws.manager.disabled",
       "lang": "en",
       "title": "ws.manager.disabled (packages/i18n/src/catalogs/ws/manager.en.ts)",
-      "body": "namesRequired: Fill in both names first.\ndaysRequired: Choose at least one weekday.\npriceRequired: Enter a price for at least one duration.\natCap: The list is full — remove one to add another.\nnoSiteUrl: No public site address is configured, so a card would print without a link.\ndurationsRequired: Choose at least one duration.\nnoChanges: Nothing has changed yet.\nself: You cannot change your own account.",
+      "body": "namesRequired: Fill in both names first.\ndaysRequired: Choose at least one weekday.\npriceRequired: Enter the price per hour.\natCap: The list is full — remove one to add another.\nnoSiteUrl: No public site address is configured, so a card would print without a link.\ndurationsRequired: Choose at least one duration.\nnoChanges: Nothing has changed yet.\nself: You cannot change your own account.",
       "route": "/ops"
     },
     {
@@ -35886,7 +36038,7 @@
       "ref": "label:ws.manager.rates~3",
       "lang": "ar",
       "title": "ws.manager.rates (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 3)",
-      "body": "title: أسعار الملاعب\ntieFrom: أول تعادل يوم {day}\ntieBadge: متعادلة\ntiesAll: عرض كل الأزواج ({count})\ntiesFewer: عرض أقل\ntieInForm: متعادلة مع {name} ({day}). غيّر الأولوية كي تفوز إحداهما.\nnewRule: قاعدة جديدة\neditRule: تحرير القاعدة\nvalidity: تواريخ السريان\nvalidityHint: الحقل الفارغ يعني بلا نهاية.\npricesHint: مبلغ صحيح بالدينار لكل مدة. اترك حقل المدة فارغًا لعدم تسعيرها ضمن هذه القاعدة.\nsaved: حُفظت القاعدة.",
+      "body": "title: أسعار الملاعب\ntieFrom: أول تعادل يوم {day}\ntieBadge: متعادلة\ntiesAll: عرض كل الأزواج ({count})\ntiesFewer: عرض أقل\ntieInForm: متعادلة مع {name} ({day}). غيّر الأولوية كي تفوز إحداهما.\nnewRule: قاعدة جديدة\neditRule: تحرير القاعدة\nvalidity: تواريخ السريان\nvalidityHint: الحقل الفارغ يعني بلا نهاية.\npricesHint: سعر واحد للساعة بالدينار. تُسعَّر كل مدة منه: 90 دقيقة ساعة ونصف، و3 ساعات ثلاثة أضعاف السعر.\nhourlyPrice: سعر الساعة (د.ع)\nhourlyLine: {price} للساعة\nlengthsPreview: سعر كل مدة\nsaved: حُفظت القاعدة.",
       "route": "/admin/courts"
     },
     {
@@ -35894,7 +36046,7 @@
       "ref": "label:ws.manager.rates~3",
       "lang": "en",
       "title": "ws.manager.rates (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 3)",
-      "body": "title: Court rates\ntieFrom: first on {day}\ntieBadge: Ties\ntiesAll: Show all {count} pairs\ntiesFewer: Show fewer\ntieInForm: Ties with {name} ({day}). Change the priority so one of them wins.\nnewRule: New rule\neditRule: Edit rule\nvalidity: Valid dates\nvalidityHint: Blank means open-ended.\npricesHint: Whole IQD per duration. Leave a duration blank to not price it under this rule.\nsaved: Rule saved.",
+      "body": "title: Court rates\ntieFrom: first on {day}\ntieBadge: Ties\ntiesAll: Show all {count} pairs\ntiesFewer: Show fewer\ntieInForm: Ties with {name} ({day}). Change the priority so one of them wins.\nnewRule: New rule\neditRule: Edit rule\nvalidity: Valid dates\nvalidityHint: Blank means open-ended.\npricesHint: One price per hour, in whole IQD. Every length is priced from it: 90 min is 1.5 hours, 3 hours is 3 times the price.\nhourlyPrice: Price per hour (IQD)\nhourlyLine: {price} per hour\nlengthsPreview: What each length costs\nsaved: Rule saved.",
       "route": "/admin/courts"
     },
     {
@@ -38430,7 +38582,7 @@
       "ref": "label:ws.owner.courts~2",
       "lang": "ar",
       "title": "ws.owner.courts (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 4)",
-      "body": "lead: الملاعب التي يحجزها الضيوف والمكتب، بالترتيب الذي تظهر به في تقويم المكتب.\nwizardLead: سمِّ الملعب، وحدّد نوعه ومدّة الحجز، ثم أضف صورة.\nstepNames: الاسم\nstepDetails: التفاصيل\ndescriptionHint: اختياري. ملاحظة قصيرة عن الملعب، مثل «مكيّف بجدران زجاجية».\ntypeLabel: داخلي أو خارجي\nlengthsLabel: مدد الحجز\nlengthsHint: المدد التي يمكن للضيف أو المكتب حجز هذا الملعب لها. تحتاج كل مدة إلى سعر في صفحة «الأسعار».\nlengthsRequired: اختر مدة واحدة على الأقل.\nopenLabel: متاح للحجز\nopenOnHint: يستطيع الضيوف والمكتب حجز هذا الملعب.\nopenOffHint: يختفي الملعب من تقويم المكتب وتطبيق الضيوف. تحتفظ الحجوزات السابقة والتقارير باسمه.\nhasBookings: حجوزات قادمة على هذا الملعب: {count}. انقلها أو ألغِها من المكتب قبل إيقافه.\nopenDesk: فتح تقويم المكتب\nsaveBlockedBookings: انقل حجوزاته القادمة أولًا.",
+      "body": "lead: الملاعب التي يحجزها الضيوف والمكتب، بالترتيب الذي تظهر به في تقويم المكتب.\nwizardLead: سمِّ الملعب، وحدّد نوعه ومدّة الحجز، ثم أضف صورة.\nstepNames: الاسم\nstepDetails: التفاصيل\ndescriptionHint: اختياري. ملاحظة قصيرة عن الملعب، مثل «مكيّف بجدران زجاجية».\ntypeLabel: داخلي أو خارجي\nlengthsLabel: مدد الحجز\nlengthsHint: المدد التي يمكن للضيف أو المكتب حجز هذا الملعب لها. تُسعَّر كل مدة من سعر الساعة في القاعدة.\nlengthsRequired: اختر مدة واحدة على الأقل.\nopenLabel: متاح للحجز\nopenOnHint: يستطيع الضيوف والمكتب حجز هذا الملعب.\nopenOffHint: يختفي الملعب من تقويم المكتب وتطبيق الضيوف. تحتفظ الحجوزات السابقة والتقارير باسمه.\nhasBookings: حجوزات قادمة على هذا الملعب: {count}. انقلها أو ألغِها من المكتب قبل إيقافه.\nopenDesk: فتح تقويم المكتب\nsaveBlockedBookings: انقل حجوزاته القادمة أولًا.",
       "route": "/admin/courts"
     },
     {
@@ -38438,7 +38590,7 @@
       "ref": "label:ws.owner.courts~2",
       "lang": "en",
       "title": "ws.owner.courts (packages/i18n/src/catalogs/ws/owner.en.ts) (part 2 of 4)",
-      "body": "lead: The courts guests and the desk can book, in the order the desk calendar shows them.\norderNote: The arrows set the order courts appear in on the desk calendar.\nwizardLead: Name the court, say what kind it is and how long a booking can be, then add a photo.\nstepNames: Name\nstepDetails: Details\ndescriptionHint: Optional. A short note about the court, like “Air-conditioned, glass walls”.\ntypeLabel: Indoor or outdoor\nlengthsLabel: Booking lengths\nlengthsHint: How long a guest or the desk can book this court for. Each length needs a price under Rates.\nlengthsRequired: Choose at least one length.\nopenLabel: Open for booking\nopenOnHint: Guests and the desk can book this court.\nopenOffHint: The court leaves the desk calendar and the guest app. Past bookings and reports keep its name.",
+      "body": "lead: The courts guests and the desk can book, in the order the desk calendar shows them.\norderNote: The arrows set the order courts appear in on the desk calendar.\nwizardLead: Name the court, say what kind it is and how long a booking can be, then add a photo.\nstepNames: Name\nstepDetails: Details\ndescriptionHint: Optional. A short note about the court, like “Air-conditioned, glass walls”.\ntypeLabel: Indoor or outdoor\nlengthsLabel: Booking lengths\nlengthsHint: How long a guest or the desk can book this court for. Every length is priced from its rate rule price per hour.\nlengthsRequired: Choose at least one length.\nopenLabel: Open for booking\nopenOnHint: Guests and the desk can book this court.",
       "route": "/admin/courts"
     },
     {
@@ -38454,7 +38606,7 @@
       "ref": "label:ws.owner.courts~3",
       "lang": "en",
       "title": "ws.owner.courts (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 4)",
-      "body": "lead: The courts guests and the desk can book, in the order the desk calendar shows them.\nopenLabel: Open for booking\nopenOnHint: Guests and the desk can book this court.\nopenOffHint: The court leaves the desk calendar and the guest app. Past bookings and reports keep its name.\nhasBookings: Upcoming bookings on this court: {count}. Move or cancel them at the desk before switching it off.\nopenDesk: Open the desk calendar\nsaveBlockedBookings: Move its upcoming bookings first.\noffConfirm: Switch off {court}?\noffConfirmBody: It leaves the desk calendar and the guest app as soon as you save, and nobody can book it. Past bookings and reports keep its name. You can switch it back on at any time.\noffConfirmAction: Switch off\nunsaved: Unsaved changes\ndiscard: Discard changes\ndelete: Delete court",
+      "body": "lead: The courts guests and the desk can book, in the order the desk calendar shows them.\nlengthsRequired: Choose at least one length.\nopenLabel: Open for booking\nopenOnHint: Guests and the desk can book this court.\nopenOffHint: The court leaves the desk calendar and the guest app. Past bookings and reports keep its name.\nhasBookings: Upcoming bookings on this court: {count}. Move or cancel them at the desk before switching it off.\nopenDesk: Open the desk calendar\nsaveBlockedBookings: Move its upcoming bookings first.\noffConfirm: Switch off {court}?\noffConfirmBody: It leaves the desk calendar and the guest app as soon as you save, and nobody can book it. Past bookings and reports keep its name. You can switch it back on at any time.\noffConfirmAction: Switch off\nunsaved: Unsaved changes",
       "route": "/admin/courts"
     },
     {
@@ -45743,6 +45895,14 @@
       "lang": "en",
       "title": "cron job tp_assistant_weekly",
       "body": "Runs select app.assistant_weekly_report();. Schedules seen in migrations, latest last: '40 2 * * *' (0422). cron.schedule upserts by job name, so the latest definition that pg_cron accepts is live.",
+      "route": null
+    },
+    {
+      "kind": "system",
+      "ref": "system:cron:tp_checkin_water",
+      "lang": "en",
+      "title": "cron job tp_checkin_water",
+      "body": "Runs select app.checkin_water_sweep();. Schedules seen in migrations, latest last: '*/2 * * * *' (0454). cron.schedule upserts by job name, so the latest definition that pg_cron accepts is live.",
       "route": null
     },
     {
