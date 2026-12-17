@@ -387,7 +387,9 @@ export const orderAddItemsPayloadSchema = z
      * 0351: brought to the tab's table or court, or picked up at the counter.
      * Left out, the server decides from the tab (a spot: deliver; none: pickup).
      */
-    service: z.enum(['deliver', 'pickup']).optional(),
+    service: z.enum(['deliver', 'pickup', 'takeaway']).optional(),
+    /** 0456: one note for the whole order, seen by the placer, the makers and managers. */
+    note: z.string().max(500).optional(),
     // NOTE: no price fields — unit_price_iqd / line_total_iqd are DB snapshots at send time.
   })
   .strict()

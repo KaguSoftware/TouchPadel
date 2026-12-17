@@ -268,6 +268,8 @@ export interface TabOrderRow {
   placed_at: string;
   /** 0351/0352; absent on a detail cached before the columns joined the select. */
   service?: OrderService;
+  /** 0456: the order's note; absent on a detail cached before the column joined the select. */
+  note?: string | null;
   deliver_table_id?: string | null;
   deliver_reservation_id?: string | null;
   deliver_table?: { table_number: string } | null;
@@ -312,7 +314,7 @@ export async function fetchTabDetail(tabId: string): Promise<TabDetail> {
        table:cafe_tables(table_number),
        reservation:reservations!tabs_reservation_id_fkey(guest_id, guest_name, court:courts!reservations_court_id_fkey(name_en, name_ar)),
        orders!orders_tab_id_fkey (
-         id, status, source, placed_at, service, deliver_table_id, deliver_reservation_id,
+         id, status, source, placed_at, service, note, deliver_table_id, deliver_reservation_id,
          deliver_table:cafe_tables!orders_deliver_table_id_fkey(table_number),
          deliver_reservation:reservations!orders_deliver_reservation_id_fkey(id, court:courts!reservations_court_id_fkey(name_en, name_ar)),
          order_items (
@@ -366,6 +368,16 @@ export function basketLineEstimate(l: BasketLine): number {
  * this gate exists. A UX mirror of the policies — the server stays the
  * authority, exactly as with lib/auth's permissions.
  */
+/**
+ * Item 8 (Majed, 2026-12-07): a court order goes only to a booking that is on
+ * court right now: started, not yet ended.
+ */
+export function bookingActiveNow(r: { start_at: string; end_at?: string | null }, now: number = Date.now()): boolean {
+  const start = Date.parse(r.start_at);
+  const end = r.end_at ? Date.parse(r.end_at) : NaN;
+  return start <= now && Number.isFinite(end) && now < end;
+}
+
 export function canReadBookings(who: StaffRole | StaffAccess | null | undefined): boolean {
   if (!who) return false;
   // 0345: a second job counts, as reservations_cashier_read's is_staff does.
@@ -441,7 +453,7 @@ export function tabAnchorLabel(
 }
 
 /** 0351: how a send reaches the guest. */
-export type OrderService = 'deliver' | 'pickup';
+export type OrderService = 'deliver' | 'pickup' | 'takeaway';
 
 /**
  * Where "Bring to …" points for a tab, and what the till's choice starts on:

@@ -8244,6 +8244,30 @@ export const matrix: MatrixRule[] = [
     note: '0451: the customer_record roles ask for the Player card facts on demand; a nil customer is CUSTOMER_NOT_FOUND past the guard',
     drop: 44,
   },
+  {
+    kind: 'rpc', schema: 'app', name: 'set_checkin_water',
+    args: { p_venue_id: null, p_ingredient_id: null, p_qty: 0 },
+    expect: ex<RpcExpectation>('guarded', {
+      anon: 'denied', manager: 'execute', owner: 'execute', branch_b_manager: 'execute',
+    }),
+    note: '0454: a manager or the owner sets the water a padel booking includes, at their own branch; a qty of 0 is INVALID_QTY past the guard',
+    drop: 45,
+  },  {
+    kind: 'rpc', schema: 'app', name: 'set_table_free',
+    args: { p_table_id: NIL_UUID },
+    expect: ex<RpcExpectation>('guarded', {
+      anon: 'denied', cashier: 'execute', waiter: 'execute', manager: 'execute', owner: 'execute', branch_b_manager: 'execute',
+    }),
+    note: '0456: the waiter, the cashier and MGMT mark a busy table empty; a nil table is TABLE_NOT_FOUND past the guard',
+    drop: 45,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'orders_today',
+    args: { p_venue_id: null, p_mine: true },
+    expect: ex<RpcExpectation>('execute', { anon: 'denied', guest_account: 'guarded', guest_anon_session: 'guarded' }),
+    note: '0456: any staff reads their own orders of the open day (their notes); every order only for the bar, kitchen and MGMT',
+    drop: 45,
+  },
 ];
 
 // ── 0446 (2026-11-20, Majed): every barista is also a cashier ──────────────

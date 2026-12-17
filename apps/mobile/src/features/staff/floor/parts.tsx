@@ -15,7 +15,7 @@ import { useLocale } from '../../../i18n/LocaleProvider';
 import { radius, space, useTheme } from '../../../theme';
 import { CheckIcon, MinusIcon, PlusIcon } from '../../../components/icons';
 import { staffKeys } from '../keys';
-import { fetchFloor, fetchFloorMenu } from './api';
+import { fetchFloor, fetchFloorMenu, fetchTodayOrders } from './api';
 
 /** The tables and their open tabs; kept fresh while a page shows them (a tab the till settles drops out). */
 export function useFloor(venue: string) {
@@ -24,6 +24,16 @@ export function useFloor(venue: string) {
     queryFn: () => fetchFloor(venue),
     enabled: venue !== '',
     refetchInterval: 20_000,
+  });
+}
+
+/** 0456: the open day's café orders, the caller's own or (makers, managers) every one. */
+export function useTodayOrders(venue: string, mine: boolean) {
+  return useQuery({
+    queryKey: staffKeys.ordersToday(venue, mine),
+    queryFn: () => fetchTodayOrders(venue, mine),
+    enabled: venue !== '',
+    refetchInterval: 30_000,
   });
 }
 

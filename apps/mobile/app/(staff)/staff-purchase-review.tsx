@@ -92,22 +92,23 @@ function ReviewStep() {
 
   const onSave = () => {
     setError(null);
-    const found = validatePurchase({ lines: form.lines, shop: form.shop }, form.unitOf);
+    const found = validatePurchase(
+      { lines: form.lines, shop: form.shop, hasReceipt: form.receipt.length > 0 },
+      form.unitOf,
+    );
+    // 0454: the receipt photo is required; it is taken on the first page.
+    if (found.some((i) => i.field === 'receipt')) {
+      Alert.alert(
+        t('staff.supplies.purchase.form.noReceiptTitle'),
+        t('staff.supplies.purchase.form.noReceiptBody'),
+        [{ text: t('staff.supplies.purchase.form.addReceipt'), onPress: () => goTo('/staff-purchase-new') }],
+      );
+      return;
+    }
     if (found.length > 0 || !form.venue) {
       // Send the driver to the page that holds the problem.
       if (found.some((i) => i.field === 'shop')) goTo('/staff-purchase-new');
       else if (found.length > 0) goTo('/staff-purchase-items');
-      return;
-    }
-    if (form.receipt.length === 0) {
-      Alert.alert(
-        t('staff.supplies.purchase.form.noReceiptTitle'),
-        t('staff.supplies.purchase.form.noReceiptBody'),
-        [
-          { text: t('common.cancel'), style: 'cancel' },
-          { text: t('staff.supplies.purchase.form.saveAnyway'), onPress: send },
-        ],
-      );
       return;
     }
     send();

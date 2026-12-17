@@ -104,6 +104,11 @@ describe('renderOrder', () => {
     expect(renderOrder({ ...order, table_number: null })).toContain('🪑 <b>طاولة —</b> · Table —');
   });
 
+  it('0457: puts the order note under the time, escaped, and nothing when there is none', () => {
+    expect(renderOrder({ ...order, note: '  no <sugar>  ' })).toContain('📝 <b>ملاحظة · Note:</b> «no &lt;sugar&gt;»');
+    expect(renderOrder({ ...order, note: null })).not.toContain('ملاحظة · Note');
+  });
+
   it('stays under 4000 chars with 60 items and appends the overflow marker', () => {
     const big: OrderPayload = {
       ...order,

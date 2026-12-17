@@ -14,6 +14,9 @@
  * dialog makes, so offline opens behave exactly as they always have.
  */
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { appRpc } from '../../lib/appRpc';
+import { QK } from '../../lib/queries';
 import { formatNumber, formatTime } from '@touch/i18n';
 import { useLocale } from '../../lib/i18n';
 import { Button, ErrorText, Modal } from '../../components/ui';
@@ -43,11 +46,29 @@ export function SpotDialog({
   /** A free table: start the order at the counter instead (0352). */
   onNewOrder: (table: { id: string; tableNumber: string }) => void;
 }) {
-  const { tr } = useLocale();
+  const { tr, locale } = useLocale();
   const tableName = target.kind === 'table' ? `${tr('op.till.table')} ${target.spot.table.table_number}` : '';
   const free = target.kind === 'table' && target.spot.tabs.length === 0;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const queryClient = useQueryClient();
+  /** 0456: a paid order went to this table and nobody has cleared it yet. */
+  const occupied = free && target.kind === 'table' && Boolean(target.spot.table.occupied_since);
+
+  async function markEmpty() {
+    if (busy || target.kind !== 'table') return;
+    setBusy(true);
+    setError(null);
+    try {
+      await appRpc('set_table_free', { p_table_id: target.spot.table.id });
+      await queryClient.invalidateQueries({ queryKey: QK.activeCafeTables });
+      onClose();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function open() {
     if (busy || target.kind !== 'booking') return;
@@ -88,6 +109,11 @@ export function SpotDialog({
         ) : free ? (
           <>
             <Button onClick={close}>{tr('common.cancel')}</Button>
+            {occupied && (
+              <Button icon="check" busy={busy} onClick={() => void markEmpty()} data-testid="spot-mark-empty">
+                {tr('ws.cashier.floor.spot.markEmpty')}
+              </Button>
+            )}
             <Button kind="primary" icon="plus" onClick={() => target.kind === 'table' && onNewOrder({ id: target.spot.table.id, tableNumber: target.spot.table.table_number })} autoFocus>
               {tr('ws.cashier.newTab.orderTitle')}
             </Button>
@@ -103,6 +129,11 @@ export function SpotDialog({
         </p>
       )}
 
+      {occupied && target.kind === 'table' && (
+        <p style={{ marginBlockEnd: 'var(--tp-sp-2)', fontWeight: 600 }} data-testid="spot-busy">
+          {tr('ws.cashier.floor.spot.busySince', { time: formatTime(new Date(target.spot.table.occupied_since!), locale) })}
+        </p>
+      )}
       {target.kind === 'table' && free && (
         <p style={{ margin: 0, fontSize: 'var(--tp-fs-md)', lineHeight: 1.5, color: 'var(--tp-text-muted, inherit)' }}>
           {tr('ws.cashier.floor.spot.orderFirst', { table: tableName })}

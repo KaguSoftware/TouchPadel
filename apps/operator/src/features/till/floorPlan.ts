@@ -75,7 +75,8 @@ export function spotPosition(spot: { x: number; z: number }): { inline: number; 
 // Tables
 // ---------------------------------------------------------------------------
 
-export type SpotStatus = 'free' | 'open' | 'paying';
+/** 'busy' (0456): no live tab, but a paid order was sent here and nobody has marked it empty. */
+export type SpotStatus = 'free' | 'busy' | 'open' | 'paying';
 
 /** A live tab as the floor lists it. `id` is a rail id: a uuid, or LOCAL_TAB_PREFIX + key when offline. */
 export interface SpotTab {
@@ -112,8 +113,8 @@ export interface WaiterCallLike {
   table: { table_number: string } | null;
 }
 
-function statusOf(tabs: readonly SpotTab[]): SpotStatus {
-  if (tabs.length === 0) return 'free';
+function statusOf(tabs: readonly SpotTab[], occupied: boolean): SpotStatus {
+  if (tabs.length === 0) return occupied ? 'busy' : 'free';
   return tabs.some((t) => t.status === 'awaiting_payment') ? 'paying' : 'open';
 }
 
@@ -169,7 +170,7 @@ export function placeCafe(
         table,
         slot: i < CAFE_SPOTS.length ? i : null,
         tabs: onIt,
-        status: statusOf(onIt),
+        status: statusOf(onIt, Boolean(table.occupied_since)),
         calling: calling.has(table.table_number),
       };
     });

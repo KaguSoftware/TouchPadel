@@ -319,7 +319,14 @@ export function TabDetailPanel({
         // The change shown is the SERVER's figure.
         setLastChange(outcome.result.change_iqd ?? null);
         refresh();
-        return outcome.result.status === 'settled' ? 'settled' : 'partial';
+        if (outcome.result.status === 'settled') {
+          // 0456: paid first, then the till asks where it goes: a table (which
+          // stays busy until marked empty), pickup or takeaway.
+          const last = [...liveOrders].filter((o) => ['sent', 'preparing', 'ready'].includes(o.status)).sort((a, b) => b.placed_at.localeCompare(a.placed_at))[0];
+          if (last) setDeliveryOrderId(last.id);
+          return 'settled';
+        }
+        return 'partial';
       }
       // Queued offline: durably recorded, replays on reconnect. No server
       // echo yet, so no change figure is claimed, and the pay buttons hold.
@@ -577,9 +584,14 @@ export function TabDetailPanel({
             {/* 0352: how this order reaches the guest, changeable while it is live. */}
             <OrderDeliveryRow
               delivery={orderDelivery(o, tab, tr('op.till.table'), (c) => pickName(locale, c), tr('op.till.court'))}
-              editable={!settled && ['sent', 'preparing', 'ready'].includes(o.status)}
+              editable={['sent', 'preparing', 'ready'].includes(o.status)}
               onEdit={() => setDeliveryOrderId(o.id)}
             />
+            {o.note && (
+              <p style={{ ...muted, margin: 0, fontSize: 'var(--tp-fs-sm)' }} data-testid="tab-order-note">
+                {tr('ws.cashier.detail.orderNote')}: <bdi>{o.note}</bdi>
+              </p>
+            )}
             {/* Cards need air between them; 2px was spacing for bare text rows. */}
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--tp-sp-1)' }}>
               {active.map((line) => (

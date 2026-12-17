@@ -95,7 +95,14 @@ function wasteLocation(p: any): Record<string, unknown> {
 export const DIRECT_RPC: Record<MutationType, PayloadMapper> = {
   'order.create': (p, key, device) => ({
     fn: 'till_add_items',
-    args: { p_tab_id: p?.tabId, p_items: orderItems(p), p_idempotency_key: key, p_device_id: device },
+    args: {
+      p_tab_id: p?.tabId,
+      p_items: orderItems(p),
+      p_idempotency_key: key,
+      p_device_id: device,
+      ...(p?.service ? { p_service: p.service } : {}),
+      ...(p?.note ? { p_note: p.note } : {}),
+    },
   }),
   'order.add_items': (p, key, device) => ({
     fn: 'till_add_items',
@@ -106,6 +113,7 @@ export const DIRECT_RPC: Record<MutationType, PayloadMapper> = {
       p_device_id: device,
       // 0351: only when the till chose; left out, the server decides from the tab.
       ...(p?.service ? { p_service: p.service } : {}),
+      ...(p?.note ? { p_note: p.note } : {}),
     },
   }),
   'tab.open': (p, key, device) => ({

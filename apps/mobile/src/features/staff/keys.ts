@@ -157,6 +157,8 @@ export const staffKeys = {
   // Place an order (0251): the tables with their open tabs, and the café menu.
   floor: (venue: string) => ['staff', 'floor', venue] as const,
   floorMenu: (venue: string) => ['staff', 'floorMenu', venue] as const,
+  // 0456: the open day's café orders with their notes (mine, or every one for the makers).
+  ordersToday: (venue: string, mine: boolean) => ['staff', 'ordersToday', venue, mine] as const,
   // Rewards (0332): the caller's own month, and the owner's page of the branch.
   myRewards: (venue: string) => ['staff', 'myRewards', venue] as const,
   /** Every branch's myRewards: what an order placed from this phone invalidates. */

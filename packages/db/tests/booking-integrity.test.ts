@@ -237,6 +237,9 @@ describe.skipIf(!up)('0071 booking integrity (SEC-07 / 09 / 10 / 11)', () => {
       p_days_of_week: [0, 1, 2, 3, 4, 5, 6],
       p_start_time: '09:00',
       p_end_time: '17:00',
+      // Saved switched off: since 0452 an hourly rule prices EVERY length, so a
+      // live all-courts probe left behind would price other suites' slots.
+      p_is_active: false,
     };
 
     it('a zero price is refused with a named error, not a raw constraint violation', async () => {
@@ -298,7 +301,7 @@ describe.skipIf(!up)('0071 booking integrity (SEC-07 / 09 / 10 / 11)', () => {
       const created = await appRpc(owner, 'upsert_rate_rule', {
         ...validRule,
         p_name: 'SEC-10 partial-write probe',
-        p_prices: { '60': 40_000, '90': 55_000 },
+        p_prices: { '60': 40_000 },
       }).then(outcome);
       expect(created.ok).toBe(true);
       const ruleId = created.data as string;
@@ -312,14 +315,18 @@ describe.skipIf(!up)('0071 booking integrity (SEC-07 / 09 / 10 / 11)', () => {
       expect(rejected.ok).toBe(false);
       expect(rejected.errorMessage).toContain('INVALID_PRICES');
 
+      // 0452: one hourly price; the per-length rows are derived from it.
+      const { data: rule } = await svc.from('rate_rules').select('hourly_price_iqd').eq('id', ruleId).single();
+      expect((rule as { hourly_price_iqd: number }).hourly_price_iqd).toBe(40_000);
       const { data } = await svc
         .from('rate_rule_prices')
         .select('duration_min, price_iqd')
         .eq('rule_id', ruleId)
+        .in('duration_min', [60, 90])
         .order('duration_min');
       expect(data).toEqual([
         { duration_min: 60, price_iqd: 40_000 },
-        { duration_min: 90, price_iqd: 55_000 },
+        { duration_min: 90, price_iqd: 60_000 },
       ]);
     });
 
@@ -327,7 +334,7 @@ describe.skipIf(!up)('0071 booking integrity (SEC-07 / 09 / 10 / 11)', () => {
       const res = await appRpc(owner, 'upsert_rate_rule', {
         ...validRule,
         p_name: 'SEC-10 happy path',
-        p_prices: { '60': 40_000, '90': 55_000, '120': 70_000 },
+        p_prices: { '60': 40_000 },
       }).then(outcome);
       expect(res.ok).toBe(true);
     });

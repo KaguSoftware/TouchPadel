@@ -357,6 +357,12 @@ export type PurchaseLineDraft = ListLineDraft | FreeLineDraft;
 export interface PurchaseDraft {
   lines: PurchaseLineDraft[];
   shop: string;
+  /**
+   * Whether a receipt photo is attached. 0454: a purchase cannot be saved
+   * without one (RECEIPT_REQUIRED); left out, the receipt is not checked
+   * (the items page validates only its own fields).
+   */
+  hasReceipt?: boolean;
 }
 
 /**
@@ -390,7 +396,7 @@ export function emptyFreeLine(): FreeLineDraft {
   return { kind: 'free', label: '', qty: '1', price: '' };
 }
 
-export type PurchaseField = 'lines' | 'shop' | 'label' | 'qty' | 'price';
+export type PurchaseField = 'lines' | 'shop' | 'label' | 'qty' | 'price' | 'receipt';
 export interface PurchaseIssue {
   field: PurchaseField;
   code: IssueCode;
@@ -426,6 +432,7 @@ export function validatePurchase(
     else if (lineTotal(line, unitOf?.(line) ?? null) === null) issues.push({ field: 'price', code: 'invalid', line: i });
   });
   if (draft.shop.trim().length > CAPS.shop) issues.push({ field: 'shop', code: 'tooLong' });
+  if (draft.hasReceipt === false) issues.push({ field: 'receipt', code: 'required' });
   return issues;
 }
 

@@ -8,7 +8,7 @@ import { formatNumber, isolate } from '@touch/i18n';
 import { Text } from '../../src/i18n/text';
 import { useLocale } from '../../src/i18n/LocaleProvider';
 import { space, useTheme } from '../../src/theme';
-import { Button, ErrorText, Hint, LinkText, MicroLabel, Screen } from '../../src/components/ui';
+import { Button, ErrorText, Field, Hint, LinkText, MicroLabel, Screen } from '../../src/components/ui';
 import { SkeletonList } from '../../src/components/states';
 import { useToast } from '../../src/components/overlays';
 import { RequireStaff } from '../../src/features/staff/RequireStaff';
@@ -27,6 +27,7 @@ import {
   sendIntent,
   sendIssue,
   setQty,
+  ORDER_NOTE_MAX,
   type DraftLine,
   type MenuCategory,
 } from '../../src/features/staff/floor/logic';
@@ -203,6 +204,19 @@ function ReviewScreen() {
             </ListCard>
           )}
         </View>
+
+        {/* 0456: one note for the whole order; the bar, the kitchen and the managers see it. */}
+        <Field
+          testID="staff-order-review.order-note"
+          label={t('staff.floor.review.orderNote')}
+          placeholder={t('staff.floor.review.orderNotePlaceholder')}
+          value={draft?.note ?? ''}
+          onChangeText={(note) => update((d) => ({ ...d, note }))}
+          maxLength={ORDER_NOTE_MAX}
+          returnKeyType="done"
+          editable={!send.isPending}
+          dense
+        />
       </ScrollView>
 
       <View

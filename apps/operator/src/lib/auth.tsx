@@ -496,6 +496,8 @@ export const CAPABILITY_ROLES = {
   setIdleLock: ['owner'],
   /** Register this machine as a station of the branch (app.register_station; F-49: again, after it was retired). */
   registerStation: ['manager', 'owner'],
+  /** 0454: which stock item is the water a padel booking includes, and how many (app.set_checkin_water). */
+  setCheckinWater: ['manager', 'owner'],
 
   // Protocols (build-contracts-2026-09-23 §5.1). Row-level buttons on a run or
   // a step follow the RPC's own `can` answer; these gate the screen-level ones.

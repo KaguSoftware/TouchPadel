@@ -56,6 +56,8 @@ export interface RateRuleRow {
   valid_from: string | null;
   valid_to: string | null;
   is_active: boolean;
+  /** 0452: the rule's one price per hour; any length is priced from it. */
+  hourly_price_iqd?: number | null;
 }
 
 export interface RateRulePriceRow {
@@ -197,6 +199,7 @@ export function assembleDayGrid(args: AssembleArgs): CourtSlots[] {
     validFrom: r.valid_from,
     validTo: r.valid_to,
     isActive: r.is_active,
+    hourlyPriceIqd: r.hourly_price_iqd == null ? null : iqd(r.hourly_price_iqd),
   }));
   const prices: RateRulePrice[] = args.prices.map((p) => ({
     ruleId: p.rule_id,

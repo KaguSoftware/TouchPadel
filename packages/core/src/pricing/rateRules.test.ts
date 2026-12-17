@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { iqd } from '../money/iqd';
-import { resolveRateRule, type RateRule, type RateRulePrice } from './rateRules';
+import { lengthPrice, resolveRateRule, type RateRule, type RateRulePrice } from './rateRules';
 
 const TZ = 'Asia/Baghdad'; // UTC+3, no DST
 const COURT_A = 'court-a';
@@ -144,5 +144,24 @@ describe('resolveRateRule', () => {
     const prices = [price('overnight', 60, 40000)];
     const at2300 = new Date('2026-09-06T20:00:00Z'); // 23:00 local
     expect(resolveRateRule(rules, prices, COURT_A, at2300, 60, TZ)).toBeNull();
+  });
+});
+
+describe('hourly price (0452)', () => {
+  it('prices any length from the hourly price, half up', () => {
+    expect(lengthPrice(20000, 60)).toBe(20000);
+    expect(lengthPrice(20000, 180)).toBe(60000);
+    expect(lengthPrice(25000, 90)).toBe(37500);
+    expect(lengthPrice(10001, 30)).toBe(5001);
+  });
+
+  it('a rule with an hourly price prices a length that has no row', () => {
+    const rules = [rule({ id: 'hourly', hourlyPriceIqd: iqd(30000) })];
+    expect(resolveRateRule(rules, [], COURT_A, SUN_18_LOCAL, 180, TZ)).toEqual({ ruleId: 'hourly', priceIqd: 90000 });
+  });
+
+  it('the hourly price wins over a stale per-length row', () => {
+    const rules = [rule({ id: 'hourly', hourlyPriceIqd: iqd(30000) })];
+    expect(resolveRateRule(rules, [price('hourly', 90, 1)], COURT_A, SUN_18_LOCAL, 90, TZ)?.priceIqd).toBe(45000);
   });
 });

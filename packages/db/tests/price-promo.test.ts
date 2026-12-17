@@ -1098,11 +1098,12 @@ describe.skipIf(!docker)('price_promo: the manager locks and the price or promot
       T('n_figures', 'manager', `select app.price_promo_numbers({{n}})`),
       APPLY_NOW('n'),
       Q('n_rule', `select jsonb_build_object('venue', r.venue_id::text, 'court', r.court_id::text, 'days', to_jsonb(r.days_of_week),
+                                             'hourly', r.hourly_price_iqd,
                                              'prices', (select jsonb_object_agg(p.duration_min::text, p.price_iqd)
-                                                          from rate_rule_prices p where p.rule_id = r.id))
+                                                          from rate_rule_prices p where p.rule_id = r.id and p.duration_min in (60, 90)))
                      from rate_rules r where r.name = 'PP evening' and r.court_id = {{court}}`),
 
-      // The base rule's prices changed: 90 minutes dropped, 60 minutes at 25,000.
+      // The base rule's price changed: 25,000 an hour (0452: 90 minutes follows it).
       ...RUN('e', 'manager', ruleRecord(`, 'rule_id', {{rule}}`, rule('PP base', 'court', '{"60": 25000}'))),
       T('e_figures', 'manager', `select app.price_promo_numbers({{e}})`),
       ...NUMBERS('e'),
@@ -1110,7 +1111,7 @@ describe.skipIf(!docker)('price_promo: the manager locks and the price or promot
       Q('slot_waiting', `select to_jsonb(p.price_iqd) from app.price_slot({{court}}::uuid, ${SLOT}, 60) p`),
       DUE('e'),
       Q('e_due', `select app.price_promo_apply_due()`),
-      Q('e_prices', `select jsonb_object_agg(duration_min::text, price_iqd) from rate_rule_prices where rule_id = {{rule}}`),
+      Q('e_prices', `select jsonb_object_agg(duration_min::text, price_iqd) from rate_rule_prices where rule_id = {{rule}} and duration_min in (60, 90)`),
       Q('slot_after', `select to_jsonb(p.price_iqd) from app.price_slot({{court}}::uuid, ${SLOT}, 60) p`),
       Q('slot_90', `select coalesce((select to_jsonb(p.rule_id::text) from app.price_slot({{court}}::uuid, ${SLOT}, 90) p
                                      where p.rule_id = {{rule}}), 'null'::jsonb)`),
@@ -1138,16 +1139,17 @@ describe.skipIf(!docker)('price_promo: the manager locks and the price or promot
       rate: { durations: [{ duration_min: 60, current_price_iqd: null, new_price_iqd: 32000 }], bookings_30d: 0, revenue_30d_iqd: 0 },
     });
     expect(ok(r, 'n_apply')).toMatchObject({ run_status: 'done' });
-    expect(ok(r, 'n_rule')).toEqual({ venue: VENUE_A_ID, court: v(r, 'court'), days: [5], prices: { '60': 32000 } });
+    expect(ok(r, 'n_rule')).toEqual({ venue: VENUE_A_ID, court: v(r, 'court'), days: [5], hourly: 32000, prices: { '60': 32000, '90': 48000 } });
     expect(ok(r, 'e_figures')).toMatchObject({
       rate: { durations: [{ duration_min: 60, current_price_iqd: 20000, new_price_iqd: 25000 }] },
     });
     expect(ok(r, 'e_apply')).toMatchObject({ run_status: 'scheduled' });
     expect(ok(r, 'slot_waiting')).toBe(20000);
     expect(ok(r, 'e_due')).toEqual({ applied: 1, reverted: 0 });
-    expect(ok(r, 'e_prices')).toEqual({ '60': 25000 });
+    expect(ok(r, 'e_prices')).toEqual({ '60': 25000, '90': 37500 });
     expect(ok(r, 'slot_after')).toBe(25000);
-    expect(ok(r, 'slot_90')).toBeNull();
+    // 0452: one hourly price prices every length, so 90 minutes stays priced.
+    expect(ok(r, 'slot_90')).toBe(v(r, 'rule'));
     expect(refused(r, 's_apply')).toBe('PRICE_TARGET_CHANGED:rule');
 
     expect(refused(r, 'p_end')).toBe('RECORD_INVALID:rule.end_time');

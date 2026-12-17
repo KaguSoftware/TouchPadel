@@ -62,6 +62,17 @@ describe.skipIf(!up)('0117 quote = charge (C5)', () => {
 
   /** Move the 60-minute price of the rule that priced this hold by +5,000 IQD; undone in afterEach. */
   async function bumpRulePrice(ruleId: string): Promise<{ before: number; after: number }> {
+    // 0452: a rule with an hourly price is priced from it, not from its rows.
+    const { data: rule } = await svc.from('rate_rules').select('hourly_price_iqd').eq('id', ruleId).single();
+    const hourly = (rule as { hourly_price_iqd: number | null } | null)?.hourly_price_iqd ?? null;
+    if (hourly !== null) {
+      const upd = await svc.from('rate_rules').update({ hourly_price_iqd: hourly + 5_000 }).eq('id', ruleId);
+      if (upd.error) throw new Error(`rate_rules update failed: ${upd.error.message}`);
+      restores.push(async () => {
+        await svc.from('rate_rules').update({ hourly_price_iqd: hourly }).eq('id', ruleId);
+      });
+      return { before: hourly, after: hourly + 5_000 };
+    }
     const { data, error } = await svc
       .from('rate_rule_prices')
       .select('price_iqd')

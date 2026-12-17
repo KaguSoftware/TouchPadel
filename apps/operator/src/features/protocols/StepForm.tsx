@@ -453,7 +453,7 @@ function FieldControl(props: ControlProps) {
       );
     case 'priceMap':
       return (
-        <Field label={label} hint={hint ?? tr('ws.protocols.form.durationsHint')} error={error} required={req} optional={opt} group>
+        <Field label={label} hint={tr('ws.manager.rates.pricesHint')} error={error} required={req} optional={opt} group>
           <PriceMapEditor value={v && typeof v === 'object' ? (v as Record<string, number>) : {}} onChange={(next) => set(path, next)} disabled={disabled} />
         </Field>
       );
@@ -710,45 +710,25 @@ export function NumberBox({
   );
 }
 
+/**
+ * A court rate's price map (0452): one price per hour. The server derives every
+ * length from it, so the map sent is always {"60": <price per hour>}; a map
+ * proposed before 0452 shows its 60-minute price (else its cheapest hour).
+ */
 function PriceMapEditor({ value, onChange, disabled }: { value: Record<string, number>; onChange: (next: Record<string, number>) => void; disabled?: boolean }) {
-  const { tr, locale } = useLocale();
-  const [duration, setDuration] = useState<number | null>(null);
-  const entries = Object.entries(value).sort(([a], [b]) => Number(a) - Number(b));
+  const { tr } = useLocale();
+  const entries = Object.entries(value).filter(([, p]) => p > 0);
+  const hourly =
+    value['60'] ?? (entries.length ? Math.min(...entries.map(([m, p]) => Math.floor((p * 60 + Number(m) / 2) / Number(m)))) : null);
   return (
-    <div style={{ display: 'grid', gap: 'var(--tp-sp-1-5)' }}>
-      {entries.map(([minutes, price]) => (
-        <div key={minutes} style={{ display: 'flex', gap: 'var(--tp-sp-2)', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ minInlineSize: '6rem' }}>{tr('ws.protocols.form.minutes', { n: formatNumber(Number(minutes), locale) })}</span>
-          <MoneyInput value={price} allowEmpty onChange={(next) => onChange({ ...value, [minutes]: next ?? 0 })} disabled={disabled} />
-          {!disabled && (
-            <Button
-              size="sm"
-              kind="ghost"
-              icon="x"
-              aria-label={tr('ws.protocols.form.removeDuration', { n: formatNumber(Number(minutes), locale) })}
-              onClick={() => onChange(Object.fromEntries(entries.filter(([k]) => k !== minutes)))}
-            />
-          )}
-        </div>
-      ))}
-      {!disabled && entries.length < 12 && (
-        <div style={{ display: 'flex', gap: 'var(--tp-sp-2)', alignItems: 'center', flexWrap: 'wrap' }}>
-          <NumberBox value={duration} integer onChange={setDuration} ariaLabel={tr('ws.protocols.form.newDuration')} style={{ inlineSize: '6rem' }} />
-          <span style={muted}>{tr('ws.protocols.form.minutesUnit')}</span>
-          <Button
-            size="sm"
-            icon="plus"
-            disabled={duration === null || duration < 15 || duration > 480 || duration % 5 !== 0 || String(duration) in value}
-            onClick={() => {
-              if (duration === null) return;
-              onChange({ ...value, [String(duration)]: 0 });
-              setDuration(null);
-            }}
-          >
-            {tr('ws.protocols.form.addDuration')}
-          </Button>
-        </div>
-      )}
+    <div style={{ maxInlineSize: '16rem' }}>
+      <MoneyInput
+        value={hourly ?? null}
+        allowEmpty
+        aria-label={tr('ws.manager.rates.hourlyPrice')}
+        onChange={(next) => onChange(next !== null && next > 0 ? { '60': next } : {})}
+        disabled={disabled}
+      />
     </div>
   );
 }

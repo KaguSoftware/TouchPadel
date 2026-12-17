@@ -1174,6 +1174,7 @@ export type Database = {
         Args: { p_frame: string; p_profile: string }
         Returns: boolean
       }
+      checkin_water_sweep: { Args: never; Returns: Json }
       checklist_board: {
         Args: { p_business_date?: string; p_venue_id?: string }
         Returns: Json
@@ -4023,6 +4024,10 @@ export type Database = {
         }
         Returns: Json
       }
+      orders_today: {
+        Args: { p_mine?: boolean; p_venue_id?: string }
+        Returns: Json
+      }
       other_active_owners: { Args: { p_staff_id: string }; Returns: number }
       override_price: {
         Args: {
@@ -4064,6 +4069,7 @@ export type Database = {
           p_idempotency_key?: string
           p_items?: Json
           p_label?: string
+          p_note?: string
           p_tab_id?: string
           p_table_id: string
         }
@@ -4699,6 +4705,14 @@ export type Database = {
         Args: { p_reason: string; p_result_id: string }
         Returns: Json
       }
+      rate_rule_length_price: {
+        Args: { p_hourly: number; p_minutes: number }
+        Returns: number
+      }
+      rate_rule_prices_regen: {
+        Args: { p_rule_id: string }
+        Returns: undefined
+      }
       readable_venue_ids: { Args: never; Returns: string[] }
       reason_given: { Args: { p_reason: string }; Returns: boolean }
       receipt_begin_reading: {
@@ -5326,6 +5340,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_checkin_water: {
+        Args: { p_ingredient_id: string; p_qty?: number; p_venue_id: string }
+        Returns: Json
+      }
       set_clock_place: {
         Args: {
           p_lat: number
@@ -5571,6 +5589,7 @@ export type Database = {
         Args: { p_enabled: boolean; p_table_id: string }
         Returns: undefined
       }
+      set_table_free: { Args: { p_table_id: string }; Returns: Json }
       set_telegram_staff: {
         Args: {
           p_can_void?: boolean
@@ -6074,6 +6093,7 @@ export type Database = {
           p_device_id?: string
           p_idempotency_key?: string
           p_items: Json
+          p_note?: string
           p_service?: string
           p_tab_id: string
         }
@@ -7860,6 +7880,8 @@ export type Database = {
           capacity: number | null
           id: string
           is_active: boolean
+          occupied_since: string | null
+          occupied_tab_id: string | null
           table_number: string
           token_version: number
           venue_id: string
@@ -7870,6 +7892,8 @@ export type Database = {
           capacity?: number | null
           id?: string
           is_active?: boolean
+          occupied_since?: string | null
+          occupied_tab_id?: string | null
           table_number: string
           token_version?: number
           venue_id?: string
@@ -7880,6 +7904,8 @@ export type Database = {
           capacity?: number | null
           id?: string
           is_active?: boolean
+          occupied_since?: string | null
+          occupied_tab_id?: string | null
           table_number?: string
           token_version?: number
           venue_id?: string
@@ -14245,6 +14271,7 @@ export type Database = {
           guest_session_id: string | null
           id: string
           idempotency_key: string | null
+          note: string | null
           placed_at: string
           placed_by_staff_id: string | null
           service: Database["public"]["Enums"]["order_service"]
@@ -14260,6 +14287,7 @@ export type Database = {
           guest_session_id?: string | null
           id?: string
           idempotency_key?: string | null
+          note?: string | null
           placed_at?: string
           placed_by_staff_id?: string | null
           service?: Database["public"]["Enums"]["order_service"]
@@ -14275,6 +14303,7 @@ export type Database = {
           guest_session_id?: string | null
           id?: string
           idempotency_key?: string | null
+          note?: string | null
           placed_at?: string
           placed_by_staff_id?: string | null
           service?: Database["public"]["Enums"]["order_service"]
@@ -15749,6 +15778,7 @@ export type Database = {
           court_id: string | null
           days_of_week: number[]
           end_time: string
+          hourly_price_iqd: number | null
           id: string
           is_active: boolean
           name: string
@@ -15762,6 +15792,7 @@ export type Database = {
           court_id?: string | null
           days_of_week: number[]
           end_time: string
+          hourly_price_iqd?: number | null
           id?: string
           is_active?: boolean
           name: string
@@ -15775,6 +15806,7 @@ export type Database = {
           court_id?: string | null
           days_of_week?: number[]
           end_time?: string
+          hourly_price_iqd?: number | null
           id?: string
           is_active?: boolean
           name?: string
@@ -16612,6 +16644,7 @@ export type Database = {
       }
       reservations: {
         Row: {
+          arrived_at: string | null
           block_purpose: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
@@ -16640,8 +16673,10 @@ export type Database = {
           start_at: string
           status: Database["public"]["Enums"]["reservation_status"]
           venue_id: string
+          water_deducted_at: string | null
         }
         Insert: {
+          arrived_at?: string | null
           block_purpose?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
@@ -16672,8 +16707,10 @@ export type Database = {
           start_at: string
           status?: Database["public"]["Enums"]["reservation_status"]
           venue_id?: string
+          water_deducted_at?: string | null
         }
         Update: {
+          arrived_at?: string | null
           block_purpose?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
@@ -16704,6 +16741,7 @@ export type Database = {
           start_at?: string
           status?: Database["public"]["Enums"]["reservation_status"]
           venue_id?: string
+          water_deducted_at?: string | null
         }
         Relationships: [
           {
@@ -20263,6 +20301,8 @@ export type Database = {
         Row: {
           cancellation_window_hours: number
           cash_rounding_iqd: number
+          checkin_water_ingredient_id: string | null
+          checkin_water_qty: number
           closed_dates: string[]
           coach_max_open_private: number
           coach_share_bp: number
@@ -20307,6 +20347,8 @@ export type Database = {
         Insert: {
           cancellation_window_hours?: number
           cash_rounding_iqd?: number
+          checkin_water_ingredient_id?: string | null
+          checkin_water_qty?: number
           closed_dates?: string[]
           coach_max_open_private?: number
           coach_share_bp?: number
@@ -20351,6 +20393,8 @@ export type Database = {
         Update: {
           cancellation_window_hours?: number
           cash_rounding_iqd?: number
+          checkin_water_ingredient_id?: string | null
+          checkin_water_qty?: number
           closed_dates?: string[]
           coach_max_open_private?: number
           coach_share_bp?: number
@@ -21128,7 +21172,8 @@ export type Database = {
         | "refund_reversal"
         | "product_test"
         | "transfer"
-      order_service: "deliver" | "pickup"
+        | "checkin_water"
+      order_service: "deliver" | "pickup" | "takeaway"
       order_source: "guest_web" | "till"
       order_status: "sent" | "preparing" | "ready" | "served" | "voided"
       payment_method: "cash" | "card"
@@ -21326,8 +21371,9 @@ export const Constants = {
         "refund_reversal",
         "product_test",
         "transfer",
+        "checkin_water",
       ],
-      order_service: ["deliver", "pickup"],
+      order_service: ["deliver", "pickup", "takeaway"],
       order_source: ["guest_web", "till"],
       order_status: ["sent", "preparing", "ready", "served", "voided"],
       payment_method: ["cash", "card"],

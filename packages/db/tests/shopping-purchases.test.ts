@@ -370,6 +370,9 @@ describe.skipIf(!docker)('shopping list and purchases (rolled-back transactions)
       T('rec_wrong_folder', 'drv', `select app.record_purchase({{venue}}, '[{"label":"x","qty":1,"price_iqd":1}]'::jsonb, 1,
                                       null, {{receipt_steps}})`),
       T('rec_hc', 'hc', `select app.record_purchase({{venue}}, '[{"label":"x","qty":1,"price_iqd":1}]'::jsonb, 1, null, null)`),
+      // 0454: a driver cannot save without the receipt; a manager can.
+      T('rec_no_receipt', 'drv', `select app.record_purchase({{venue}}, '[{"label":"x","qty":1,"price_iqd":1}]'::jsonb, 1, null, null)`),
+      T('rec_mgr_no_receipt', 'manager', `select app.record_purchase({{venue}}, '[{"label":"x","qty":1,"price_iqd":1}]'::jsonb, 1, null, null)`),
       T('rec_mkt', 'mkt', `select app.record_purchase({{venue}}, '[{"label":"x","qty":1,"price_iqd":1}]'::jsonb, 1, null, null)`),
 
       T('rec', 'drv', `select app.record_purchase({{venue}}, ${LINES}, 69000, '  Al-Rasheed market ', {{receipt}},
@@ -474,6 +477,8 @@ describe.skipIf(!docker)('shopping list and purchases (rolled-back transactions)
     expect(refused(r, 'rec_price')).toBe('INVALID_AMOUNT:price_iqd');
     expect(refused(r, 'rec_total')).toBe('INVALID_AMOUNT:total_iqd');
     expect(refused(r, 'rec_nothing')).toBe('SHOPPING_LABEL_REQUIRED');
+    expect(refused(r, 'rec_no_receipt')).toBe('RECEIPT_REQUIRED:receipt_path');
+    ok(r, 'rec_mgr_no_receipt');
     expect(refused(r, 'rec_future')).toBe('INVALID_ARGUMENT:bought_at');
     expect(refused(r, 'rec_shop')).toBe('TEXT_TOO_LONG:shop');
     expect(refused(r, 'rec_foreign_receipt')).toBe('PHOTO_PATH_INVALID');
@@ -580,10 +585,12 @@ describe.skipIf(!docker)('shopping list and purchases (rolled-back transactions)
     const r = scenario([
       MK('drv', 'driver'),
       ING('milk', 'ml'), ING('flour', 'g'),
+      T('slot', 'drv', `select app.staff_media_slot({{venue}}, 'receipts', 'jpg')`),
+      RES('receipt', 'slot', 'path'),
       T('rec', 'drv', `select app.record_purchase({{venue}}, jsonb_build_array(
          jsonb_build_object('ingredient_id', {{milk}}, 'qty', 2000, 'price_iqd', 6000),
          jsonb_build_object('ingredient_id', {{flour}}, 'qty', 500, 'price_iqd', 1000),
-         jsonb_build_object('label', 'Straws', 'qty', 1, 'price_iqd', 500)), 7500, null, null)`),
+         jsonb_build_object('label', 'Straws', 'qty', 1, 'price_iqd', 500)), 7500, null, {{receipt}})`),
       RES('purchase', 'rec', 'purchase_id'),
       KEEP('l_milk', `select id::text from purchase_lines where purchase_id = {{purchase}}::uuid and ingredient_id = {{milk}}::uuid`),
       KEEP('l_flour', `select id::text from purchase_lines where purchase_id = {{purchase}}::uuid and ingredient_id = {{flour}}::uuid`),
@@ -635,8 +642,10 @@ describe.skipIf(!docker)('shopping list and purchases (rolled-back transactions)
   it('a purchase with nothing in stock is acknowledged line by line, never received', () => {
     const r = scenario([
       MK('drv', 'driver'),
+      T('slot', 'drv', `select app.staff_media_slot({{venue}}, 'receipts', 'jpg')`),
+      RES('receipt', 'slot', 'path'),
       T('rec', 'drv', `select app.record_purchase(null, '[{"label":"Bin bags","qty":3,"price_iqd":1500}]'::jsonb, 1500,
-                         null, null)`),
+                         null, {{receipt}})`),
       RES('purchase', 'rec', 'purchase_id'),
       KEEP('line', `select id::text from purchase_lines where purchase_id = {{purchase}}::uuid`),
       T('recv', 'manager', `select app.receive_purchase({{purchase}}, jsonb_build_array(
@@ -659,8 +668,10 @@ describe.skipIf(!docker)('shopping list and purchases (rolled-back transactions)
     const r = scenario([
       MK('drv', 'driver'),
       ING('flour', 'g'),
+      T('slot', 'drv', `select app.staff_media_slot({{venue}}, 'receipts', 'jpg')`),
+      RES('receipt', 'slot', 'path'),
       T('rec', 'drv', `select app.record_purchase({{venue}}, jsonb_build_array(
-         jsonb_build_object('ingredient_id', {{flour}}, 'qty', 1000, 'price_iqd', 3000)), 3000, null, null)`),
+         jsonb_build_object('ingredient_id', {{flour}}, 'qty', 1000, 'price_iqd', 3000)), 3000, null, {{receipt}})`),
       RES('purchase', 'rec', 'purchase_id'),
       KEEP('l_flour', `select id::text from purchase_lines where purchase_id = {{purchase}}::uuid`),
       T('recv_bad', 'manager', `select app.receive_purchase({{purchase}}, jsonb_build_array(

@@ -7,6 +7,7 @@ import { PageHeader } from '../../../components/kit';
 import { useLocale } from '../../../lib/i18n';
 import { CourtsAdmin } from './CourtsAdmin';
 import { RateRuleEditor } from '../RateRuleEditor';
+import { CheckinWaterPanel } from './CheckinWaterPanel';
 
 export function CourtsAndPrices() {
   const { tr } = useLocale();
@@ -16,6 +17,7 @@ export function CourtsAndPrices() {
       <div style={{ display: 'grid', gap: 'var(--tp-sp-4)' }}>
         <CourtsAdmin embedded />
         <RateRuleEditor embedded />
+        <CheckinWaterPanel />
       </div>
     </div>
   );

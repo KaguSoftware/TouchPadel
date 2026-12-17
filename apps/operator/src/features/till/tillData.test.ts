@@ -231,3 +231,14 @@ describe('orderDelivery — the tab panel\'s "Bring to…" row (0352)', () => {
     expect(orderDelivery({}, counter, 'Table', name, 'Court')).toEqual({ kind: 'noSpot' });
   });
 });
+
+describe('bookingActiveNow (item 8)', () => {
+  const now = Date.parse('2026-12-08T20:30:00Z');
+  it('lists a booking on court now, not one ended or still to come', async () => {
+    const { bookingActiveNow } = await import('./tillData');
+    expect(bookingActiveNow({ start_at: '2026-12-08T20:00:00Z', end_at: '2026-12-08T21:00:00Z' }, now)).toBe(true);
+    expect(bookingActiveNow({ start_at: '2026-12-08T19:00:00Z', end_at: '2026-12-08T20:30:00Z' }, now)).toBe(false);
+    expect(bookingActiveNow({ start_at: '2026-12-08T21:00:00Z', end_at: '2026-12-08T22:00:00Z' }, now)).toBe(false);
+    expect(bookingActiveNow({ start_at: '2026-12-08T20:00:00Z' }, now)).toBe(false);
+  });
+});

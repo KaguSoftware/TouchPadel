@@ -70,6 +70,8 @@ export function DeliveryDialog({
       });
       void queryClient.invalidateQueries({ queryKey: ['tab', tabId] });
       void queryClient.invalidateQueries({ queryKey: ['tabs'] });
+      // 0456: a table chosen for a paid order turns busy on the plan.
+      void queryClient.invalidateQueries({ queryKey: QK.activeCafeTables });
       onClose();
     } catch (e) {
       setError(e);
@@ -117,6 +119,7 @@ export function DeliveryDialog({
           options={[
             { value: 'deliver', icon: 'arrowEnd', label: tr('ws.cashier.till.basket.deliver'), testId: 'delivery-deliver' },
             { value: 'pickup', icon: 'package', label: tr('ws.cashier.till.basket.pickup'), testId: 'delivery-pickup' },
+            { value: 'takeaway', icon: 'package', label: tr('ws.cashier.till.basket.takeaway'), testId: 'delivery-takeaway' },
           ]}
         />
 

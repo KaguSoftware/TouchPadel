@@ -177,10 +177,11 @@ describe.skipIf(!docker)('purchase_delivery_confirm (rolled-back transactions)',
       MK('drv', 'driver'), MK('drv2', 'driver'), MK('mkt', 'marketing'),
       ...(['hb', 'bar', 'hc', 'chef'] as const).map((w) =>
         MK(w, { hb: 'head_barista', bar: 'barista', hc: 'head_chef', chef: 'chef' }[w])),
-      PHOTO('receipt', 'drv', 'receipts'),
+      PHOTO('receipt', 'drv', 'receipts'), PHOTO('receipt2', 'drv', 'receipts'), PHOTO('receipt3', 'drv', 'receipts'),
       T('p1', 'drv', buy('{{receipt}}')),
-      T('p2', 'drv', buy()),
-      T('p3', 'drv', buy()),
+      // 0454: a driver's purchase always carries its receipt.
+      T('p2', 'drv', buy('{{receipt2}}')),
+      T('p3', 'drv', buy('{{receipt3}}')),
       RES('p1', 'p1', 'purchase_id'), RES('p2', 'p2', 'purchase_id'), RES('p3', 'p3', 'purchase_id'),
       Q('push_before', `select to_jsonb(count(*)) from notification_outbox where created_at = now()`),
       T('first', 'drv', confirm('p1')),
@@ -225,7 +226,7 @@ describe.skipIf(!docker)('purchase_delivery_confirm (rolled-back transactions)',
     const p3 = ok<{ purchase_id: string }>(r, 'p3').purchase_id;
     expect(mine[p1]).toMatchObject({ receipt_path: expect.stringMatching(/\/receipts\//), delivered_at: first.delivered_at });
     expect(mine[p2]!.delivered_at).not.toBeNull();
-    expect(mine[p3]).toMatchObject({ status: 'done', receipt_path: null });
+    expect(mine[p3]).toMatchObject({ status: 'done', receipt_path: expect.stringMatching(/\/receipts\//) });
     type ToReceive = { purchases: Array<{ id: string; delivered_at: string | null; delivered_by_name: string | null }> };
     const tr = Object.fromEntries(ok<ToReceive>(r, 'to_receive').purchases.map((p) => [p.id, p]));
     expect(tr[p1]).toMatchObject({ delivered_by_name: 'PDC drv', delivered_at: first.delivered_at });
