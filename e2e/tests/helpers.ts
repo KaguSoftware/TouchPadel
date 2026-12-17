@@ -439,6 +439,19 @@ export async function passShiftGate(page: Page): Promise<void> {
   await expect(tender).toBeVisible();
 }
 
+/**
+ * Call right after a café tab is paid in full. Since 0456 (pay first, then
+ * send) the till asks where the last order goes ("Bring to…"): answer it as
+ * pickup, so nothing on the floor plan turns busy, and wait for it to close.
+ */
+export async function answerBringTo(page: Page): Promise<void> {
+  const bring = page.getByRole('dialog', { name: 'Bring to…' });
+  await expect(bring).toBeVisible();
+  await bring.getByTestId('delivery-pickup').click();
+  await bring.getByTestId('delivery-save').click();
+  await expect(bring).toBeHidden();
+}
+
 /** The station id the operator's browser bridge reports (apps/operator/src/ipc/bridge.ts). */
 export const BROWSER_STATION = 'DEV1';
 /** The seeded manager's PIN (packages/db/supabase/seed.sql). */

@@ -17,7 +17,7 @@ import { Button, ErrorText } from '../../components/ui';
 import { Kbd, SegmentedControl } from '../../components/kit';
 import { Icon } from '../../components/icons';
 import { basketLineEstimate, type BasketLine, type OrderService } from './tillData';
-import { BASKET_LIST_OPEN, kvRow, muted, numeric, reservedStatusLine, sectionTitle } from './tillStyles';
+import { BASKET_LIST_OPEN, BASKET_NOTE_BLOCK_SIZE, kvRow, muted, numeric, reservedStatusLine, sectionTitle } from './tillStyles';
 
 /** A − or + in a line's stepper: a compact square, little padding round the glyph. */
 const stepBtn: CSSProperties = {
@@ -381,6 +381,9 @@ export function Basket({
           aria-label={tr('ws.cashier.till.basket.orderNote')}
           data-testid="basket-order-note"
           style={{
+            // Fixed so BASKET_BLOCK_SIZE can reserve it exactly.
+            boxSizing: 'border-box',
+            blockSize: BASKET_NOTE_BLOCK_SIZE,
             font: 'inherit',
             fontSize: 'var(--tp-fs-sm)',
             paddingInline: 'var(--tp-sp-2)',

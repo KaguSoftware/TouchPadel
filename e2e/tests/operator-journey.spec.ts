@@ -32,6 +32,7 @@ import {
   voidOpenTabsByLabel,
   openCounterOrder,
   passShiftGate,
+  answerBringTo,
 } from './helpers';
 
 const TILL_TABLE = fixtureTableId(8); // T8
@@ -239,6 +240,8 @@ test.describe('operator journeys', () => {
     await expect(cash.getByText('2,000 IQD')).toBeVisible(); // change preview
     await cash.getByRole('button', { name: 'Record payment' }).click();
     await expect(cash).toBeHidden();
+    // Paid first, then sent (0456): the till asks where the order goes.
+    await answerBringTo(page);
 
     // ---- settled + change shown ------------------------------------------
     await expect(page.getByText('Tab settled.')).toBeVisible();
@@ -532,6 +535,7 @@ test.describe('operator journeys', () => {
     await cash.getByLabel('Tendered').fill('2500');
     await cash.getByRole('button', { name: 'Record payment' }).click();
     await expect(cash).toBeHidden();
+    await answerBringTo(page);
     await expect(page.getByText('Tab settled.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Refund', exact: true }).click();

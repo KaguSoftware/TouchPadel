@@ -46,7 +46,16 @@ const BASKET_SERVICE_ROW = 'var(--tp-touch) + 2 * var(--tp-sp-0) + 2px + var(--t
  * therefore claims its space before the first line exists and scrolls inside
  * it — the grid above never resizes for the length of a shift.
  */
-export const BASKET_BLOCK_SIZE = `calc(8.5rem + ${BASKET_SERVICE_ROW})`;
+/**
+ * The order note under the service row (0456): one touch-height box
+ * (BASKET_NOTE_BLOCK_SIZE, border-box) and the gap above it. Without it in the
+ * reserved height the folded basket stood taller than its spacer and covered
+ * the item grid's last row.
+ */
+export const BASKET_NOTE_BLOCK_SIZE = 'var(--tp-touch)';
+const BASKET_NOTE_ROW = `${BASKET_NOTE_BLOCK_SIZE} + var(--tp-sp-1-5)`;
+
+export const BASKET_BLOCK_SIZE = `calc(8.5rem + ${BASKET_SERVICE_ROW} + ${BASKET_NOTE_ROW})`;
 
 /** Lines the open basket shows before it starts scrolling. */
 export const BASKET_LIST_ROWS = 4;

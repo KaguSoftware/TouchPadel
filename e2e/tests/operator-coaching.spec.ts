@@ -548,8 +548,12 @@ test.describe('operator coaching', () => {
     await expect(row).toHaveCount(0, { timeout: 30_000 });
 
     // The day close counts the refund on the day it was made (C-31).
+    // Since the day close became tiles (2026-12-09), the lesson rows sit behind the
+    // Lessons tile, which opens the day's online and lesson money.
     await manager.goto(`${OPERATOR_URL}/admin/day-close`);
+    await manager.getByTestId('day-close-tile-lessons').click({ timeout: 30_000 });
     await expect(manager.getByText(C.dayClose.rows.deskRefunded).first()).toBeVisible({ timeout: 30_000 });
+    await manager.keyboard.press('Escape');
 
     // Statements: last month's statement of Coach Alpha, drafted by the service client. It needs a
     // lesson of last month: one booked and paid at the desk, then moved there.

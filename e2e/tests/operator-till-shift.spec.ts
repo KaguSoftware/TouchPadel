@@ -27,6 +27,7 @@ import {
   ensureOpenDay,
   fixtureTableId,
   passShiftGate,
+  answerBringTo,
   serviceClient,
   signedInClient,
   voidOpenTabsForTable,
@@ -155,6 +156,8 @@ test.describe('operator till shifts', () => {
     await cash.getByRole('button', { name: 'Exact amount' }).click();
     await cash.getByRole('button', { name: 'Record payment' }).click();
     await expect(cash).toBeHidden();
+    // Paid first, then sent (0456): the till asks where the order goes.
+    await answerBringTo(page);
 
     // The payment landed in her shift (the station's stamp, §2.9.3).
     const shift = await openShiftAtStation(svc);

@@ -280,6 +280,9 @@ const GUEST_DATA: Record<string, Record<string, Field>> = {
     block_purpose: n, protocol_run_id: n,
     // Coaching: the lesson a court row is for (guest_id NULL on such a row).
     lesson_id: n,
+    // 0454 (check-in water): when the desk marked the players arrived and when the
+    // booking's water left café stock. Timestamps only; identify nobody.
+    arrived_at: n, water_deducted_at: n,
   },
   reservation_series: {
     id: n, court_id: n, pattern: n, weekdays: n, start_time: n, duration_min: n,
