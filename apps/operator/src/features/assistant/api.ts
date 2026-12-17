@@ -28,6 +28,7 @@ import {
 } from '@touch/core/assistant/client';
 import { appRpc, toAppRpcError } from '../../lib/appRpc';
 import { callEdge, streamEdge, type StreamEdgeOptions } from '../../lib/edge';
+import type { ActionProposal } from '@touch/core/assistant/actions';
 import { supabase } from '../../lib/supabase';
 import { currentBranchId } from '../../lib/venueScope';
 
@@ -338,6 +339,25 @@ export async function rateMessage(messageId: string, rating: -1 | 0 | 1, note: s
 
 export function acceptJob(jobId: string, mode: JobMode): Promise<unknown> {
   return callEdge('assistant-job', { action: 'accept', job_id: jobId, mode }, { ttlMs: 0 });
+}
+
+/**
+ * The owner's press on an action card (assistant-action, 2026-12-17): Confirm
+ * runs the card's steps as the owner, Cancel closes it. Answers the card as
+ * stored after the press. 409 ACTION_NOT_PENDING when another press won,
+ * ACTION_EXPIRED after a day, 400 PIN_REQUIRED without a PIN on a PIN card.
+ */
+export function decideAction(
+  messageId: string,
+  proposalId: string,
+  decision: 'confirm' | 'cancel',
+  pin?: string,
+): Promise<{ status: string; proposal: ActionProposal }> {
+  return callEdge<Record<string, unknown>, { status: string; proposal: ActionProposal }>(
+    'assistant-action',
+    { action: decision, message_id: messageId, proposal_id: proposalId, ...(pin ? { pin } : {}), ...scopeField() },
+    { ttlMs: 0, retry: false },
+  );
 }
 
 export function cancelJob(jobId: string): Promise<unknown> {

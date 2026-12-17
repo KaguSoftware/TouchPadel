@@ -98,6 +98,13 @@ export const opErrorsCodesEn = {
   JOB_NOT_FOUND: 'That job no longer exists. Refresh the page.',
   // 0423: a paused job's records changed before Continue.
   JOB_DATA_CHANGED: 'The records changed since the job paused, so the parts already read no longer match. Cancel the job and ask the question again.',
+  // 2026-12-17: the assistant's action cards.
+  ACTION_NOT_PENDING: 'This card was already confirmed or cancelled.',
+  ACTION_EXPIRED: 'This card is more than a day old. Ask the assistant again.',
+  ACTION_STALE: 'The record changed since the card was made, so nothing was changed. Ask the assistant again.',
+  ACTION_UNKNOWN: 'This action is no longer available. Ask the assistant again.',
+  PIN_REQUIRED: 'Type your PIN to confirm this.',
+  STEP_INPUT_MISSING: 'An earlier step did not return what the next one needs, so the rest was not run.',
   COMPONENT_NOT_FOUND: 'That card no longer exists. Refresh the page.',
   COMPONENT_BUILTIN: 'Built-in cards cannot be archived.',
   COMPONENT_KEY_TAKEN: 'A built-in card already uses this name. Choose another.',

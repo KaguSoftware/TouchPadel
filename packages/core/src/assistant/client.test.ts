@@ -175,9 +175,11 @@ describe('stored rows', () => {
 
   it('reads sources in either saved shape and notices a job', () => {
     const item = { call_id: 'a', name: 'tool', args: {}, row_count: 1, ms: 2, route: null };
-    expect(sourcesOf([item, { job_id: 'j' }, 'junk'])).toEqual({ items: [item], scopes: [], jobIds: ['j'] });
-    expect(sourcesOf({ items: [item], scopes: ['money'] })).toEqual({ items: [item], scopes: ['money'], jobIds: [] });
-    expect(sourcesOf(null)).toEqual({ items: [], scopes: [], jobIds: [] });
+    expect(sourcesOf([item, { job_id: 'j' }, 'junk'])).toEqual({ items: [item], scopes: [], jobIds: ['j'], actions: [] });
+    const card = { id: 'p1', action: 'log_cost', lines: [{ label: 'Amount (IQD)', value: '5 IQD' }], status: 'proposed' };
+    expect(sourcesOf([item, { action: card }, { action: { id: 'broken' } }]).actions).toEqual([card]);
+    expect(sourcesOf({ items: [item], scopes: ['money'] })).toEqual({ items: [item], scopes: ['money'], jobIds: [], actions: [] });
+    expect(sourcesOf(null)).toEqual({ items: [], scopes: [], jobIds: [], actions: [] });
   });
 });
 

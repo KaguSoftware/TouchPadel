@@ -40,6 +40,7 @@
 
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { callerClient, createServiceClient } from '../_shared/supabase.ts';
+import { runFindActions, runLookup, runProposeAction } from '../_shared/assistant/actionRunners.ts';
 import { requireStaffRole } from '../_shared/auth.ts';
 import { handle, isUuid, json, KB, logError, readJsonBody } from '../_shared/http.ts';
 import { cleanedNotice, estimateTokens } from '../_shared/assistant/clean.ts';
@@ -469,6 +470,10 @@ Deno.serve(handle('assistant-chat', async (req) => {
    */
   const runTool = (spec: ToolSpec, resolved: Record<string, unknown>): Promise<Dispatched> => {
     if (spec.name === 'propose_job') return runProposeJob(ctx, provider, resolved, parsed.lang);
+    // The owner's actions (actionRunners.ts): read and propose only; Confirm runs them (assistant-action).
+    if (spec.name === 'find_actions') return Promise.resolve(runFindActions(ctx, spec, resolved));
+    if (spec.name === 'lookup') return runLookup(ctx, spec, resolved);
+    if (spec.name === 'propose_action') return runProposeAction(ctx, resolved);
     if (spec.kind === 'knowledge' || spec.kind === 'meta') return runKnowledgeOrMeta(ctx, spec, resolved);
     if (spec.name === 'posthog') return runPosthog(ctx, spec, resolved);
     if (spec.name === 'file_read') return runFileRead(ctx, spec, resolved);

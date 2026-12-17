@@ -4,6 +4,7 @@
     "analytics-insights": true,
     "analytics-posthog": true,
     "apple-revoke": true,
+    "assistant-action": true,
     "assistant-chat": true,
     "assistant-component": true,
     "assistant-free": true,

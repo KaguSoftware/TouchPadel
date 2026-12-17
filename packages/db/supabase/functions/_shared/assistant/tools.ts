@@ -1000,6 +1000,57 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     core: true,
     tokens_per_row: null,
   },
+  // ── Actions: the owner's writes, always confirmed (2026-12-17, actions.ts) ─
+  {
+    name: 'find_actions',
+    scope: 'howto',
+    kind: 'meta',
+    description:
+      'Find what you can DO for the owner (add a product, log a payment, receive a delivery, book or move a court, set a salary, refund, …): the matching actions with their arguments. Call this whenever the owner asks you to change, add, record, log, book, cancel or set something, then lookup the names, then propose_action. You never write anything yourself: the owner confirms every action on a card.',
+    route: null,
+    rpc: null,
+    args: { query: { type: 'string', description: 'What the owner wants done, in a few words (e.g. "log supplier payment", "add menu product").', required: true } },
+    result: { rows_path: 'actions' },
+    core: true,
+    tokens_per_row: null,
+  },
+  {
+    name: 'lookup',
+    scope: 'howto',
+    kind: 'meta',
+    description:
+      'Find a record by name to use in an action: a menu category, menu item, variant (a size with its price), ingredient, supplier, staff member, court, promotion, customer, customer tag, tax group or café table. Returns matches with handles. When several match, ask the owner which; when none, say so and offer to create it.',
+    route: null,
+    rpc: null,
+    args: {
+      kind: {
+        type: 'enum',
+        description: 'What to find.',
+        values: ['menu_category', 'menu_item', 'variant', 'ingredient', 'supplier', 'staff', 'court', 'promotion', 'customer', 'customer_tag', 'tax_group', 'cafe_table'],
+        required: true,
+      },
+      query: { type: 'string', description: 'The name or part of it, in English or Arabic; empty lists the first ones.' },
+    },
+    result: { rows_path: 'rows', id_keys: ['id'] },
+    core: true,
+    tokens_per_row: null,
+  },
+  {
+    name: 'propose_action',
+    scope: 'howto',
+    kind: 'meta',
+    description:
+      'Propose one action from find_actions with its arguments as JSON. Nothing runs: the owner sees a card with exactly what will change and confirms or cancels it. Use handles from lookup or earlier results for every id. Ask the owner first whenever something the action needs is unclear (an amount, money in or out, safe or bank, which item); never guess a number. After proposing, say in one short sentence what the card does; never say it is done.',
+    route: null,
+    rpc: null,
+    args: {
+      action: { type: 'string', description: 'The action name from find_actions.', required: true },
+      args: { type: 'object', description: "The action's arguments, as find_actions lists them.", required: true },
+    },
+    result: { rows_path: null },
+    core: true,
+    tokens_per_row: null,
+  },
   // ── Tournaments, open matches, loyalty (0328) ───────────────────────────
   {
     name: 'tournaments_summary',

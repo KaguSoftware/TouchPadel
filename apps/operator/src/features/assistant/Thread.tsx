@@ -36,6 +36,7 @@ import { formatTokens, formatUsd, priceFor, totalTokens } from '../../lib/assist
 import { QK, TERMINAL_JOB_STATUSES, acceptJob, fetchConversation, fetchConversationJobs, fetchMessages, fetchModels, fetchUsage, setScopes, sourcesOf, startSize, textOfContent, type JobEstimate, type JobMode, type MessageRow } from './api';
 import { Composer } from './Composer';
 import { JobEstimateCard } from './JobEstimateCard';
+import { ActionCard } from './ActionCard';
 import { JobProgress } from './JobProgress';
 import { Message } from './Message';
 import { feedbackView, useRateMessage, type RateOutcome } from './feedbackLogic';
@@ -799,6 +800,9 @@ export function Thread({
                     onRate={rate}
                   />
                   {below?.map((j) => estimateCard(estimateOf(j)))}
+                  {sourcesOf(m).actions.map((a) => (
+                    <ActionCard key={`action-${a.id}`} messageId={m.id} conversationId={conversationId} proposal={a} />
+                  ))}
                 </Fragment>
               );
             })}

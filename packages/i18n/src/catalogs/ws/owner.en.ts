@@ -1478,6 +1478,25 @@ export const ownerEn = {
     // The estimate card and the job's card, written for the owner (2026-11-12): what each
     // choice does, what it costs (the price is on its button), how long it takes, and
     // where the answer lands. No tokens, rows or chunks on the face of the card.
+    action: {
+      lead: 'Nothing changes until you confirm.',
+      confirm: 'Confirm',
+      cancel: 'Cancel',
+      pinLabel: 'Your PIN',
+      riskMoney: 'Money',
+      riskFinal: 'Hard to undo',
+      status: {
+        proposed: 'Waiting for you',
+        running: 'Running',
+        done: 'Done',
+        failed: 'Not done',
+        cancelled: 'Cancelled',
+        expired: 'Expired',
+      },
+      done: 'Done. It is in the system now.',
+      failed: 'Stopped at step {step} of {total}.',
+      partial: 'The first {done} step(s) were done before it stopped.',
+    },
     job: {
       title: 'This question needs a longer job',
       lead: 'To answer it, the assistant has to read {rows} records, more than one answer can hold. Choose how. Nothing runs and nothing is charged until you press.',

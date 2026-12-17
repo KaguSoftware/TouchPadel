@@ -12,8 +12,9 @@
  * the SQL migrations (0108–0114) for the rows. The edge function is also the
  * wall (`requireStaffRole(['owner'])`): nothing here decides who may ask.
  *
- * Pure: no imports, no DOM, no fetch, so vitest runs it under node.
+ * Pure: one type import (actions.ts), no DOM, no fetch, so vitest runs it under node.
  */
+import type { ActionProposal } from './actions';
 
 // ---------------------------------------------------------------------------
 // Rows (0108) and payloads (assistant-chat SSE, estimate.ts)
@@ -166,6 +167,8 @@ export interface StoredSources {
   items: SourceItem[];
   scopes: string[];
   jobIds: string[];
+  /** The action cards the turn proposed (actions.ts), as stored: status and result included. */
+  actions: ActionProposal[];
 }
 
 /**
@@ -174,12 +177,15 @@ export interface StoredSources {
  * `{items, scopes}` summary. Anything else reads as nothing.
  */
 export function sourcesOf(sources: unknown): StoredSources {
-  const out: StoredSources = { items: [], scopes: [], jobIds: [] };
+  const out: StoredSources = { items: [], scopes: [], jobIds: [], actions: [] };
   if (Array.isArray(sources)) {
     for (const item of sources) {
       if (!isRecord(item)) continue;
       if ('job_id' in item) {
         if (typeof item.job_id === 'string') out.jobIds.push(item.job_id);
+      } else if ('action' in item) {
+        const a = item.action;
+        if (isRecord(a) && typeof a.id === 'string' && typeof a.action === 'string' && Array.isArray(a.lines)) out.actions.push(a as unknown as ActionProposal);
       } else if (typeof item.name === 'string') {
         out.items.push(item as unknown as SourceItem);
       }

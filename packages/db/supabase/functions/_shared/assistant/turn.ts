@@ -77,6 +77,7 @@
  */
 import { CleanError, cleanedNotice, toolResultBlock, type Cleaned, type CleanedToolResult, type CleanStats } from './clean.ts';
 import type { JobEstimate, JobPlan } from './estimate.ts';
+import type { ActionProposal } from './actions.ts';
 import { gateAnswer, numbersIn, retryMessage, type GateResult } from './gate.ts';
 import { isUnknownHandle, resolveHandle, type HandleTable } from './handles.ts';
 import { checkScope } from './scopes.ts';
@@ -195,6 +196,8 @@ export interface Dispatched {
   row_count: number | null;
   /** Filled by propose_job only. */
   estimate?: JobEstimateDraft;
+  /** Filled by propose_action only: the card the owner confirms (actions.ts). */
+  action?: ActionProposal;
 }
 
 export function errorText(e: unknown): string {
@@ -317,6 +320,8 @@ export interface TurnState<B extends TurnBlock> {
   gateRetried: boolean;
   stopReason: string;
   jobEstimate: JobEstimateDraft | null;
+  /** The action cards this turn proposed (propose_action); stored on the message at persist. */
+  actionProposals: ActionProposal[];
 }
 
 export function newTurnState<B extends TurnBlock>(): TurnState<B> {
@@ -337,6 +342,7 @@ export function newTurnState<B extends TurnBlock>(): TurnState<B> {
     gateRetried: false,
     stopReason: 'end_turn',
     jobEstimate: null,
+    actionProposals: [],
   };
 }
 
@@ -388,7 +394,7 @@ export async function dispatchTool<B extends TurnBlock>(
   input: Pick<TurnInput<B>, 'scopes' | 'handles'>,
   deps: Pick<TurnDeps<B>, 'runTool' | 'emit' | 'now'>,
   block: ToolUse,
-): Promise<{ result: CleanedToolResult; estimate?: JobEstimateDraft }> {
+): Promise<{ result: CleanedToolResult; estimate?: JobEstimateDraft; action?: ActionProposal }> {
   const now = deps.now ?? Date.now;
   const started = now();
   const args = block.input && typeof block.input === 'object' && !Array.isArray(block.input) ? (block.input as Record<string, unknown>) : {};
@@ -421,7 +427,7 @@ export async function dispatchTool<B extends TurnBlock>(
   else state.allowed.push(...out.cleaned.numbers);
   state.sources.push(item);
   deps.emit('tool_end', { call_id: item.call_id, name: item.name, row_count: item.row_count, ms: item.ms, route: item.route, error: item.error, stats: item.stats });
-  return { result: toolResultBlock(block.id, out.cleaned, out.isError), estimate: out.estimate };
+  return { result: toolResultBlock(block.id, out.cleaned, out.isError), estimate: out.estimate, action: out.action };
 }
 
 /**
@@ -584,6 +590,15 @@ export async function runTurnLoop<B extends TurnBlock>(state: TurnState<B>, inpu
       if (proposed?.estimate) {
         state.jobEstimate = proposed.estimate;
         state.stopReason = 'job_proposed';
+        state.finalText = textOf(turn.content);
+        break;
+      }
+      // An action card ends the message too (actions.ts): nothing runs until
+      // the owner confirms it, so there is nothing more to answer this turn.
+      const cards = results.flatMap((r) => (r.action ? [r.action] : []));
+      if (cards.length) {
+        state.actionProposals = cards;
+        state.stopReason = 'action_proposed';
         state.finalText = textOf(turn.content);
         break;
       }

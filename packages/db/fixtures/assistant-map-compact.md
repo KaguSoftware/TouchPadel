@@ -249,6 +249,9 @@ describe: knowledge, howto
 page_lookup: knowledge, howto
 usage: meta, howto, /assistant/usage
 propose_job: meta, howto
+find_actions: meta, howto
+lookup: meta, howto
+propose_action: meta, howto
 tournaments_summary: aggregate, courts, /desk/tournaments
 report_matches: aggregate, courts, /reports/courts
 loyalty_summary: aggregate, customers, /admin/loyalty

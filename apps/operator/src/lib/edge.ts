@@ -29,6 +29,8 @@ export type EdgeFunctionName =
   | 'assistant-chat'
   | 'assistant-index'
   | 'assistant-job'
+  // The owner's Confirm on an assistant action card (2026-12-17).
+  | 'assistant-action'
   | 'assistant-component'
   // The free AI (owner call 2026-10-16): Groq, every staff role, no business data.
   | 'assistant-free'
@@ -186,6 +188,8 @@ export const EDGE_TIMEOUT_MS: Partial<Record<EdgeFunctionName, number | null>> =
   // to 50 s (jobRunner WALL_MS), so a shorter deadline called a job that was
   // still running and billing a failure.
   'assistant-job': 65_000,
+  // A card runs up to four RPCs in a row as the owner.
+  'assistant-action': 45_000,
   'assistant-index': 120_000,
   'telegram-diagnose': 30_000,
   'receipt-scan': 90_000,

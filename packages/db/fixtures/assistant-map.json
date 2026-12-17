@@ -1,5 +1,5 @@
 {
-  "generated_from": "29f5cab2fb8e264d16375856c41fa64e2aee7847",
+  "generated_from": "005a30b7d78cd27a284ec335664308c25f69abea",
   "chunks": [
     {
       "kind": "page",
@@ -2347,6 +2347,14 @@
     },
     {
       "kind": "rpc",
+      "ref": "rpc:find_actions",
+      "lang": "en",
+      "title": "tool find_actions",
+      "body": "Find what you can DO for the owner (add a product, log a payment, receive a delivery, book or move a court, set a salary, refund, …): the matching actions with their arguments. Call this whenever the owner asks you to change, add, record, log, book, cancel or set something, then lookup the names, then propose_action. You never write anything yourself: the owner confirms every action on a card.\nKind: meta. Scope: howto. Always loaded.\nNo page shows this directly.\nServed by the assistant-chat edge function itself.\nArguments:\n  query (string, required) — What the owner wants done, in a few words (e.g. \"log supplier payment\", \"add menu product\").\nResult: rows under \"actions\".",
+      "route": null
+    },
+    {
+      "kind": "rpc",
       "ref": "rpc:history_courts",
       "lang": "en",
       "title": "tool history_courts (part 1 of 2)",
@@ -2416,6 +2424,14 @@
       "title": "tool list_staff",
       "body": "Every staff account with role, active flag and whether a PIN is set. Never the PIN itself.\nKind: list. Scope: staff. Loaded on demand.\nSame numbers on the page: /admin/staff.\nDatabase function: app.list_staff (through app.assistant_run_tool).\nArguments: none.\nResult: the result is itself the row array; id columns id get handles.\nList tool: paged, at most 500 rows per call, countable for the job estimator.",
       "route": "/admin/staff"
+    },
+    {
+      "kind": "rpc",
+      "ref": "rpc:lookup",
+      "lang": "en",
+      "title": "tool lookup",
+      "body": "Find a record by name to use in an action: a menu category, menu item, variant (a size with its price), ingredient, supplier, staff member, court, promotion, customer, customer tag, tax group or café table. Returns matches with handles. When several match, ask the owner which; when none, say so and offer to create it.\nKind: meta. Scope: howto. Always loaded.\nNo page shows this directly.\nServed by the assistant-chat edge function itself.\nArguments:\n  kind (enum, required: menu_category | menu_item | variant | ingredient | supplier | staff | court | promotion | customer | customer_tag | tax_group | cafe_table) — What to find.\n  query (string) — The name or part of it, in English or Arabic; empty lists the first ones.\nResult: rows under \"rows\"; id columns id get handles.",
+      "route": null
     },
     {
       "kind": "rpc",
@@ -2520,6 +2536,14 @@
       "title": "tool posthog (part 3 of 3)",
       "body": "Guest engagement from the guest site (PostHog): one of the analytics page's templates — daily_engagement, funnel, peak_hours, abandoned_by_dwell, top_viewed_ite\n  from (date, required) — First business day of the range, YYYY-MM-DD.\n  to (date, required) — Last business day of the range, YYYY-MM-DD (inclusive).\n  limit (integer 1..100) — Rows for the \"top N\" templates, 1–100.\nResult: rows under \"rows\".",
       "route": "/analytics/cafe"
+    },
+    {
+      "kind": "rpc",
+      "ref": "rpc:propose_action",
+      "lang": "en",
+      "title": "tool propose_action",
+      "body": "Propose one action from find_actions with its arguments as JSON. Nothing runs: the owner sees a card with exactly what will change and confirms or cancels it. Use handles from lookup or earlier results for every id. Ask the owner first whenever something the action needs is unclear (an amount, money in or out, safe or bank, which item); never guess a number. After proposing, say in one short sentence what the card does; never say it is done.\nKind: meta. Scope: howto. Always loaded.\nNo page shows this directly.\nServed by the assistant-chat edge function itself.\nArguments:\n  action (string, required) — The action name from find_actions.\n  args (object, required) — The action's arguments, as find_actions lists them.\nResult: an object of aggregates (key/value lines).",
+      "route": null
     },
     {
       "kind": "rpc",
@@ -38035,6 +38059,14 @@
     },
     {
       "kind": "label",
+      "ref": "label:ws.owner.assistant#10",
+      "lang": "en",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts)",
+      "body": "usage.pricingCols.model: Model\nusage.pricingCols.input: Input\nusage.pricingCols.cacheWrite: Cache write\nusage.pricingCols.cacheRead: Cache read\nusage.pricingCols.output: Output\nusage.fallbackNote: A model missing from this table is priced at the blended fallback of {price} per million tokens.\nusage.blendedNote: Priced by the blended fallback: {models}.\nusage.searchNote: Each web search costs {price}, on top of tokens; it is inside the cost column.",
+      "route": "/panel"
+    },
+    {
+      "kind": "label",
       "ref": "label:ws.owner.assistant#2",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 1 of 4)",
@@ -38334,7 +38366,7 @@
       "ref": "label:ws.owner.assistant#6~4",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 4 of 4)",
-      "body": "message.errors.NOT_SAVED: كُتبت هذه الإجابة لكن تعذّر حفظها، فلن تجدها في المحادثة لاحقًا. اسأل مرة أخرى لتحتفظ بها.\nmodel.defaultTitle: النموذج الافتراضي للمحادثات الجديدة\nmodel.defaultLead: المحادثة التي لم يُحدَّد لها نموذج تجيب بهذا النموذج. أسعاره في الجدول أدناه.\nmodel.saved: حُفظ النموذج الافتراضي.\nmodel.notPriced: لا توجد أسعار لهذا النموذج في جدول التسعير، فلا يمكن احتساب كلفته. يُرجى إضافة أسعاره الأربعة أولًا.\nmodel.loading: جارٍ تحميل النماذج…\nmodel.none: لا توجد أسعار لأي نموذج في جدول التسعير، فلا يمكن طرح أي سؤال.\nmodel.free: المساعد المجاني\nmodel.claude: نماذج Claude\njob.title: يحتاج هذا السؤال إلى مهمة أطول",
+      "body": "message.errors.NOT_SAVED: كُتبت هذه الإجابة لكن تعذّر حفظها، فلن تجدها في المحادثة لاحقًا. اسأل مرة أخرى لتحتفظ بها.\nmodel.defaultTitle: النموذج الافتراضي للمحادثات الجديدة\nmodel.defaultLead: المحادثة التي لم يُحدَّد لها نموذج تجيب بهذا النموذج. أسعاره في الجدول أدناه.\nmodel.saved: حُفظ النموذج الافتراضي.\nmodel.notPriced: لا توجد أسعار لهذا النموذج في جدول التسعير، فلا يمكن احتساب كلفته. يُرجى إضافة أسعاره الأربعة أولًا.\nmodel.loading: جارٍ تحميل النماذج…\nmodel.none: لا توجد أسعار لأي نموذج في جدول التسعير، فلا يمكن طرح أي سؤال.\nmodel.free: المساعد المجاني\nmodel.claude: نماذج Claude\naction.lead: لن يتغيّر شيء قبل أن تؤكد.\naction.confirm: تأكيد",
       "route": "/panel"
     },
     {
@@ -38349,8 +38381,8 @@
       "kind": "label",
       "ref": "label:ws.owner.assistant#7",
       "lang": "ar",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 1 of 4)",
-      "body": "job.lead: للإجابة عنه يحتاج المساعد إلى قراءة عدد كبير من السجلات ({rows})، وهذا أكثر مما تتسع له إجابة واحدة. اختر الطريقة. لن يعمل شيء ولن يُحاسَب عليه شيء حتى تضغط.\njob.aggregate: أجب من المجاميع\njob.aggregateHint: موصى به. يستخدم مجاميع النادي الجاهزة بدلًا من كل سجل. إجابة عادية خلال ثوانٍ.\njob.aggregateAsk: أجب من أدوات الملخصات فقط: {tools}.\njob.live: اقرأ كل شيء الآن\njob.liveHint: يقرأ السجلات كلها ({rows}) الآن ويكتب إجابة واحدة، ويستغرق بضع دقائق. يمكنك إغلاق هذه اللوحة، لكن أبقِ التطبيق مفتوحًا حتى ينتهي.\njob.liveDisabled: أكبر من أن يُقرأ دفعة واحدة. شغّله في الخلفية بدلًا من ذلك.\njob.batch: شغّله في الخلفية",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 1 of 3)",
+      "body": "action.cancel: إلغاء\naction.pinLabel: رمزك السري\naction.riskMoney: مال\naction.riskFinal: يصعب التراجع عنه\naction.status.proposed: بانتظارك\naction.status.running: قيد التنفيذ\naction.status.done: تم\naction.status.failed: لم يتم\naction.status.cancelled: أُلغي\naction.status.expired: انتهت صلاحيته\naction.done: تم. أصبح في النظام الآن.\naction.failed: توقف عند الخطوة {step} من {total}.\naction.partial: تمّت أول {done} خطوة قبل التوقف.\njob.title: يحتاج هذا السؤال إلى مهمة أطول\njob.lead: للإجابة عنه يحتاج المساعد إلى قراءة عدد كبير من السجلات ({rows})، وهذا أكثر مما تتسع له إجابة واحدة. اختر الطريقة. لن يعمل شيء ولن يُحاسَب عليه شيء حتى تضغط.\njob.aggregate: أجب من المجاميع\njob.aggregateHint: موصى به. يستخدم مجاميع النادي الجاهزة بدلًا من كل سجل. إجابة عادية خلال ثوانٍ.",
       "route": "/panel"
     },
     {
@@ -38358,15 +38390,15 @@
       "ref": "label:ws.owner.assistant#7",
       "lang": "en",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 1 of 4)",
-      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\nmodel.free: Free AI\nmodel.claude: Claude models\njob.title: This question needs a longer job\njob.lead: To answer it, the assistant has to read {rows} records, more than one answer can hold. Choose how. Nothing runs and nothing is charged until you press.\njob.aggregate: Answer from the totals\njob.aggregateHint: Recommended. Uses the club’s ready-made totals instead of every record. A normal answer, in seconds.\njob.aggregateAsk: Answer from the aggregate tools only: {tools}.\njob.live: Read everything now",
+      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\nmodel.free: Free AI\nmodel.claude: Claude models\naction.lead: Nothing changes until you confirm.\naction.confirm: Confirm\naction.cancel: Cancel\naction.pinLabel: Your PIN\naction.riskMoney: Money\naction.riskFinal: Hard to undo\naction.status.proposed: Waiting for you\naction.status.running: Running\naction.status.done: Done\naction.status.failed: Not done\naction.status.cancelled: Cancelled\naction.status.expired: Expired\naction.done: Done. It is in the system now.\naction.failed: Stopped at step {step} of {total}.\naction.partial: The first {done} step(s) were done before it stopped.\njob.title: This question needs a longer job",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#7~2",
       "lang": "ar",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 4)",
-      "body": "job.lead: للإجابة عنه يحتاج المساعد إلى قراءة عدد كبير من السجلات ({rows})، وهذا أكثر مما تتسع له إجابة واحدة. اختر الطريقة. لن يعمل شيء ولن يُحاسَب عليه شيء حت\njob.liveDisabled: أكبر من أن يُقرأ دفعة واحدة. شغّله في الخلفية بدلًا من ذلك.\njob.batch: شغّله في الخلفية\njob.batchHint: القراءة الكاملة نفسها بكلفة أقل، وتجهز عادةً خلال ساعة. يمكنك إغلاق التطبيق، وستظهر الإجابة في هذه المحادثة عندما تجهز.\njob.notNow: ليس الآن\njob.high: قد تصل الكلفة إلى {price} إذا تبيّن أن السجلات أطول مما قيس.\njob.assumptions: طريقة التقدير\njob.firstChunk: عُدّ الجزء الأول بدقة. الرموز: {tokens}.\njob.fromPrice: من {price}\njob.fromPriceHint: هذا أقل ما يكلّفه. إنها إجابة عادية، فتُضاف إليه كلفة الكتابة وأي شيء آخر يقرؤه.\njob.perTool: {tool}: السجلات {rows} × الرموز {tokens} لكل سجل",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 3)",
+      "body": "action.cancel: إلغاء\njob.aggregate: أجب من المجاميع\njob.aggregateHint: موصى به. يستخدم مجاميع النادي الجاهزة بدلًا من كل سجل. إجابة عادية خلال ثوانٍ.\njob.aggregateAsk: أجب من أدوات الملخصات فقط: {tools}.\njob.live: اقرأ كل شيء الآن\njob.liveHint: يقرأ السجلات كلها ({rows}) الآن ويكتب إجابة واحدة، ويستغرق بضع دقائق. يمكنك إغلاق هذه اللوحة، لكن أبقِ التطبيق مفتوحًا حتى ينتهي.\njob.liveDisabled: أكبر من أن يُقرأ دفعة واحدة. شغّله في الخلفية بدلًا من ذلك.\njob.batch: شغّله في الخلفية\njob.batchHint: القراءة الكاملة نفسها بكلفة أقل، وتجهز عادةً خلال ساعة. يمكنك إغلاق التطبيق، وستظهر الإجابة في هذه المحادثة عندما تجهز.\njob.notNow: ليس الآن\njob.high: قد تصل الكلفة إلى {price} إذا تبيّن أن السجلات أطول مما قيس.\njob.assumptions: طريقة التقدير\njob.firstChunk: عُدّ الجزء الأول بدقة. الرموز: {tokens}.",
       "route": "/panel"
     },
     {
@@ -38374,15 +38406,15 @@
       "ref": "label:ws.owner.assistant#7~2",
       "lang": "en",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 2 of 4)",
-      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\njob.aggregateAsk: Answer from the aggregate tools only: {tools}.\njob.live: Read everything now\njob.liveHint: Reads all {rows} records now and writes one answer. Takes a few minutes. You can close this panel; keep the app open until it finishes.\njob.liveDisabled: Too big to read in one go. Run it in the background instead.\njob.batch: Run in the background\njob.batchHint: The same full reading for less. Usually ready within an hour. You can close the app: the answer appears in this chat when it is ready.\njob.notNow: Not now\njob.high: It could cost up to {price} if the records turn out longer than measured.\njob.assumptions: How this was estimated\njob.firstChunk: The first part was counted exactly: {tokens} tokens.",
+      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\naction.failed: Stopped at step {step} of {total}.\naction.partial: The first {done} step(s) were done before it stopped.\njob.title: This question needs a longer job\njob.lead: To answer it, the assistant has to read {rows} records, more than one answer can hold. Choose how. Nothing runs and nothing is charged until you press.\njob.aggregate: Answer from the totals\njob.aggregateHint: Recommended. Uses the club’s ready-made totals instead of every record. A normal answer, in seconds.\njob.aggregateAsk: Answer from the aggregate tools only: {tools}.\njob.live: Read everything now",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#7~3",
       "lang": "ar",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 3 of 4)",
-      "body": "job.lead: للإجابة عنه يحتاج المساعد إلى قراءة عدد كبير من السجلات ({rows})، وهذا أكثر مما تتسع له إجابة واحدة. اختر الطريقة. لن يعمل شيء ولن يُحاسَب عليه شيء حت\njob.fromPrice: من {price}\njob.fromPriceHint: هذا أقل ما يكلّفه. إنها إجابة عادية، فتُضاف إليه كلفة الكتابة وأي شيء آخر يقرؤه.\njob.perTool: {tool}: السجلات {rows} × الرموز {tokens} لكل سجل\njob.perToolEstimated: {tool}: السجلات {rows} × الرموز {tokens} لكل سجل (تقديري)\njob.accepted: بدأت المهمة.\njob.cancelled: أُلغيت المهمة.\njob.progressTitle: المهمة\njob.status.estimated: بانتظار اختيارك\njob.status.accepted: تبدأ الآن\njob.status.running: تقرأ\njob.status.reducing: تكتب الإجابة\njob.status.done: اكتملت\njob.status.failed: تعذّر التنفيذ\njob.status.cancelled: أُلغيت\njob.status.over_estimate: متوقفة بعد إنجاز جزء منها",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 3 of 3)",
+      "body": "action.cancel: إلغاء\njob.notNow: ليس الآن\njob.high: قد تصل الكلفة إلى {price} إذا تبيّن أن السجلات أطول مما قيس.\njob.assumptions: طريقة التقدير\njob.firstChunk: عُدّ الجزء الأول بدقة. الرموز: {tokens}.\njob.fromPrice: من {price}\njob.fromPriceHint: هذا أقل ما يكلّفه. إنها إجابة عادية، فتُضاف إليه كلفة الكتابة وأي شيء آخر يقرؤه.\njob.perTool: {tool}: السجلات {rows} × الرموز {tokens} لكل سجل\njob.perToolEstimated: {tool}: السجلات {rows} × الرموز {tokens} لكل سجل (تقديري)\njob.accepted: بدأت المهمة.\njob.cancelled: أُلغيت المهمة.\njob.progressTitle: المهمة\njob.status.estimated: بانتظار اختيارك\njob.status.accepted: تبدأ الآن\njob.status.running: تقرأ\njob.status.reducing: تكتب الإجابة\njob.status.done: اكتملت\njob.status.failed: تعذّر التنفيذ\njob.status.cancelled: أُلغيت",
       "route": "/panel"
     },
     {
@@ -38390,15 +38422,7 @@
       "ref": "label:ws.owner.assistant#7~3",
       "lang": "en",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 4)",
-      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\njob.high: It could cost up to {price} if the records turn out longer than measured.\njob.assumptions: How this was estimated\njob.firstChunk: The first part was counted exactly: {tokens} tokens.\njob.fromPrice: from {price}\njob.fromPriceHint: The least it costs. It is a normal answer, so the writing and anything else it reads come on top.\njob.perTool: {tool}: {rows} records × {tokens} tokens each\njob.perToolEstimated: {tool}: {rows} records × {tokens} tokens each (estimated)\njob.accepted: Job started\njob.cancelled: Job cancelled\njob.progressTitle: Job\njob.status.estimated: Waiting for your choice\njob.status.accepted: Starting\njob.status.running: Reading\njob.status.reducing: Writing the answer\njob.status.done: Done",
-      "route": "/panel"
-    },
-    {
-      "kind": "label",
-      "ref": "label:ws.owner.assistant#7~4",
-      "lang": "ar",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 4 of 4)",
-      "body": "job.lead: للإجابة عنه يحتاج المساعد إلى قراءة عدد كبير من السجلات ({rows})، وهذا أكثر مما تتسع له إجابة واحدة. اختر الطريقة. لن يعمل شيء ولن يُحاسَب عليه شيء حت\njob.status.running: تقرأ\njob.status.reducing: تكتب الإجابة\njob.status.done: اكتملت\njob.status.failed: تعذّر التنفيذ\njob.status.cancelled: أُلغيت\njob.status.over_estimate: متوقفة بعد إنجاز جزء منها\njob.chunks: الأجزاء المقروءة: {done} من {total}\njob.tokensSoFar: الكلفة حتى الآن: {price}\njob.paused.over_estimate: زادت كلفتها على التقدير بأكثر من الربع، فتوقفت. الأجزاء المقروءة: {done} من {total}. لا يُصرف شيء آخر وهي متوقفة.\njob.paused.time: نفد وقتها قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة.",
+      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\njob.aggregateAsk: Answer from the aggregate tools only: {tools}.\njob.live: Read everything now\njob.liveHint: Reads all {rows} records now and writes one answer. Takes a few minutes. You can close this panel; keep the app open until it finishes.\njob.liveDisabled: Too big to read in one go. Run it in the background instead.\njob.batch: Run in the background\njob.batchHint: The same full reading for less. Usually ready within an hour. You can close the app: the answer appears in this chat when it is ready.\njob.notNow: Not now\njob.high: It could cost up to {price} if the records turn out longer than measured.\njob.assumptions: How this was estimated\njob.firstChunk: The first part was counted exactly: {tokens} tokens.",
       "route": "/panel"
     },
     {
@@ -38406,7 +38430,7 @@
       "ref": "label:ws.owner.assistant#7~4",
       "lang": "en",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 4 of 4)",
-      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\njob.progressTitle: Job\njob.status.estimated: Waiting for your choice\njob.status.accepted: Starting\njob.status.running: Reading\njob.status.reducing: Writing the answer\njob.status.done: Done\njob.status.failed: Failed\njob.status.cancelled: Cancelled\njob.status.over_estimate: Paused, part done\njob.chunks: {done} of {total} parts read\njob.tokensSoFar: Spent so far: {price}",
+      "body": "model.none: No model has rates in the pricing table, so nothing can be asked.\njob.high: It could cost up to {price} if the records turn out longer than measured.\njob.assumptions: How this was estimated\njob.firstChunk: The first part was counted exactly: {tokens} tokens.\njob.fromPrice: from {price}\njob.fromPriceHint: The least it costs. It is a normal answer, so the writing and anything else it reads come on top.\njob.perTool: {tool}: {rows} records × {tokens} tokens each",
       "route": "/panel"
     },
     {
@@ -38414,15 +38438,15 @@
       "ref": "label:ws.owner.assistant#8",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 1 of 4)",
-      "body": "job.paused.cap: نفدت ميزانية المساعد أو حدّ اليوم قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة. تابِعها عندما تتوفر الميزانية.\njob.paused.stopped: توقفت فجأة قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة.\njob.resumeCost: الكلفة حتى الآن: {spent}. لإكمالها: نحو {rest}، وبحدٍّ أقصى {high}. لن تُدفع كلفة الأجزاء المقروءة مرة أخرى.\njob.resume: تابِعها في الخلفية\njob.resumeHint: تقرأ الأجزاء المتبقية فقط، وبكلفة أقل. يمكنك إغلاق التطبيق، وستظهر الإجابة في هذه المحادثة، عادةً خلال ساعة.\njob.resumeLive: تابِعها الآن\njob.resumeLiveHint: تقرأ الأجزاء المتبقية فقط الآن، ثم تكتب الإجابة. أبقِ التطبيق مفتوحًا حتى تنتهي.",
+      "body": "job.status.over_estimate: متوقفة بعد إنجاز جزء منها\njob.chunks: الأجزاء المقروءة: {done} من {total}\njob.tokensSoFar: الكلفة حتى الآن: {price}\njob.paused.over_estimate: زادت كلفتها على التقدير بأكثر من الربع، فتوقفت. الأجزاء المقروءة: {done} من {total}. لا يُصرف شيء آخر وهي متوقفة.\njob.paused.time: نفد وقتها قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة.\njob.paused.cap: نفدت ميزانية المساعد أو حدّ اليوم قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة. تابِعها عندما تتوفر الميزانية.\njob.paused.stopped: توقفت فجأة قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة.\njob.resumeCost: الكلفة حتى الآن: {spent}. لإكمالها: نحو {rest}، وبحدٍّ أقصى {high}. لن تُدفع كلفة الأجزاء المقروءة مرة أخرى.",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#8",
       "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 1 of 5)",
-      "body": "job.paused.over_estimate: It cost more than a quarter over the estimate, so it paused. Parts read: {done} of {total}. Nothing more is spent while it waits.\njob.paused.time: It ran out of time before it finished. Parts read: {done} of {total}. They are kept.\njob.paused.cap: The assistant budget or today’s limit ran out before it finished. Parts read: {done} of {total}. They are kept; continue once there is budget.\njob.paused.stopped: It stopped unexpectedly before it finished. Parts read: {done} of {total}. They are kept.",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 1 of 4)",
+      "body": "job.perToolEstimated: {tool}: {rows} records × {tokens} tokens each (estimated)\njob.accepted: Job started\njob.cancelled: Job cancelled\njob.progressTitle: Job\njob.status.estimated: Waiting for your choice\njob.status.accepted: Starting\njob.status.running: Reading\njob.status.reducing: Writing the answer\njob.status.done: Done\njob.status.failed: Failed\njob.status.cancelled: Cancelled\njob.status.over_estimate: Paused, part done\njob.chunks: {done} of {total} parts read\njob.tokensSoFar: Spent so far: {price}\njob.paused.over_estimate: It cost more than a quarter over the estimate, so it paused. Parts read: {done} of {total}. Nothing more is spent while it waits.",
       "route": "/panel"
     },
     {
@@ -38430,15 +38454,15 @@
       "ref": "label:ws.owner.assistant#8~2",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 4)",
-      "body": "job.paused.cap: نفدت ميزانية المساعد أو حدّ اليوم قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة. تابِعها عندما تتوفر الميزانية.\njob.resumeLive: تابِعها الآن\njob.resumeLiveHint: تقرأ الأجزاء المتبقية فقط الآن، ثم تكتب الإجابة. أبقِ التطبيق مفتوحًا حتى تنتهي.\njob.resumed: تستمر المهمة.\njob.expired: انتظرت سبعة أيام دون أن تختار شيئًا، فأُغلقت. اطرح السؤال مرة أخرى لتبدأ مهمة جديدة.\njob.batchWaiting: تعمل في الخلفية. يمكنك إغلاق التطبيق، وستظهر الإجابة في هذه المحادثة، عادةً خلال ساعة.\njob.doneNote: اكتملت المهمة. الإجابة في المحادثة.\njob.doneAway: اكتملت منذ آخر مرة نظرت فيها. إجابتها في هذه المحادثة.\njob.errors.TIMEOUT: نفد وقتها بعد أن أنجزت جزءًا من العمل. اطرح السؤال مرة أخرى واختر «شغّله في الخلفية»، فلديه الوقت الكافي ليكتمل.",
+      "body": "job.status.over_estimate: متوقفة بعد إنجاز جزء منها\njob.resumeCost: الكلفة حتى الآن: {spent}. لإكمالها: نحو {rest}، وبحدٍّ أقصى {high}. لن تُدفع كلفة الأجزاء المقروءة مرة أخرى.\njob.resume: تابِعها في الخلفية\njob.resumeHint: تقرأ الأجزاء المتبقية فقط، وبكلفة أقل. يمكنك إغلاق التطبيق، وستظهر الإجابة في هذه المحادثة، عادةً خلال ساعة.\njob.resumeLive: تابِعها الآن\njob.resumeLiveHint: تقرأ الأجزاء المتبقية فقط الآن، ثم تكتب الإجابة. أبقِ التطبيق مفتوحًا حتى تنتهي.\njob.resumed: تستمر المهمة.\njob.expired: انتظرت سبعة أيام دون أن تختار شيئًا، فأُغلقت. اطرح السؤال مرة أخرى لتبدأ مهمة جديدة.\njob.batchWaiting: تعمل في الخلفية. يمكنك إغلاق التطبيق، وستظهر الإجابة في هذه المحادثة، عادةً خلال ساعة.\njob.doneNote: اكتملت المهمة. الإجابة في المحادثة.",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#8~2",
       "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 2 of 5)",
-      "body": "job.paused.over_estimate: It cost more than a quarter over the estimate, so it paused. Parts read: {done} of {total}. Nothing more is spent while it waits.\njob.paused.stopped: It stopped unexpectedly before it finished. Parts read: {done} of {total}. They are kept.\njob.resumeCost: Spent so far: {spent}. To finish: about {rest}, at most {high}. The parts already read are not paid for again.\njob.resume: Continue in the background\njob.resumeHint: Reads only the parts left, for less. You can close the app: the answer appears in this chat, usually within an hour.\njob.resumeLive: Continue now\njob.resumeLiveHint: Reads only the parts left, now, and writes the answer. Keep the app open until it finishes.\njob.resumed: The job continues.",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 2 of 4)",
+      "body": "job.perToolEstimated: {tool}: {rows} records × {tokens} tokens each (estimated)\njob.tokensSoFar: Spent so far: {price}\njob.paused.over_estimate: It cost more than a quarter over the estimate, so it paused. Parts read: {done} of {total}. Nothing more is spent while it waits.\njob.paused.time: It ran out of time before it finished. Parts read: {done} of {total}. They are kept.\njob.paused.cap: The assistant budget or today’s limit ran out before it finished. Parts read: {done} of {total}. They are kept; continue once there is budget.\njob.paused.stopped: It stopped unexpectedly before it finished. Parts read: {done} of {total}. They are kept.\njob.resumeCost: Spent so far: {spent}. To finish: about {rest}, at most {high}. The parts already read are not paid for again.",
       "route": "/panel"
     },
     {
@@ -38446,15 +38470,15 @@
       "ref": "label:ws.owner.assistant#8~3",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 3 of 4)",
-      "body": "job.paused.cap: نفدت ميزانية المساعد أو حدّ اليوم قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة. تابِعها عندما تتوفر الميزانية.\njob.errors.TIMEOUT: نفد وقتها بعد أن أنجزت جزءًا من العمل. اطرح السؤال مرة أخرى واختر «شغّله في الخلفية»، فلديه الوقت الكافي ليكتمل.\njob.errors.UNKNOWN: توقفت المهمة قبل أن تكتب الإجابة. اطرح السؤال مرة أخرى لتبدأ مهمة جديدة.\njob.cancel: إلغاء المهمة\njob.cancelTitle: إلغاء هذه المهمة؟\njob.cancelBody: ما صُرف حتى الآن لا يُسترد، ولن تُكتب أي إجابة.\nusage.title: استخدام المساعد وخياراته\nusage.lead: كلفة المساعد موزّعة حسب اليوم ونوع الرمز. الأسعار من جدول أسعار المكان، والسقف المعروض هو نفسه الذي يرفض الأسئلة.\nusage.open: الاستخدام والخيارات\nusage.back: العودة إلى المساعد\nusage.prev: الشهر السابق\nusage.next: الشهر التالي\nusage.cols.date: اليوم",
+      "body": "job.status.over_estimate: متوقفة بعد إنجاز جزء منها\njob.batchWaiting: تعمل في الخلفية. يمكنك إغلاق التطبيق، وستظهر الإجابة في هذه المحادثة، عادةً خلال ساعة.\njob.doneNote: اكتملت المهمة. الإجابة في المحادثة.\njob.doneAway: اكتملت منذ آخر مرة نظرت فيها. إجابتها في هذه المحادثة.\njob.errors.TIMEOUT: نفد وقتها بعد أن أنجزت جزءًا من العمل. اطرح السؤال مرة أخرى واختر «شغّله في الخلفية»، فلديه الوقت الكافي ليكتمل.\njob.errors.UNKNOWN: توقفت المهمة قبل أن تكتب الإجابة. اطرح السؤال مرة أخرى لتبدأ مهمة جديدة.\njob.cancel: إلغاء المهمة\njob.cancelTitle: إلغاء هذه المهمة؟\njob.cancelBody: ما صُرف حتى الآن لا يُسترد، ولن تُكتب أي إجابة.\nusage.title: استخدام المساعد وخياراته\nusage.lead: كلفة المساعد موزّعة حسب اليوم ونوع الرمز. الأسعار من جدول أسعار المكان، والسقف المعروض هو نفسه الذي يرفض الأسئلة.",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#8~3",
       "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 5)",
-      "body": "job.paused.over_estimate: It cost more than a quarter over the estimate, so it paused. Parts read: {done} of {total}. Nothing more is spent while it waits.\njob.resumeLive: Continue now\njob.resumeLiveHint: Reads only the parts left, now, and writes the answer. Keep the app open until it finishes.\njob.resumed: The job continues.\njob.expired: It waited 7 days without a choice, so it was closed. Ask the question again to start a new one.\njob.batchWaiting: Running in the background. You can close the app; the answer appears in this chat, usually within an hour.\njob.doneNote: Finished. The answer is in the chat.\njob.doneAway: Finished since you last looked. Its answer is in this chat.",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 4)",
+      "body": "job.perToolEstimated: {tool}: {rows} records × {tokens} tokens each (estimated)\njob.resumeCost: Spent so far: {spent}. To finish: about {rest}, at most {high}. The parts already read are not paid for again.\njob.resume: Continue in the background\njob.resumeHint: Reads only the parts left, for less. You can close the app: the answer appears in this chat, usually within an hour.\njob.resumeLive: Continue now\njob.resumeLiveHint: Reads only the parts left, now, and writes the answer. Keep the app open until it finishes.\njob.resumed: The job continues.\njob.expired: It waited 7 days without a choice, so it was closed. Ask the question again to start a new one.\njob.batchWaiting: Running in the background. You can close the app; the answer appears in this chat, usually within an hour.",
       "route": "/panel"
     },
     {
@@ -38462,63 +38486,71 @@
       "ref": "label:ws.owner.assistant#8~4",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 4 of 4)",
-      "body": "job.paused.cap: نفدت ميزانية المساعد أو حدّ اليوم قبل أن تكتمل. الأجزاء المقروءة: {done} من {total}، وهي محفوظة. تابِعها عندما تتوفر الميزانية.\nusage.open: الاستخدام والخيارات\nusage.back: العودة إلى المساعد\nusage.prev: الشهر السابق\nusage.next: الشهر التالي\nusage.cols.date: اليوم\nusage.cols.requests: الأسئلة\nusage.cols.calls: استدعاءات النموذج\nusage.cols.input: إدخال\nusage.cols.cacheWrite: كتابة الذاكرة المؤقتة\nusage.cols.cacheRead: قراءة الذاكرة المؤقتة\nusage.cols.output: إخراج\nusage.cols.searches: عمليات البحث في الويب\nusage.cols.cost: الكلفة\nusage.totals: مجموع الشهر\nusage.empty: لم يُطرح أي سؤال هذا الشهر.",
+      "body": "job.status.over_estimate: متوقفة بعد إنجاز جزء منها\nusage.title: استخدام المساعد وخياراته\nusage.lead: كلفة المساعد موزّعة حسب اليوم ونوع الرمز. الأسعار من جدول أسعار المكان، والسقف المعروض هو نفسه الذي يرفض الأسئلة.\nusage.open: الاستخدام والخيارات\nusage.back: العودة إلى المساعد\nusage.prev: الشهر السابق\nusage.next: الشهر التالي",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#8~4",
       "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 4 of 5)",
-      "body": "job.paused.over_estimate: It cost more than a quarter over the estimate, so it paused. Parts read: {done} of {total}. Nothing more is spent while it waits.\njob.doneNote: Finished. The answer is in the chat.\njob.doneAway: Finished since you last looked. Its answer is in this chat.\njob.errors.TIMEOUT: It ran out of time with part of the work done. Ask the question again and choose Run in the background, which has the time to finish.\njob.errors.UNKNOWN: The job stopped before it could write the answer. Ask the question again to start a new one.\njob.cancel: Cancel job\njob.cancelTitle: Cancel this job?\njob.cancelBody: What it has cost so far stays spent, and no answer is written.\nusage.title: Assistant usage and options",
-      "route": "/panel"
-    },
-    {
-      "kind": "label",
-      "ref": "label:ws.owner.assistant#8~5",
-      "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 5 of 5)",
-      "body": "job.paused.over_estimate: It cost more than a quarter over the estimate, so it paused. Parts read: {done} of {total}. Nothing more is spent while it waits.\njob.cancel: Cancel job\njob.cancelTitle: Cancel this job?\njob.cancelBody: What it has cost so far stays spent, and no answer is written.\nusage.title: Assistant usage and options\nusage.lead: What the assistant cost, by day and by token kind. Prices come from the venue’s pricing table; the cap is the same one that refuses a question.\nusage.open: Usage and options",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 4 of 4)",
+      "body": "job.perToolEstimated: {tool}: {rows} records × {tokens} tokens each (estimated)\njob.batchWaiting: Running in the background. You can close the app; the answer appears in this chat, usually within an hour.\njob.doneNote: Finished. The answer is in the chat.\njob.doneAway: Finished since you last looked. Its answer is in this chat.",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#9",
       "lang": "ar",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 1 of 2)",
-      "body": "usage.cap: السقف الشهري\nusage.capLine: أُنفق {spent} من {cap}\nusage.capNone: لم يُحدَّد سقف شهري.\nusage.capEdit: تغيير السقف\nusage.capEditTitle: تغيير السقف الشهري\nusage.capField: السقف الشهري الجديد (دولار)\nusage.capHint: أكثر من 0 دولار وحتى 10,000 دولار. عندما يبلغ إنفاق الشهر السقف، يرفض المساعد الأسئلة حتى الشهر التالي.\nusage.capInvalid: المبلغ غير صالح. يجب أن يكون أكبر من 0 ولا يتجاوز 10,000.\nusage.capSame: هذا هو السقف الحالي.\nusage.capReview: مراجعة التغيير\nusage.capConfirmTitle: تطبيق السقف الشهري الجديد؟\nusage.capConfirmBody: يتغيّر السقف من {from} إلى {to}، ويسري من السؤال التالي.\nusage.capConfirmBelow: أُنفق هذا الشهر {spent}، وهو يبلغ السقف الجديد، فستُرفض الأسئلة حتى الشهر التالي أو حتى يُرفع السقف.\nusage.capApply: تطبيق السقف الجديد",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 1 of 3)",
+      "body": "usage.cols.date: اليوم\nusage.cols.requests: الأسئلة\nusage.cols.calls: استدعاءات النموذج\nusage.cols.input: إدخال\nusage.cols.cacheWrite: كتابة الذاكرة المؤقتة\nusage.cols.cacheRead: قراءة الذاكرة المؤقتة\nusage.cols.output: إخراج\nusage.cols.searches: عمليات البحث في الويب\nusage.cols.cost: الكلفة\nusage.totals: مجموع الشهر\nusage.empty: لم يُطرح أي سؤال هذا الشهر.\nusage.cap: السقف الشهري\nusage.capLine: أُنفق {spent} من {cap}\nusage.capNone: لم يُحدَّد سقف شهري.\nusage.capEdit: تغيير السقف\nusage.capEditTitle: تغيير السقف الشهري\nusage.capField: السقف الشهري الجديد (دولار)\nusage.capHint: أكثر من 0 دولار وحتى 10,000 دولار. عندما يبلغ إنفاق الشهر السقف، يرفض المساعد الأسئلة حتى الشهر التالي.\nusage.capInvalid: المبلغ غير صالح. يجب أن يكون أكبر من 0 ولا يتجاوز 10,000.",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#9",
       "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 1 of 3)",
-      "body": "usage.back: Back to the assistant\nusage.prev: Previous month\nusage.next: Next month\nusage.cols.date: Day\nusage.cols.requests: Questions\nusage.cols.calls: Model calls\nusage.cols.input: Input\nusage.cols.cacheWrite: Cache write\nusage.cols.cacheRead: Cache read\nusage.cols.output: Output\nusage.cols.searches: Web searches\nusage.cols.cost: Cost\nusage.totals: Month total\nusage.empty: Nothing was asked this month.\nusage.cap: Monthly cap\nusage.capLine: {spent} of {cap} used\nusage.capNone: No monthly cap is set.\nusage.capEdit: Change cap\nusage.capEditTitle: Change the monthly cap\nusage.capField: New monthly cap (USD)\nusage.capHint: More than $0 and at most $10,000. Once the month’s spend reaches the cap, the assistant refuses questions until the next month.",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 1 of 4)",
+      "body": "job.errors.TIMEOUT: It ran out of time with part of the work done. Ask the question again and choose Run in the background, which has the time to finish.\njob.errors.UNKNOWN: The job stopped before it could write the answer. Ask the question again to start a new one.\njob.cancel: Cancel job\njob.cancelTitle: Cancel this job?\njob.cancelBody: What it has cost so far stays spent, and no answer is written.\nusage.title: Assistant usage and options\nusage.lead: What the assistant cost, by day and by token kind. Prices come from the venue’s pricing table; the cap is the same one that refuses a question.\nusage.open: Usage and options",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#9~2",
       "lang": "ar",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 2)",
-      "body": "usage.cap: السقف الشهري\nusage.capConfirmBelow: أُنفق هذا الشهر {spent}، وهو يبلغ السقف الجديد، فستُرفض الأسئلة حتى الشهر التالي أو حتى يُرفع السقف.\nusage.capApply: تطبيق السقف الجديد\nusage.capSaved: ضُبط السقف الشهري على {cap}.\nusage.dailyLimit: الحد اليومي للأسئلة: {n}\nusage.pricingTitle: الأسعار (دولار لكل مليون رمز)\nusage.pricingCols.model: النموذج\nusage.pricingCols.input: إدخال\nusage.pricingCols.cacheWrite: كتابة الذاكرة المؤقتة\nusage.pricingCols.cacheRead: قراءة الذاكرة المؤقتة\nusage.pricingCols.output: إخراج\nusage.fallbackNote: النموذج غير المدرج في هذا الجدول يُسعَّر بالسعر الاحتياطي المتوسط، وهو {price} لكل مليون رمز.\nusage.blendedNote: التسعير بالسعر الاحتياطي المتوسط: {models}.\nusage.searchNote: كل عملية بحث في الويب تكلّف {price} إضافةً إلى الرموز، وهي محسوبة ضمن عمود الكلفة.",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 3)",
+      "body": "usage.cols.date: اليوم\nusage.capHint: أكثر من 0 دولار وحتى 10,000 دولار. عندما يبلغ إنفاق الشهر السقف، يرفض المساعد الأسئلة حتى الشهر التالي.\nusage.capInvalid: المبلغ غير صالح. يجب أن يكون أكبر من 0 ولا يتجاوز 10,000.\nusage.capSame: هذا هو السقف الحالي.\nusage.capReview: مراجعة التغيير\nusage.capConfirmTitle: تطبيق السقف الشهري الجديد؟\nusage.capConfirmBody: يتغيّر السقف من {from} إلى {to}، ويسري من السؤال التالي.\nusage.capConfirmBelow: أُنفق هذا الشهر {spent}، وهو يبلغ السقف الجديد، فستُرفض الأسئلة حتى الشهر التالي أو حتى يُرفع السقف.\nusage.capApply: تطبيق السقف الجديد\nusage.capSaved: ضُبط السقف الشهري على {cap}.\nusage.dailyLimit: الحد اليومي للأسئلة: {n}\nusage.pricingTitle: الأسعار (دولار لكل مليون رمز)\nusage.pricingCols.model: النموذج\nusage.pricingCols.input: إدخال",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#9~2",
       "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 2 of 3)",
-      "body": "usage.back: Back to the assistant\nusage.capField: New monthly cap (USD)\nusage.capHint: More than $0 and at most $10,000. Once the month’s spend reaches the cap, the assistant refuses questions until the next month.\nusage.capInvalid: Enter an amount more than 0 and at most 10,000.\nusage.capSame: That is already the cap.\nusage.capReview: Review change\nusage.capConfirmTitle: Apply the new monthly cap?\nusage.capConfirmBody: The cap changes from {from} to {to}. It applies from the next question.\nusage.capConfirmBelow: This month has already spent {spent}, which reaches the new cap, so questions will be refused until next month or until the cap is raised.\nusage.capApply: Apply new cap\nusage.capSaved: Monthly cap set to {cap}.\nusage.dailyLimit: Daily limit: {n} questions",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 2 of 4)",
+      "body": "job.errors.TIMEOUT: It ran out of time with part of the work done. Ask the question again and choose Run in the background, which has the time to finish.\nusage.lead: What the assistant cost, by day and by token kind. Prices come from the venue’s pricing table; the cap is the same one that refuses a question.\nusage.open: Usage and options\nusage.back: Back to the assistant\nusage.prev: Previous month\nusage.next: Next month\nusage.cols.date: Day\nusage.cols.requests: Questions\nusage.cols.calls: Model calls\nusage.cols.input: Input\nusage.cols.cacheWrite: Cache write\nusage.cols.cacheRead: Cache read\nusage.cols.output: Output\nusage.cols.searches: Web searches\nusage.cols.cost: Cost\nusage.totals: Month total\nusage.empty: Nothing was asked this month.\nusage.cap: Monthly cap",
+      "route": "/panel"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.owner.assistant#9~3",
+      "lang": "ar",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 3 of 3)",
+      "body": "usage.cols.date: اليوم\nusage.dailyLimit: الحد اليومي للأسئلة: {n}\nusage.pricingTitle: الأسعار (دولار لكل مليون رمز)\nusage.pricingCols.model: النموذج\nusage.pricingCols.input: إدخال\nusage.pricingCols.cacheWrite: كتابة الذاكرة المؤقتة\nusage.pricingCols.cacheRead: قراءة الذاكرة المؤقتة\nusage.pricingCols.output: إخراج\nusage.fallbackNote: النموذج غير المدرج في هذا الجدول يُسعَّر بالسعر الاحتياطي المتوسط، وهو {price} لكل مليون رمز.\nusage.blendedNote: التسعير بالسعر الاحتياطي المتوسط: {models}.\nusage.searchNote: كل عملية بحث في الويب تكلّف {price} إضافةً إلى الرموز، وهي محسوبة ضمن عمود الكلفة.",
       "route": "/panel"
     },
     {
       "kind": "label",
       "ref": "label:ws.owner.assistant#9~3",
       "lang": "en",
-      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 3)",
-      "body": "usage.back: Back to the assistant\nusage.capApply: Apply new cap\nusage.capSaved: Monthly cap set to {cap}.\nusage.dailyLimit: Daily limit: {n} questions\nusage.pricingTitle: Pricing (USD per million tokens)\nusage.pricingCols.model: Model\nusage.pricingCols.input: Input\nusage.pricingCols.cacheWrite: Cache write\nusage.pricingCols.cacheRead: Cache read\nusage.pricingCols.output: Output\nusage.fallbackNote: A model missing from this table is priced at the blended fallback of {price} per million tokens.\nusage.blendedNote: Priced by the blended fallback: {models}.\nusage.searchNote: Each web search costs {price}, on top of tokens; it is inside the cost column.",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 4)",
+      "body": "job.errors.TIMEOUT: It ran out of time with part of the work done. Ask the question again and choose Run in the background, which has the time to finish.\nusage.cols.output: Output\nusage.cols.searches: Web searches\nusage.cols.cost: Cost\nusage.totals: Month total\nusage.empty: Nothing was asked this month.\nusage.cap: Monthly cap\nusage.capLine: {spent} of {cap} used\nusage.capNone: No monthly cap is set.\nusage.capEdit: Change cap\nusage.capEditTitle: Change the monthly cap\nusage.capField: New monthly cap (USD)\nusage.capHint: More than $0 and at most $10,000. Once the month’s spend reaches the cap, the assistant refuses questions until the next month.\nusage.capInvalid: Enter an amount more than 0 and at most 10,000.\nusage.capSame: That is already the cap.\nusage.capReview: Review change",
+      "route": "/panel"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.owner.assistant#9~4",
+      "lang": "en",
+      "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 4 of 4)",
+      "body": "job.errors.TIMEOUT: It ran out of time with part of the work done. Ask the question again and choose Run in the background, which has the time to finish.\nusage.capInvalid: Enter an amount more than 0 and at most 10,000.\nusage.capSame: That is already the cap.\nusage.capReview: Review change\nusage.capConfirmTitle: Apply the new monthly cap?\nusage.capConfirmBody: The cap changes from {from} to {to}. It applies from the next question.\nusage.capConfirmBelow: This month has already spent {spent}, which reaches the new cap, so questions will be refused until next month or until the cap is raised.\nusage.capApply: Apply new cap\nusage.capSaved: Monthly cap set to {cap}.\nusage.dailyLimit: Daily limit: {n} questions\nusage.pricingTitle: Pricing (USD per million tokens)",
       "route": "/panel"
     },
     {
@@ -46231,6 +46263,22 @@
       "lang": "en",
       "title": "edge function apple-revoke (part 4 of 4)",
       "body": "verify_jwt = true (supabase/config.toml).\n\nORDER. This must run while the account still exists: the caller's JWT dies\nwith app.delete_my_account (0077), and verify_jwt = true (config.toml) plus\ngetCallerUserId below refuse anything else. Only a signed-in user can spend a\ncode here, and the id_token's `sub` is compared with that user's own Apple\nidentity so a code f",
+      "route": null
+    },
+    {
+      "kind": "system",
+      "ref": "system:edge:assistant-action",
+      "lang": "en",
+      "title": "edge function assistant-action (part 1 of 2)",
+      "body": "verify_jwt = true (supabase/config.toml).\nassistant-action — the owner's Confirm or Cancel on an action card\n(Majed 2026-12-17; catalog and rules: _shared/assistant/actions.ts, the run:\n_shared/assistant/actionRun.ts).\n\nRequest  POST { action: 'confirm' | 'cancel', message_id: uuid, proposal_id: uuid, pin?: string, venue_scope?: uuid }\n         owner session only.\nResponse JSON { status: 'done' | 'failed' | 'cancelled', proposal }   (the card as stored after the press)\n         400 INVALID_REQUEST | PIN_REQUIRED · 401 AUTH_REQUIRED · 403 FORBIDDEN · 404 NOT_FOUND ·\n         409 ACTION_NOT_PENDING | ACTION_EXPIRED · 500 INTERNAL\n\nThe proposal lives on its assistant message (`sources[].action`), which only",
+      "route": null
+    },
+    {
+      "kind": "system",
+      "ref": "system:edge:assistant-action~2",
+      "lang": "en",
+      "title": "edge function assistant-action (part 2 of 2)",
+      "body": "verify_jwt = true (supabase/config.toml).\n         409 ACTION_NOT_PENDING | ACTION_EXPIRED · 500 INTERNAL\n\nThe proposal lives on its assistant message (`sources[].action`), which only\nthe service role writes (0329), so the owner cannot plant or edit one. A\npress CLAIMS it first: one UPDATE that matches only while the stored status\nis still `proposed`, so two presses (two devices, a double tap) run it once.\nThe steps then run as the OWNER's own session through the same `app.*` RPCs\nthe operator calls: the database checks the role, locks, audits (the owner\nis the actor) and refuses exactly as on the page. No business rule lives\nhere. The PIN goes to the RPC and nowhere else.",
       "route": null
     },
     {

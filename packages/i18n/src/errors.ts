@@ -762,6 +762,13 @@ export const ERROR_CODE_KEYS = {
   JOB_NOT_FOUND: 'op.errors.JOB_NOT_FOUND',
   // 0423: assistant-job resume refuses when the rows moved under a paused job.
   JOB_DATA_CHANGED: 'op.errors.JOB_DATA_CHANGED',
+  // 2026-12-17: the owner assistant's action cards (assistant-action).
+  ACTION_NOT_PENDING: 'op.errors.ACTION_NOT_PENDING',
+  ACTION_EXPIRED: 'op.errors.ACTION_EXPIRED',
+  ACTION_STALE: 'op.errors.ACTION_STALE',
+  ACTION_UNKNOWN: 'op.errors.ACTION_UNKNOWN',
+  PIN_REQUIRED: 'op.errors.PIN_REQUIRED',
+  STEP_INPUT_MISSING: 'op.errors.STEP_INPUT_MISSING',
   COMPONENT_NOT_FOUND: 'op.errors.COMPONENT_NOT_FOUND',
   COMPONENT_BUILTIN: 'op.errors.COMPONENT_BUILTIN',
   COMPONENT_KEY_TAKEN: 'op.errors.COMPONENT_KEY_TAKEN',

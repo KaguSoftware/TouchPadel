@@ -246,7 +246,7 @@ export async function persistTurn(d: PersistInput): Promise<PersistOutcome> {
   };
   const { calls, sources, allowed } = turn;
   // The loop has ended (or thrown): its state is final from here on.
-  const { webSearches, costCapped, finalContent, finalText, gate, gateRetried, jobEstimate } = turn;
+  const { webSearches, costCapped, finalContent, finalText, gate, gateRetried, jobEstimate, actionProposals } = turn;
   // The exact prices, every call at once (F1 item 9): the token price from
   // app.llm_price_micros plus the call's searches (0324); a call whose price
   // could not be read keeps its estimate.
@@ -309,7 +309,10 @@ export async function persistTurn(d: PersistInput): Promise<PersistOutcome> {
         id: assistantMessageId,
         role: 'assistant',
         content: stored,
-        sources,
+        // An action card rides on its message as `{action}` beside the tool
+        // rows (actions.ts): the owner reads it under RLS, only the service
+        // role writes it, and assistant-action flips its status on Confirm.
+        sources: actionProposals.length ? [...sources, ...actionProposals.map((action) => ({ action }))] : sources,
         gate: storedGate,
         tokens,
       })
@@ -401,6 +404,8 @@ export async function persistTurn(d: PersistInput): Promise<PersistOutcome> {
       emit('job_estimate', { ...estimate, job_id });
     }
   }
+  // The cards exist only on a stored message: Confirm finds them there.
+  if (saved) for (const action of actionProposals) emit('action_proposal', { message_id: assistantMessageId, ...action });
   emit('sources', { items: sources, scopes });
   if (gate && !jobEstimate) emit('gate', { ...gate, retried: gateRetried });
   emit('usage', { ...usage, cost_micros, calls: calls.length, model: model, web_searches: webSearches });

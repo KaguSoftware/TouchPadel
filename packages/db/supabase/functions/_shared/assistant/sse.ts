@@ -18,6 +18,7 @@ export const ASSISTANT_EVENTS = [
   'gate',
   'usage',
   'job_estimate',
+  'action_proposal',
   'done',
   'error',
 ] as const;

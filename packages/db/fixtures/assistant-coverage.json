@@ -1821,6 +1821,7 @@
     "analytics-insights": "map:system",
     "analytics-posthog": "tool:posthog",
     "apple-revoke": "map:system",
+    "assistant-action": "map:system",
     "assistant-chat": "map:system",
     "assistant-component": "map:system",
     "assistant-free": "map:system",
