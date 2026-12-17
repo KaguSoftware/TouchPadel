@@ -207,8 +207,11 @@ describe.skipIf(!docker)('shopping_head_approval (rolled-back transactions)', ()
       T('approve_again', 'hc', decide('l1', 'false', `'no'`)),
       PUSHED('new_after', 'shopping_new'),
       T('drv_open_after', 'drv', `select app.shopping_list({{venue}})`),
+      // 0454: a driver's purchase carries its receipt photo.
+      T('slot', 'drv', `select app.staff_media_slot({{venue}}, 'receipts', 'jpg')`),
+      RES('receipt', 'slot', 'path'),
       T('buy', 'drv', `select app.record_purchase({{venue}},
-         jsonb_build_array(jsonb_build_object('shopping_item_id', {{l1}}, 'qty', 2, 'price_iqd', 1000)), 1000, null, null)`),
+         jsonb_build_array(jsonb_build_object('shopping_item_id', {{l1}}, 'qty', 2, 'price_iqd', 1000)), 1000, null, {{receipt}})`),
       T('no_reason', 'hc', decide('l2', 'false')),
       T('long_reason', 'hc', decide('l2', 'false', `repeat('r', 301)`)),
       T('null_approve', 'hc', decide('l2', 'null')),

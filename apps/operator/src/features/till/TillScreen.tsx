@@ -65,7 +65,7 @@ import { OPEN_TABS_QUERY, TILL_MENU_QUERY, basketLineEstimate, fetchTabDetail, o
 import type { TillSearch } from './tillSearch';
 import { ScannedSlipsPanel } from './slips/ScannedSlipsPanel';
 import { SLIPS_KEY } from './slips/SlipReview';
-import { BASKET_BLOCK_SIZE, muted } from './tillStyles';
+import { muted } from './tillStyles';
 import { isModalOpen } from '../../lib/overlay';
 
 export function TillScreen() {
@@ -772,32 +772,33 @@ export function TillScreen() {
             </div>
           </AsyncStateWrapper>
 
-          {/* Reserved, not emergent: see BASKET_BLOCK_SIZE. The grid above keeps
-              exactly the same height from the first item of the shift to the
-              last, so a finger already travelling to a tile still lands on it. */}
-          {/* Holds the basket's CLOSED height in the column, so the item grid
-              ends where it always did; the basket itself is lifted out of the
-              flow over this spacer and grows upward from the same bottom
-              edge. */}
+          {/* The basket is the column's LAST flow item, so the item grid
+              (`flex: 1` above) stops exactly where the basket starts and no
+              tile is ever drawn under it. It used to be lifted out of the flow
+              over a spacer of a hand-added height (BASKET_BLOCK_SIZE); each row
+              the basket gained (the service row in 0351, the order note in
+              0456) made the real box taller than its spacer, and the folded
+              basket covered the grid's last row (the cashier e2e could not
+              reach Cappuccino after the kemal/saeed merge).
+
+              Its folded height is still fixed by its own reserved rows (status
+              line, service row, note, estimate, Send are mounted from the
+              first paint), so the grid does not resize while lines land
+              (rulebook 11.5). The column has a definite height (above), so
+              opening the basket grows it UPWARD: its bottom, and Send on it,
+              stay put and the grid gives up the height. On a window too short
+              for the open list the grid reaches zero first and then the
+              basket's list row gives way and scrolls (Basket's
+              `minmax(0, 1fr)` row), so Send never leaves the screen and the
+              category strip is never covered. `marginBlockStart: auto` keeps
+              it on the bottom edge while the menu is still a skeleton. */}
           <div
-            aria-hidden="true"
             style={{
-              flex: '0 0 auto',
-              blockSize: `calc(${BASKET_BLOCK_SIZE} + 2 * var(--tp-sp-2-5))`,
-            }}
-          />
-          <div
-            style={{
-              /* The basket keeps the natural order — heading, lines, estimate,
-                 Send — and grows UPWARD when it opens: the whole box is lifted
-                 out of the column and pinned to the pane's bottom edge, so its
-                 bottom never moves however tall it gets and the extra height
-                 is taken off the item grid above. Leaving it in the column
-                 made a taller box grow at both ends, which is what carried
-                 Send and the estimated total down the screen. */
-              position: 'absolute',
-              insetInline: 0,
-              insetBlockEnd: 0,
+              flex: '0 1 auto',
+              minBlockSize: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              marginBlockStart: 'auto',
               background: 'var(--tp-bg)',
               borderBlockStart: '1px solid var(--tp-border)',
               /* Padded at BOTH ends like the pay footer opposite it: with a

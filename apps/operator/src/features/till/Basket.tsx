@@ -3,8 +3,9 @@
  * editable until F2 / "Place order" — after that they live on the tab and
  * TabDetailPanel owns them (void = waste, never delete).
  *
- * PHYSICALLY FIXED. The basket fills a height its caller reserved
- * (BASKET_BLOCK_SIZE) and never asks for more: the list scrolls, the status
+ * PHYSICALLY FIXED. Folded, the basket's height is the same from the first
+ * paint to the last line of a shift, and its caller lays the item grid out
+ * above it, never under it: the list scrolls, the status
  * line is reserved empty, and the Send button is mounted from the first paint
  * — disabled with its reason rather than absent. A cashier adding the fourth
  * item is already moving towards the fifth tile, and every one of those three
@@ -94,10 +95,14 @@ export function Basket({
         minBlockSize: 0,
         display: 'grid',
         /* Every row sizes to its own content, in reading order: heading,
-           lines, status, then the estimate and Send. The box is pinned to the
-           pane's bottom edge by its caller, so a taller list moves the TOP of
-           the basket up and never the bottom. */
-        gridTemplateRows: 'auto auto auto auto',
+           lines, status, then the estimate and Send. The box is the last item
+           of its caller's column, so a taller list moves the TOP of the
+           basket up and never the bottom. The lines row alone may give way
+           (`minmax(0, 1fr)`): when the caller has less room than the open
+           list asks for, the list scrolls in what is left instead of the
+           basket pushing Send off the screen. With room to spare the row is
+           exactly its content, so nothing moves. */
+        gridTemplateRows: 'auto minmax(0, 1fr) auto auto',
         // An auto column sizes to its widest unbreakable content — the
         // "Basket for <tab>" heading — and pushed Send past the menu column.
         gridTemplateColumns: 'minmax(0, 1fr)',
@@ -338,7 +343,7 @@ export function Basket({
           the same place at the start of a line as at the end of one. */}
       <div style={{ display: 'grid', gap: 'var(--tp-sp-1-5)' }}>
         {/* 0351: pick up or bring it, chosen per send. Mounted from the first
-            paint like Send (BASKET_BLOCK_SIZE holds its row), so the choice is
+            paint like Send (the folded height counts its row), so the choice is
             always in the same place, right above the button it changes. */}
         <SegmentedControl<OrderService>
           block
@@ -381,7 +386,7 @@ export function Basket({
           aria-label={tr('ws.cashier.till.basket.orderNote')}
           data-testid="basket-order-note"
           style={{
-            // Fixed so BASKET_BLOCK_SIZE can reserve it exactly.
+            // Fixed, so the folded basket is the same height empty or typed in.
             boxSizing: 'border-box',
             blockSize: BASKET_NOTE_BLOCK_SIZE,
             font: 'inherit',
