@@ -95,14 +95,11 @@ export function Basket({
         minBlockSize: 0,
         display: 'grid',
         /* Every row sizes to its own content, in reading order: heading,
-           lines, status, then the estimate and Send. The box is the last item
-           of its caller's column, so a taller list moves the TOP of the
-           basket up and never the bottom. The lines row alone may give way
-           (`minmax(0, 1fr)`): when the caller has less room than the open
-           list asks for, the list scrolls in what is left instead of the
-           basket pushing Send off the screen. With room to spare the row is
-           exactly its content, so nothing moves. */
-        gridTemplateRows: 'auto minmax(0, 1fr) auto auto',
+           lines, status, then the estimate and Send. Its caller pins the box
+           to the bottom of a slot exactly as tall as the FOLDED basket, so the
+           open list grows the box upward over the item grid (capped below)
+           and never moves the bottom. */
+        gridTemplateRows: 'auto auto auto auto',
         // An auto column sizes to its widest unbreakable content — the
         // "Basket for <tab>" heading — and pushed Send past the menu column.
         gridTemplateColumns: 'minmax(0, 1fr)',
@@ -203,6 +200,7 @@ export function Basket({
           still holding focusable buttons. */}
       <div
         aria-hidden={!expanded}
+        data-basket-lines=""
         style={{
           /* A CAP, not a height: three lines take three lines' room and the
              basket is that much shorter, while a fifth line starts the scroll

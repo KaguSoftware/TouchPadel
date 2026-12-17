@@ -23,6 +23,7 @@
  * Keymap: keymap.ts (one table feeds the handler and the help popover).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useFoldedBasketHeight } from './useFoldedBasketHeight';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { isElectron, mutate } from '../../lib/mutate';
@@ -69,6 +70,7 @@ import { muted } from './tillStyles';
 import { isModalOpen } from '../../lib/overlay';
 
 export function TillScreen() {
+  const basketSlot = useFoldedBasketHeight();
   const { tr, locale } = useLocale();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
@@ -772,33 +774,26 @@ export function TillScreen() {
             </div>
           </AsyncStateWrapper>
 
-          {/* The basket is the column's LAST flow item, so the item grid
-              (`flex: 1` above) stops exactly where the basket starts and no
-              tile is ever drawn under it. It used to be lifted out of the flow
-              over a spacer of a hand-added height (BASKET_BLOCK_SIZE); each row
-              the basket gained (the service row in 0351, the order note in
-              0456) made the real box taller than its spacer, and the folded
-              basket covered the grid's last row (the cashier e2e could not
-              reach Cappuccino after the kemal/saeed merge).
-
-              Its folded height is still fixed by its own reserved rows (status
-              line, service row, note, estimate, Send are mounted from the
-              first paint), so the grid does not resize while lines land
-              (rulebook 11.5). The column has a definite height (above), so
-              opening the basket grows it UPWARD: its bottom, and Send on it,
-              stay put and the grid gives up the height. On a window too short
-              for the open list the grid reaches zero first and then the
-              basket's list row gives way and scrolls (Basket's
-              `minmax(0, 1fr)` row), so Send never leaves the screen and the
-              category strip is never covered. `marginBlockStart: auto` keeps
-              it on the bottom edge while the menu is still a skeleton. */}
+          {/* Two boxes. The SLOT is the column's last flow item and exactly as
+              tall as the folded basket, measured (useFoldedBasketHeight), so
+              the item grid (`flex: 1` above) stops where the folded basket
+              starts and no tile is drawn under it, whatever rows the basket
+              gains (0351's service row and 0456's order note each outgrew the
+              hand-added BASKET_BLOCK_SIZE this replaced). The BOX is pinned to
+              the slot's bottom edge and grows UPWARD when the lines open, over
+              the grid (the list is capped at min(BASKET_LIST_OPEN, 50vh)), so
+              Send never moves and the open list keeps its room on a short
+              window, where an in-flow list was squeezed to nothing. The grid
+              never resizes while lines land (rulebook 11.5). */}
+          <div style={{ flex: '0 0 auto', position: 'relative', blockSize: basketSlot.height, marginBlockStart: 'auto' }}>
           <div
+            ref={basketSlot.boxRef}
             style={{
-              flex: '0 1 auto',
-              minBlockSize: 0,
+              position: 'absolute',
+              insetInline: 0,
+              insetBlockEnd: 0,
               display: 'flex',
               flexDirection: 'column',
-              marginBlockStart: 'auto',
               background: 'var(--tp-bg)',
               borderBlockStart: '1px solid var(--tp-border)',
               /* Padded at BOTH ends like the pay footer opposite it: with a
@@ -828,6 +823,7 @@ export function TillScreen() {
               onClear={() => setBasket([])}
               onSend={() => void sendBasket()}
             />
+          </div>
           </div>
         </section>
 
