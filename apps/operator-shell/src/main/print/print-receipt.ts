@@ -30,6 +30,16 @@ async function renderToBitmap(html: string): Promise<{ bgra: Buffer; width: numb
       nodeIntegration: false,
     },
   });
+  // The receipt window is offscreen-rendered, so it must never open a child
+  // window (Electron GHSA-532v-xpq5-8h95: use-after-free in the offscreen
+  // child-window paint callback, open until the Electron upgrade). It also has
+  // no reason to navigate away from its own data: document or attach a webview.
+  // The main window's guards (index.ts) do not cover this second window.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  const blockNavigation = (event: Electron.Event) => event.preventDefault();
+  win.webContents.on('will-navigate', blockNavigation);
+  win.webContents.on('will-redirect', blockNavigation);
+  win.webContents.on('will-attach-webview', (event) => event.preventDefault());
   try {
     await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     // Let fonts settle; the receipt is local text, nothing streams in.
