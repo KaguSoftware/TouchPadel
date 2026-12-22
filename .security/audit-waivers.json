@@ -119,6 +119,20 @@
       "reason": "Mitigation for compromised eMudhra intermediate certificates. The shell talks only to our own Supabase/API hosts and loads no remote content; no eMudhra-issued certificate is in its trust path for those hosts. Cleared by the Electron upgrade (33 -> 42.11.16) the other electron waivers date. Waived 2026-10-24 on Majed's word to get main green; expires 2026-11-16 with the other Electron waivers. Extended again 2026-11-17 to 2026-12-17 on Majed's word (\"extend\"): reachability unchanged (no remote content, no child or offscreen windows, no webview, no protocol handler); the Electron upgrade is still owed. Extended again 2026-12-18 to 2027-01-17 on Majed's word (\"Fix the touch padel issue and keep qi card paused just update it\"): reachability re-checked in the code that day (main window: will-navigate and will-redirect pinned, setWindowOpenHandler denies, will-attach-webview denied, no protocol handler, no webview; the receipt print window now carries the same deny guards). The upgrade is still owed and its target moved: GHSA-jr5w-w6x2-84p9 needs Electron 42.11.16 or later, so the one upgrade that clears every electron waiver is 33 -> 42.11.x. It needs the better-sqlite3 ABI and the Windows installer re-tested on a venue-type PC before it ships.",
       "owner": "DEV",
       "expires": "2027-01-17"
+    },
+    {
+      "id": "GHSA-rwwr-mcmf-whxp",
+      "module": "plist",
+      "reason": "Uncontrolled recursion in the binary property-list parser (fixed in 5.0.1). Reached only through build tooling: electron-builder (app-builder-lib, @electron/osx-sign, @electron/universal) and Expo prebuild (xcode > simple-plist). No app source imports it and it only reads the plists of our own builds and their downloaded toolchain, on a developer or CI machine. The fixed line is a new major shipped as an ES module, which these CommonJS consumers on 3.x may not load, so it is not forced by an override; it clears when they move to it. Waived 2026-12-22 to 2027-06-30 on Majed's word (\"you can waive for longer\").",
+      "owner": "DEV",
+      "expires": "2027-06-30"
+    },
+    {
+      "id": "GHSA-wp8c-jm64-5g84",
+      "module": "parse5",
+      "reason": "Denial of service through incorrect low-surrogate pairing (fixed in 8.1.1). Reached only through jsdom 25/26 and @types/jsdom, the simulated browser of the vitest and jest suites: dev dependencies only, no app source imports it, and it parses only markup our own tests write. parse5 8 is an ES module that jsdom 25/26 does not declare support for; it clears with the jsdom major upgrade. Waived 2026-12-22 to 2027-06-30 on Majed's word (\"you can waive for longer\").",
+      "owner": "DEV",
+      "expires": "2027-06-30"
     }
   ]
 }
