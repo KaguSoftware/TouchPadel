@@ -133,6 +133,20 @@
       "reason": "Denial of service through incorrect low-surrogate pairing (fixed in 8.1.1). Reached only through jsdom 25/26 and @types/jsdom, the simulated browser of the vitest and jest suites: dev dependencies only, no app source imports it, and it parses only markup our own tests write. parse5 8 is an ES module that jsdom 25/26 does not declare support for; it clears with the jsdom major upgrade. Waived 2026-12-22 to 2027-06-30 on Majed's word (\"you can waive for longer\").",
       "owner": "DEV",
       "expires": "2027-06-30"
+    },
+    {
+      "id": "GHSA-42h4-gpjh-8xhf",
+      "module": "domutils",
+      "reason": "Reached in the mobile app through react-native-svg > css-select 5 > domutils 3. css-select is used only by the SVG-with-CSS helpers (react-native-svg/css), which no app source imports. The fixed line is a new major (4.x) that css-select 5 does not declare support for, so it is not forced by an override; it clears when react-native-svg moves to it. Waived 2026-12-23 to 2027-03-23 on the repo owner’s word (\"Upgrade one, waive two\").",
+      "owner": "DEV",
+      "expires": "2027-03-23"
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "module": "domutils",
+      "reason": "Reached in the mobile app through react-native-svg > css-select 5 > domutils 3. css-select is used only by the SVG-with-CSS helpers (react-native-svg/css), which no app source imports. The fixed line is a new major (4.x) that css-select 5 does not declare support for, so it is not forced by an override; it clears when react-native-svg moves to it. Waived 2026-12-23 to 2027-03-23 on the repo owner’s word (\"Upgrade one, waive two\").",
+      "owner": "DEV",
+      "expires": "2027-03-23"
     }
   ]
 }
