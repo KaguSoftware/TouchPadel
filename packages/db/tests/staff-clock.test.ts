@@ -365,6 +365,11 @@ describe.skipIf(!docker)('staff clock (rolled-back transactions)', () => {
       MK('waiter', 'waiter'),
       ...SETUP,
       CODE,
+      // record_attendance refuses a date after the business date, which turns at 04:00 by
+      // default: just after midnight the planted shift's date was still "tomorrow" to it.
+      `insert into cafe_settings (venue_id, key, value, is_public)
+       values ('${VENUE_A_ID}', 'analytics_business_day_start_hour', '0', false)
+       on conflict (venue_id, key) do update set value = '0';`,
       setShifts('hours', 'manager', 'waiter', `jsonb_build_array(pg_temp.shift(-40, 240))`),
       KEEP('today', `select ((now() at time zone 'Asia/Baghdad') - interval '40 minutes')::date::text`),
       T('manual', 'manager', `select app.record_attendance({{waiter}}::uuid, {{today}}::date, 5, 0, 'traffic')`),
