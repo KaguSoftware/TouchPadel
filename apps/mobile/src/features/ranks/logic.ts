@@ -10,7 +10,7 @@
  * An older server (0364) sends `rows` alone on the board and no `touch` / `race` on the guest's
  * page: the board then reads as the Race only, and the page as the Race with no level card.
  */
-import type { Locale } from '@touch/i18n';
+import { pluralForm, type Locale, type PluralForm } from '@touch/i18n';
 
 export type RanksPeriod = 'all' | 'month' | 'quarter';
 /** The board the Ranks tab opens on: the owner's switch, default the Race (Majed, 2026-11-16). */
@@ -841,4 +841,12 @@ export function coachRecordArgs(input: CoachRecordInput): {
     p_winner: input.winner,
     p_score: input.score,
   };
+}
+
+/**
+ * The unit printed after a points number: picked by the number's plural form, so Arabic says
+ * «3 نقاط» and «11 نقطة» (the review of 2026-11-17). PURE.
+ */
+export function pointsUnitKey(n: number, locale: Locale): `ranks.unitForms.${PluralForm}` {
+  return `ranks.unitForms.${Math.abs(n) === 0 ? 'zero' : pluralForm(Math.abs(n), locale)}`;
 }

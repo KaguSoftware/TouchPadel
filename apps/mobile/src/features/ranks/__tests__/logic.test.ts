@@ -555,3 +555,16 @@ describe('the calls', () => {
     await expect(answerResult(client as never, 'r1', true)).rejects.toBe(err);
   });
 });
+
+describe('pointsUnitKey: the points unit by plural form (Arabic review 2026-11-17)', () => {
+  it('Arabic 3 to 10 take the few form («نقاط»); 1, 2, 11 and 100 do not', async () => {
+    const { pointsUnitKey } = await import('../logic');
+    expect(pointsUnitKey(3, 'ar')).toBe('ranks.unitForms.few');
+    expect(pointsUnitKey(10, 'ar')).toBe('ranks.unitForms.few');
+    expect(pointsUnitKey(11, 'ar')).toBe('ranks.unitForms.many');
+    expect(pointsUnitKey(1, 'ar')).toBe('ranks.unitForms.one');
+    expect(pointsUnitKey(0, 'ar')).toBe('ranks.unitForms.zero');
+    expect(pointsUnitKey(-3, 'ar')).toBe('ranks.unitForms.few');
+    expect(pointsUnitKey(5, 'en')).toBe('ranks.unitForms.other');
+  });
+});

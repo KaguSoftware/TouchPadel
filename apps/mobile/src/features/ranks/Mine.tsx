@@ -17,6 +17,7 @@ import {
   levelName,
   myType,
   playerLabel,
+  pointsUnitKey,
   reliability,
   tierProgress,
   type MyRanks,
@@ -468,7 +469,7 @@ function ResultGain({ result, rules, testID }: { result: MyResult; rules: Public
     <View testID={testID} style={{ alignItems: 'flex-end', gap: 3, maxWidth: 140 }}>
       <Text style={{ fontFamily: fonts.display800, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] }}>
         {isolateLtr(`${result.points >= 0 ? '+' : ''}${formatNumber(result.points, locale)}`)}
-        <Text style={{ fontFamily: fonts.body600, fontSize: 11, color: colors.fnt }}>{` ${t('ranks.unit')}`}</Text>
+        <Text style={{ fontFamily: fonts.body600, fontSize: 11, color: colors.fnt }}>{` ${t(pointsUnitKey(result.points, locale))}`}</Text>
       </Text>
       {change ? (
         <Text

@@ -850,6 +850,8 @@ export const en = {
       all: 'All time',
     },
     unit: 'pts',
+    // The unit after a points number, by the number's plural form (CLDR; Arabic 3-10 is «نقاط»).
+    unitForms: { zero: 'pts', one: 'pt', two: 'pts', few: 'pts', many: 'pts', other: 'pts' },
     player: 'Player',
     you: 'You',
     reportName: {

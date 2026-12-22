@@ -7,7 +7,7 @@ import { EASE_OUT_EXPO, Rise } from '../../components/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { brand, radius, space, useTheme } from '../../theme';
 import { SUPPORT_EMAIL } from '../../lib/legal';
-import { levelName, rowValue, splitPodium, type BoardRow, type BoardView, type RankClass } from './logic';
+import { levelName, pointsUnitKey, rowValue, splitPodium, type BoardRow, type BoardView, type RankClass } from './logic';
 import { canReportRow, rankReportMailto } from './report';
 
 /**
@@ -299,7 +299,7 @@ function RowValue({ row, view, size }: { row: BoardRow; view: BoardView; size: n
     return (
       <Text style={style}>
         {isolateLtr(formatNumber(value.value, locale))}
-        <Text style={{ fontFamily: fonts.body600, fontSize: 11, color: colors.fnt }}>{` ${t('ranks.unit')}`}</Text>
+        <Text style={{ fontFamily: fonts.body600, fontSize: 11, color: colors.fnt }}>{` ${t(pointsUnitKey(value.value, locale))}`}</Text>
       </Text>
     );
   }

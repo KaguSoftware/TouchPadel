@@ -733,6 +733,8 @@ export const ar: Messages = {
       all: 'كل الأوقات',
     },
     unit: 'نقطة',
+    // The unit after a points number, by the number's plural form: 3 to 10 take «نقاط».
+    unitForms: { zero: 'نقطة', one: 'نقطة', two: 'نقطة', few: 'نقاط', many: 'نقطة', other: 'نقطة' },
     player: 'لاعب',
     you: 'أنت',
     reportName: {
