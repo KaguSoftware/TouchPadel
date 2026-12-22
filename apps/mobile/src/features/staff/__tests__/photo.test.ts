@@ -359,6 +359,6 @@ describe('the native config (§6.10)', () => {
       'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.FOREGROUND_SERVICE_LOCATION',
     ]);
-    expect(config.version).toBe('1.1.0');
+    expect(config.version).toBe('1.2.0');
   });
 });
