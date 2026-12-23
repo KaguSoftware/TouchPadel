@@ -33,7 +33,10 @@ import {
 } from './helpers';
 
 const up = await stackAvailable();
-const tag = () => Math.random().toString(36).slice(2, 8);
+// No vowels and no digit that reads as a letter (0319), so a random tag can never
+// spell a blocked word and be refused as USERNAME_NOT_ALLOWED.
+const tag = () =>
+  Array.from({ length: 6 }, () => 'jqvxz269'[Math.floor(Math.random() * 8)]).join('');
 
 describe.skipIf(!up)('0314 usernames and frames', () => {
   let svc: SupabaseClient;
