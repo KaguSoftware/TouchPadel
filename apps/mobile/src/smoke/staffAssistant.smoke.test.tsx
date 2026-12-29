@@ -1,6 +1,6 @@
 /**
  * The assistant on the phone: the thread and the chat list as the owner, in
- * EN and AR, the free assistant every other staff role gets (owner call
+ * EN and AR, a manager's and the action cards (0463), the free assistant every other staff role gets (owner call
  * 2026-10-16) and the owner's "The free AI" choice, plus Today's entry and the
  * floating button, which every staff role now gets (Today's own route case is
  * in staff.smoke.test.tsx; this suite names no other route). Reads are seeded
@@ -289,6 +289,81 @@ describe.each(LOCALES)('the owner assistant in %s', (locale) => {
     }
   });
 
+  it('gives a manager the paid assistant, and the free one when the owner blocked it (0463)', () => {
+    const screen = renderRoute(StaffAssistant, { locale, staff: { role: 'manager' } });
+    try {
+      expect(screen.getByTestId('staff-assistant.scope.howto')).toBeTruthy();
+      expect(screen.getByTestId('staff-assistant.chats')).toBeTruthy();
+      expect(screen.queryByTestId('staff-assistant.free.intro')).toBeNull();
+    } finally {
+      screen.unmount();
+    }
+    const blocked = renderRoute(StaffAssistant, { locale, staff: { role: 'manager', blockedAreas: ['assistant'] } });
+    try {
+      expect(within(blocked.getByTestId('staff-assistant.free.intro')).getByText(t('staff.assistant.touch.intro'))).toBeTruthy();
+      expect(blocked.queryByTestId('staff-assistant.scope.howto')).toBeNull();
+    } finally {
+      blocked.unmount();
+    }
+  });
+
+  it('draws a proposed action as a card, takes the PIN, and runs it only on Confirm', async () => {
+    const proposal = {
+      id: 'b5510000-0000-4000-8000-000000000001',
+      action: 'refund_payment',
+      title_en: 'Refund a payment',
+      title_ar: 'رد مبلغ',
+      risk: 'final' as const,
+      pin: true,
+      lines: [{ label: 'Amount', value: '15,000 IQD' }],
+      status: 'proposed' as const,
+      created_at: new Date(Date.now() - 60_000).toISOString(),
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    };
+    const rows = [
+      { id: 'u1', conversation_id: CHAT, seq: 1, role: 'user', content: 'Refund it', sources: null, gate: null, created_at: '2026-10-06T18:20:00Z' },
+      // The model may say nothing beside the card: the card is drawn all the same.
+      { id: 'a1', conversation_id: CHAT, seq: 2, role: 'assistant', content: [], sources: [{ action: proposal }], gate: null, tokens: { stop_reason: 'end_turn' }, created_at: '2026-10-06T18:20:05Z' },
+    ];
+    const decide = jest
+      .spyOn(assistantApi, 'decideAction')
+      .mockRejectedValueOnce(new assistantApi.ActionRefused('PIN_INVALID'))
+      .mockResolvedValueOnce({ status: 'done', proposal: { ...proposal, status: 'done' } } as never);
+    const screen = renderRoute(StaffAssistant, {
+      locale,
+      staff: { role: 'manager' },
+      params: { id: CHAT },
+      queryData: [[assistantKeys.messages(CHAT), rows]],
+    });
+    const card = 'staff-assistant.answer.a1.action.0';
+    try {
+      expect(within(screen.getByTestId(card)).getByText(locale === 'ar' ? 'رد مبلغ' : 'Refund a payment')).toBeTruthy();
+      expect(within(screen.getByTestId(card)).getByText('15,000 IQD')).toBeTruthy();
+      expect(screen.getByTestId(`${card}.confirm`).props.accessibilityState.disabled).toBe(true);
+      // An Arabic keyboard's digits count.
+      fireEvent.changeText(screen.getByTestId(`${card}.pin`), '٥١٨٢٧٣');
+      expect(screen.getByTestId(`${card}.confirm`).props.accessibilityState.disabled).toBe(false);
+      await act(async () => {
+        fireEvent.press(screen.getByTestId(`${card}.confirm`));
+      });
+      expect(decide).toHaveBeenLastCalledWith(
+        expect.objectContaining({ messageId: 'a1', proposalId: proposal.id, decision: 'confirm', pin: '518273' }),
+      );
+      // A wrong PIN is said on the card, which keeps waiting.
+      expect(within(screen.getByTestId(`${card}.error`)).getByText(t('auth.pinInvalid'))).toBeTruthy();
+      fireEvent.changeText(screen.getByTestId(`${card}.pin`), '518274');
+      await act(async () => {
+        fireEvent.press(screen.getByTestId(`${card}.confirm`));
+      });
+      expect(await screen.findByTestId(`${card}.done`)).toBeTruthy();
+      expect(screen.queryByTestId(`${card}.confirm`)).toBeNull();
+      expect(decide).toHaveBeenCalledTimes(2);
+    } finally {
+      screen.unmount();
+      decide.mockRestore();
+    }
+  });
+
   it('gives other staff the free assistant only: no scopes, no settings, no chats', () => {
     const screen = renderRoute(StaffAssistant, {
       locale,
@@ -297,7 +372,7 @@ describe.each(LOCALES)('the owner assistant in %s', (locale) => {
     });
     try {
       expect(within(screen.getByTestId('staff-assistant.free.intro')).getByText(t('staff.assistant.touch.intro'))).toBeTruthy();
-      // Only the owner is told there is a free or a paid assistant.
+      // Only who has the paid one is told there is a free or a paid assistant.
       expect(screen.queryByText(/free|paid|مجاني|مدفوع/i)).toBeNull();
       expect(screen.queryByTestId('staff-assistant.free.use-paid')).toBeNull();
       expect(

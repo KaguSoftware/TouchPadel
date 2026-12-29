@@ -148,13 +148,13 @@ const MIGRATION = readFileSync(
   'utf8',
 );
 
-// 0447 re-issued the CHECK and set_staff_access without the 'kds' area (0362
-// had added 'content', 0360 'insights'), so the area lists are read from it; the
-// second-job lists from 0345 and 0447 alike.
-const MIGRATION_0360 = readFileSync(
-  fileURLToPath(new URL('../supabase/migrations/20261120000447_kitchen_screen_removed.sql', import.meta.url)),
+// 0463 re-issued the CHECK and set_staff_access with the 'assistant' area (0447
+// had removed 'kds', 0362 added 'content', 0360 'insights'), so the area lists
+// are read from it; the second-job lists from 0345 and 0463 alike.
+const MIGRATION_0463 = readFileSync(
+  fileURLToPath(new URL('../supabase/migrations/20261229000463_assistant_manager.sql', import.meta.url)),
   'utf8',
-).split('-- 6. The access area')[1]!; // after the queueable list and ops_overview: the CHECK and set_staff_access
+).split('-- 7. The page the owner can block')[1]!; // the CHECK and set_staff_access
 
 /** Every `array[...]::<cast>` literal of the migration with that cast, as lists. */
 function sqlArrays(cast: string, sql = MIGRATION): string[][] {
@@ -168,13 +168,13 @@ describe('0345 lists match @touch/core', () => {
     expect(lists.length).toBe(2);
     for (const l of lists) expect([...l].sort()).toEqual([...SECOND_JOB_ROLES].sort());
   });
-  it('second jobs: 0447\'s re-issued RPC holds SECOND_JOB_ROLES', () => {
-    const lists = sqlArrays('staff_role', MIGRATION_0360).filter((l) => l.length > 0);
+  it('second jobs: 0463\'s re-issued RPC holds SECOND_JOB_ROLES', () => {
+    const lists = sqlArrays('staff_role', MIGRATION_0463).filter((l) => l.length > 0);
     expect(lists.length).toBe(1);
     for (const l of lists) expect([...l].sort()).toEqual([...SECOND_JOB_ROLES].sort());
   });
-  it('areas: the CHECK and the RPC (0447) hold ACCESS_AREA_KEYS', () => {
-    const lists = sqlArrays('text', MIGRATION_0360).filter((l) => l.length > 0);
+  it('areas: the CHECK and the RPC (0463) hold ACCESS_AREA_KEYS', () => {
+    const lists = sqlArrays('text', MIGRATION_0463).filter((l) => l.length > 0);
     expect(lists.length).toBe(2);
     for (const l of lists) expect([...l].sort()).toEqual([...ACCESS_AREA_KEYS].sort());
   });

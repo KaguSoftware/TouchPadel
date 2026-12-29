@@ -41,21 +41,22 @@ import { SettingsSheet } from '../../src/features/assistant/SettingsSheet';
 import { FreeThread } from '../../src/features/assistant/FreeThread';
 import { freeFrom } from '../../src/features/assistant/free';
 import { setFreeMode, useFreeMode } from '../../src/features/assistant/freeMode';
+import { hasPaidAssistant } from '../../src/features/assistant/paid';
 import { acceptAiConsent, useAiConsent } from '../../src/features/assistant/aiConsent';
 import { useBack } from '../../src/navigation/back';
 import { captureException } from '../../src/lib/telemetry';
 
 /**
- * The assistant on the phone (docs/design/assistant). For the owner, one
- * screen: the thread, the scopes the chat may read as chips, the composer; the
+ * The assistant on the phone (docs/design/assistant). For the owner, and for a
+ * manager since 0463 (Majed 2026-12-29; paid.ts), one screen: the thread, the scopes the chat may read as chips, the composer; the
  * model and what was spent sit behind the header's settings button
  * (SettingsSheet). Reached from the highlighted button on Today and the
- * floating one; the edge function (`assistant-chat`, owner only) and RLS are
- * the wall, the role check here only keeps a page from rendering a refusal.
+ * floating one; the edge function (`assistant-chat`) and RLS are
+ * the wall, the role check here only keeps a page from rendering a refusal. A manager's assistant reads and does what the manager may.
  *
  * The free assistant (owner call 2026-10-16): every other staff role gets
  * FreeThread and nothing else (no scopes, no models, no spend, no chat list,
- * no paid path). The owner can pick "The free AI" in the settings sheet; the
+ * no paid path). The owner or manager can pick "The free AI" in the settings sheet; the
  * choice is kept on this phone (freeMode.ts) and "Use the paid assistant"
  * switches back. `from` is the staff page the button was pressed on.
  *
@@ -416,10 +417,10 @@ function AssistantScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { status } = useStaffStatus();
-  const owner = status.kind === 'staff' && status.staff.role === 'owner';
-  const ownerFree = useFreeMode() === true;
-  // Everyone but the owner has the free assistant and only that one.
-  const free = !owner || ownerFree;
+  const paid = status.kind === 'staff' && hasPaidAssistant(status.staff);
+  const choseFree = useFreeMode() === true;
+  // Everyone but the owner and a manager has the free assistant and only that one.
+  const free = !paid || choseFree;
   const params = useLocalSearchParams<{ id?: string; from?: string; n?: string }>();
   const fromParam = params.id && params.id !== '' ? params.id : null;
   const askedFrom = freeFrom(params.from);
@@ -440,9 +441,9 @@ function AssistantScreen() {
       seenNonce.current = nonce;
       setSession((s) => ({ epoch: s.epoch + 1, id: fromParam }));
       // A stored chat is the paid assistant's: opening one leaves the free mode.
-      if (fromParam && owner) setFreeMode(false);
+      if (fromParam && paid) setFreeMode(false);
     }
-  }, [fromParam, nonce, owner]);
+  }, [fromParam, nonce, paid]);
 
   const newChat = () => {
     seen.current = null;
@@ -468,7 +469,7 @@ function AssistantScreen() {
       <Screen pattern="blur" clearBar edges={[]} padded={false}>
         <Stack.Screen
           options={{
-            title: owner ? t('staff.assistant.free.title') : t('staff.assistant.touch.title'),
+            title: paid ? t('staff.assistant.free.title') : t('staff.assistant.touch.title'),
             headerRight: () => (
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.m }}>
                 {newChatButton}
@@ -480,7 +481,7 @@ function AssistantScreen() {
           key={session.epoch}
           testID={T}
           from={askedFrom}
-          onUsePaid={owner ? () => setFreeMode(false) : undefined}
+          onUsePaid={paid ? () => setFreeMode(false) : undefined}
         />
       </Screen>
     );

@@ -287,9 +287,11 @@ export const ROUTE_ROLES: Record<string, readonly StaffRole[]> = {
   // results (0199); the owner decides those on /marketing.
   '/plan': ['marketing', 'owner'],
   '/posts': ['marketing'],
-  // The owner assistant (docs/design/assistant, decision 5): the tool guards,
-  // the audit access and the money figures it reads are all owner-level.
-  '/assistant': ['owner'],
+  // The assistant (docs/design/assistant). A manager has it too since 0463
+  // (Majed 2026-12-29), within a manager's rights: the server holds what it
+  // reads and does to what the manager's own pages allow. Its costs page is
+  // theirs to read; the cap and the default model stay the owner's (UsagePage).
+  '/assistant': ['manager', 'owner'],
   // The workspace picker. Since 0345 also anyone with a second job (canAccess):
   // they hold two workspaces and switch like a manager.
   '/workspaces': ['manager', 'owner'],

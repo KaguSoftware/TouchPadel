@@ -53,7 +53,8 @@
     "run_done",
     "run_withdrawn",
     "run_scheduled",
-    "decision_waiting"
+    "decision_waiting",
+    "assistant_action"
   ],
   "routes": [
     "staff",

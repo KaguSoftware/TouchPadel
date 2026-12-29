@@ -1,10 +1,11 @@
 /**
- * 0421 assistant_money_staff_tools: five owner-only tools over the day closes,
+ * 0421 assistant_money_staff_tools: five tools over the day closes,
  * the costs and the cash result, the safe, wages and attendance (Majed,
  * 2026-11-12, lifted the LLM wall for the OWNER assistant only).
  *
- *   * owner only: a manager and a cashier get FORBIDDEN through the wall, and
- *     no client may call a tool function directly (no grant);
+ *   * a cashier gets FORBIDDEN through the wall, a manager reads all but the
+ *     wages (0463, assistant-manager.test.ts), and no client may call a tool
+ *     function directly (no grant);
  *   * branch scope: with one branch chosen, another branch's rows never
  *     appear, and with that branch chosen they do;
  *   * every total equals the sum of the rows the tool itself returns;
@@ -150,6 +151,7 @@ const CALLS = [
   T('ov_a', 'owner', `select app.main_cash_overview({{venue}}::uuid, {{m}}::date)`),
   T('wm_a', 'owner', `select app.wages_month({{venue}}::uuid, {{m}}::date)`),
   run('mgr', 'assistant_cash_closes', range(), 'manager'),
+  run('mgr_wages', 'assistant_wages_summary', range(), 'manager'),
   run('cashier', 'assistant_wages_summary', range(), 'cashier'),
   T('mgr_direct', 'manager', `select app.assistant_safe_summary({{m}}::date, {{m_end}}::date, true)`),
   run('wg_wide', 'assistant_wages_summary', `jsonb_build_object('p_from', {{m}}, 'p_to', ({{m}}::date + interval '12 months')::date)`),
@@ -251,9 +253,10 @@ describe.skipIf(!up || !docker)('0421 assistant money and staff tools', () => {
     ids = o!.data as Record<string, string>;
   });
 
-  it('owner only: manager and cashier are FORBIDDEN, and no client calls a tool function directly', () => {
-    expect(r.mgr?.ok).toBe(false);
-    expect(r.mgr?.code).toMatch(/FORBIDDEN/);
+  it('a manager reads the closes but not the wages (0463), a cashier nothing, and no client calls a tool function directly', () => {
+    expect(r.mgr?.ok, r.mgr?.code).toBe(true);
+    expect(r.mgr_wages?.ok).toBe(false);
+    expect(r.mgr_wages?.code).toBe('ASSISTANT_OWNER_ONLY');
     expect(r.cashier?.ok).toBe(false);
     expect(r.cashier?.code).toMatch(/FORBIDDEN/);
     expect(r.mgr_direct?.ok).toBe(false);

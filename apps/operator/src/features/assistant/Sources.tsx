@@ -9,6 +9,7 @@ import { Link } from '@tanstack/react-router';
 import { formatNumber } from '@touch/i18n';
 import { toolByName } from '@touch/core/assistant/tools';
 import { useLocale } from '../../lib/i18n';
+import { useOpensPage } from './opensPage';
 import { Icon } from '../../components/icons';
 import { Spinner } from '../../components/ui';
 import type { SourceItem } from './api';
@@ -52,13 +53,15 @@ export function Sources({
   onNavigate?: () => void;
 }) {
   const { tr, locale } = useLocale();
+  const opens = useOpensPage();
   if (items.length === 0) return null;
   return (
     <div style={{ display: 'grid', gap: 'var(--tp-sp-1)', fontSize: 'var(--tp-fs-sm)' }}>
       <p style={{ color: 'var(--tp-muted-fg)', fontWeight: 600 }}>{tr('ws.owner.assistant.sources.title')}</p>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--tp-sp-0)' }}>
         {items.map((it) => {
-          const route = it.route ?? toolByName(it.name)?.route ?? null;
+          const page = it.route ?? toolByName(it.name)?.route ?? null;
+          const route = page && opens(page) ? page : null;
           const search = rangeSearch(it.args);
           const args = argsText(it.args);
           return (
@@ -117,12 +120,14 @@ export function scopeLabel(tr: ReturnType<typeof useLocale>['tr'], scope: string
  */
 export function SourcesBox({ items, scopes, onNavigate }: { items: readonly SourceRow[]; scopes?: readonly string[] | null; onNavigate?: () => void }) {
   const { tr, locale } = useLocale();
+  const opens = useOpensPage();
   if (items.length === 0) return null;
   return (
     <div style={{ display: 'grid', gap: 'var(--tp-sp-2)' }}>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
         {items.map((it, i) => {
-          const route = it.route ?? toolByName(it.name)?.route ?? null;
+          const page = it.route ?? toolByName(it.name)?.route ?? null;
+          const route = page && opens(page) ? page : null;
           const search = rangeSearch(it.args);
           const args = argsText(it.args);
           const meta = it.error

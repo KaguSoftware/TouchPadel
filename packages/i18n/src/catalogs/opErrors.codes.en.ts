@@ -95,6 +95,7 @@ export const opErrorsCodesEn = {
   // 0422: rating an answer.
   ASSISTANT_MESSAGE_NOT_FOUND: 'That answer no longer exists. Refresh the chat.',
   ASSISTANT_NOT_RATEABLE: 'Only a finished answer in the chat can be rated.',
+  ASSISTANT_OWNER_ONLY: 'Only the owner can see this. The assistant left it out.',
   JOB_NOT_FOUND: 'That job no longer exists. Refresh the page.',
   // 0423: a paused job's records changed before Continue.
   JOB_DATA_CHANGED: 'The records changed since the job paused, so the parts already read no longer match. Cancel the job and ask the question again.',

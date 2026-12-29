@@ -59,6 +59,8 @@ export interface JobPlan {
   extract?: string;
   reduce?: string;
   aggregate_alternative?: { calls: JobCall[] } | null;
+  /** 'manager' when a manager proposed it (0463): the answer is written for them. Absent: the owner. */
+  audience?: 'manager';
 }
 
 export interface TokenBreakdown {

@@ -102,6 +102,7 @@ describe('a push about one thing opens its page (F-59)', () => {
     expect(staffPushHref('staff', null, 'idea_started')).toEqual({ pathname: '/staff-ideas' });
     expect(staffPushHref('staff', null, 'teaching_new')).toEqual({ pathname: '/staff-teachings' });
     expect(staffPushHref('staff', null, 'screenshot_taken')).toEqual({ pathname: '/staff-screenshots' });
+    expect(staffPushHref('staff', null, 'assistant_action')).toEqual({ pathname: '/staff-activity' });
   });
 
   it('keeps Today for an operator matter, an unknown key, or no key at all', () => {

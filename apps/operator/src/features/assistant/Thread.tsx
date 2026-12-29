@@ -28,6 +28,7 @@ import { ASSISTANT_SCOPES, type AssistantScope } from '@touch/core/assistant/too
 import { VENUE_TZ } from '@touch/i18n';
 import { QK as SHARED_QK, fetchVenueSettings } from '../../lib/queries';
 import { useLocale } from '../../lib/i18n';
+import { canAccess, useAuth } from '../../lib/auth';
 import { useToast } from '../../components/toast';
 import { ErrorText, Spinner } from '../../components/ui';
 import { Icon } from '../../components/icons';
@@ -48,6 +49,7 @@ import { ScopeStrip } from './ScopeStrip';
 import { slotHasUsage, type MeterSlot } from './UsageMeter';
 import { normaliseScopes, refusedScopes } from './scopes';
 import { StartScreen } from './StartScreen';
+import { OpensPageContext } from './opensPage';
 import { ToolbarPopover } from './ToolbarPopover';
 import { followUpsFor } from './starters';
 import { errorCodeOf, useAssistantChat } from './useAssistantChat';
@@ -63,17 +65,7 @@ import { monthSoFar } from './usageDates';
 const ACCEPT_WATCH_MS = 70_000;
 const ACCEPT_POLL_MS = 2_000;
 
-export function Thread({
-  conversationId,
-  onConversation,
-  newScopes,
-  onNewScopesChange,
-  compact,
-  autoFocus,
-  onNavigate,
-  toolbarStart,
-  toolbarEnd,
-}: {
+export interface ThreadProps {
   conversationId: string | null;
   onConversation: (id: string) => void;
   /** The checked set for a chat that does not exist yet. */
@@ -87,7 +79,33 @@ export function Thread({
   toolbarStart?: ReactNode;
   /** The caller's controls at the toolbar's end (New chat). */
   toolbarEnd?: ReactNode;
-}) {
+}
+
+/**
+ * The thread with the reader's own page check around it (opensPage.ts): links
+ * and pins are drawn only for pages this person may open.
+ */
+export function Thread(props: ThreadProps) {
+  const { staff } = useAuth();
+  const opens = useCallback((path: string) => canAccess(staff, path), [staff]);
+  return (
+    <OpensPageContext.Provider value={opens}>
+      <ThreadBody {...props} />
+    </OpensPageContext.Provider>
+  );
+}
+
+function ThreadBody({
+  conversationId,
+  onConversation,
+  newScopes,
+  onNewScopesChange,
+  compact,
+  autoFocus,
+  onNavigate,
+  toolbarStart,
+  toolbarEnd,
+}: ThreadProps) {
   const { tr, locale } = useLocale();
   const assistantMode = useAssistantMode();
   const toast = useToast();

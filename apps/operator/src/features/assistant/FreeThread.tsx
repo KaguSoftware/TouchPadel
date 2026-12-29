@@ -112,7 +112,7 @@ function FreeAnswer({
   compact?: boolean;
   onNavigate?: () => void;
   onRetry: () => void;
-  /** The owner only: take this question to the paid assistant. */
+  /** Who has the paid one only: take this question to the paid assistant. */
   onAskPaid?: () => void;
 }) {
   const { tr, locale } = useLocale();

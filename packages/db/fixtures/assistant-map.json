@@ -1,5 +1,5 @@
 {
-  "generated_from": "d2cf9561f8a266de1ff3c2ee863deeb3facb99cc",
+  "generated_from": "435559cb2e6ca6f9c702772bcf1ba28990e9f9af",
   "chunks": [
     {
       "kind": "page",
@@ -270,7 +270,7 @@
       "ref": "page:/assistant",
       "lang": "en",
       "title": "/assistant — Assistant",
-      "body": "The owner assistant: a full page with the list of chats, the thread, the context checkboxes with their pack sizes, and the usage meter; \"Ask\" sends a question (billed), \"Stop\" ends a streaming answer, \"Run this job\" accepts an estimate, and every answer lists the tools it read with a link to the page that shows the same numbers.\nRoles: owner.\nReached from: Management: \"Assistant\".",
+      "body": "The assistant, for the owner and, since 0463, a manager: a full page with the list of chats, the thread, the context checkboxes with their pack sizes, and the usage meter; \"Ask\" sends a question (billed), \"Stop\" ends a streaming answer, \"Run this job\" accepts an estimate, every answer lists the tools it read with a link to the page that shows the same numbers, and a change it was asked for comes as a card (assistant-action): the lines that will change, Confirm and Cancel, a PIN box on a refund, a void or loyalty points; nothing runs before Confirm. A manager's assistant reads and does what a manager's own pages allow at their branches: no wages, no salary or advance, and what needs the owner's approval still goes through Protocols; they see their own chats only, and every action a manager confirms is a line in the audit log (assistant.action) and a push to the owner. The owner can block the page for a person under Staff, Access. The same assistant and cards are on the staff phone app.\nRoles: manager, owner.\nReached from: Management: \"Assistant\".",
       "route": "/assistant"
     },
     {
@@ -278,7 +278,7 @@
       "ref": "page:/assistant/usage",
       "lang": "en",
       "title": "/assistant/usage",
-      "body": "What the assistant has cost: tokens by kind (input, cache write, cache read, output) and cost per day for the month, month-to-date against the cap, and the price table each model is billed from.\nRoles: owner.\nNot a rail row: reached from inside another screen or by URL.",
+      "body": "What the assistant has cost, for the owner and a manager (only the owner changes the monthly cap and the default model): tokens by kind (input, cache write, cache read, output) and cost per day for the month, month-to-date against the cap, and the price table each model is billed from.\nRoles: manager, owner.\nNot a rail row: reached from inside another screen or by URL.",
       "route": "/assistant/usage"
     },
     {
@@ -1126,7 +1126,7 @@
       "ref": "nav:management:-:/assistant",
       "lang": "ar",
       "title": "الإدارة: المساعد",
-      "body": "صف \"المساعد\" في مساحة \"الإدارة\" يفتح /assistant. الاسم بالإنجليزية: \"Assistant\". الأدوار: owner.",
+      "body": "صف \"المساعد\" في مساحة \"الإدارة\" يفتح /assistant. الاسم بالإنجليزية: \"Assistant\". الأدوار: manager, owner.",
       "route": "/assistant"
     },
     {
@@ -1134,7 +1134,7 @@
       "ref": "nav:management:-:/assistant",
       "lang": "en",
       "title": "Management: Assistant",
-      "body": "Rail row \"Assistant\" in the Management workspace opens /assistant. Arabic label: \"المساعد\". Roles: owner.",
+      "body": "Rail row \"Assistant\" in the Management workspace opens /assistant. Arabic label: \"المساعد\". Roles: manager, owner.",
       "route": "/assistant"
     },
     {
@@ -3163,6 +3163,22 @@
     },
     {
       "kind": "action",
+      "ref": "action:app.assistant_action_done",
+      "lang": "en",
+      "title": "app.assistant_action_done (part 1 of 2)",
+      "body": "assistant_action_notice (0464). Called by the assistant-action edge function after a confirmed action ran, as the caller: for a manager, one audit row (assistant.action, the card's title and lines) and one push to the owners (15-minute dedupe per manager). True when it told them; false for an owner's own action, a card that changed nothing, or a second call. ASSISTANT_MESSAGE_NOT_FOUND for a card outside the caller's own chats.\nSignature: app.assistant_action_done(p_message_id uuid, p_proposal_id uuid) returns boolean.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.assistant_action_done~2",
+      "lang": "en",
+      "title": "app.assistant_action_done (part 2 of 2)",
+      "body": "assistant_action_notice (0464). Called by the assistant-action edge function after a confirmed action ran, as the caller: for a manager, one audit row (assistan\nSignature: app.assistant_action_done(p_message_id uuid, p_proposal_id uuid) returns boolean.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nAudit actions written: assistant.action.\nError codes: FORBIDDEN, INVALID_ARGUMENT, ASSISTANT_MESSAGE_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0464 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
       "ref": "action:app.assistant_archive_component",
       "lang": "en",
       "title": "app.assistant_archive_component",
@@ -3174,15 +3190,23 @@
       "ref": "action:app.assistant_archive_conversation",
       "lang": "en",
       "title": "app.assistant_archive_conversation",
-      "body": "0108. Owner-only. Stamps archived_at on a chat (idempotent) and returns the row. Nothing is deleted and nothing is audited: chats are not a business ledger.\nSignature: app.assistant_archive_conversation(p_id uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_ARGUMENT, CONVERSATION_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0108 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0108. Owner-only. Stamps archived_at on a chat (idempotent) and returns the row. Nothing is deleted and nothing is audited: chats are not a business ledger.\nSignature: app.assistant_archive_conversation(p_id uuid) returns jsonb.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_ARGUMENT, CONVERSATION_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
       "kind": "action",
       "ref": "action:app.assistant_count",
       "lang": "en",
-      "title": "app.assistant_count",
-      "body": "0109. Owner-only, read-only. The row count a list TOOL (catalog name: bookings_list, tabs_list, payments_list, break_history, audit_page, table_read, stock_view, staff_requests_page, report_drill, list_staff, customer_search) would produce for p_args — the estimator's input before a job is priced. Others raise ASSISTANT_NOT_COUNTABLE.\nSignature: app.assistant_count(p_tool text, p_args jsonb default '{}'::jsonb) returns bigint.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_NOT_COUNTABLE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0109 (last definition). The assistant cannot call this; it only explains it.",
+      "title": "app.assistant_count (part 1 of 2)",
+      "body": "0109. Owner-only, read-only. The row count a list TOOL (catalog name: bookings_list, tabs_list, payments_list, break_history, audit_page, table_read, stock_view, staff_requests_page, report_drill, list_staff, customer_search) would produce for p_args — the estimator's input before a job is priced. Others raise ASSISTANT_NOT_COUNTABLE.\nSignature: app.assistant_count(p_tool text, p_args jsonb DEFAULT '{}'::jsonb) returns bigint.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_OWNER_ONLY, AREA_BLOCKED, ASSISTANT_NOT_COUNTABLE.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.assistant_count~2",
+      "lang": "en",
+      "title": "app.assistant_count (part 2 of 2)",
+      "body": "0109. Owner-only, read-only. The row count a list TOOL (catalog name: bookings_list, tabs_list, payments_list, break_history, audit_page, table_read, stock_view\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_OWNER_ONLY, AREA_BLOCKED, ASSISTANT_NOT_COUNTABLE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -3190,7 +3214,7 @@
       "ref": "action:app.assistant_job_cancel",
       "lang": "en",
       "title": "app.assistant_job_cancel",
-      "body": "0423 (0112). Owner-only. Moves any non-terminal job to cancelled (finished_at and status_at stamped) and returns the row; a finished job answers INVALID_TRANSITION. The edge function cancels the provider batch afterwards when batch_id is set.\nSignature: app.assistant_job_cancel(p_id uuid) returns assistant_jobs.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_ARGUMENT, JOB_NOT_FOUND, INVALID_TRANSITION.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0423 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0423 (0112). Owner-only. Moves any non-terminal job to cancelled (finished_at and status_at stamped) and returns the row; a finished job answers INVALID_TRANSITION. The edge function cancels the provider batch afterwards when batch_id is set.\nSignature: app.assistant_job_cancel(p_id uuid) returns assistant_jobs.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_ARGUMENT, JOB_NOT_FOUND, INVALID_TRANSITION.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -3198,7 +3222,7 @@
       "ref": "action:app.assistant_models",
       "lang": "en",
       "title": "app.assistant_models",
-      "body": "0140, 0207, 0458. Owner. {default_model, models}: the priced models the assistant may use (Opus 5.5, Sonnet 5.5); claude-haiku-5-5 is priced for receipt-scan only and never listed.\nSignature: app.assistant_models() returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0458 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0140, 0207, 0458. Owner. {default_model, models}: the priced models the assistant may use (Opus 5.5, Sonnet 5.5); claude-haiku-5-5 is priced for receipt-scan only and never listed.\nSignature: app.assistant_models() returns jsonb.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -3222,7 +3246,7 @@
       "ref": "action:app.assistant_rate_message",
       "lang": "en",
       "title": "app.assistant_rate_message (part 1 of 2)",
-      "body": "0422. Owner only. Rates one assistant answer of the caller's own chat: p_rating 1 or -1 upserts the row (p_note, through app.safe_line, kept only with -1, 280 characters at most), 0 deletes it. Returns {messageId, rating, note}. FORBIDDEN for anyone but the owner; ASSISTANT_MESSAGE_NOT_FOUND for a missing message or another owner's; ASSISTANT_NOT_RATEABLE for a question, a failed turn or a job answer; INVALID_ARGUMENT (detail p_rating or p_note).\nSignature: app.assistant_rate_message(p_message_id uuid, p_rating int, p_note text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).",
+      "body": "0422. Owner only. Rates one assistant answer of the caller's own chat: p_rating 1 or -1 upserts the row (p_note, through app.safe_line, kept only with -1, 280 characters at most), 0 deletes it. Returns {messageId, rating, note}. FORBIDDEN for anyone but the owner; ASSISTANT_MESSAGE_NOT_FOUND for a missing message or another owner's; ASSISTANT_NOT_RATEABLE for a question, a failed turn or a job answer; INVALID_ARGUMENT (detail p_rating or p_note).\nSignature: app.assistant_rate_message(p_message_id uuid, p_rating integer, p_note text default null) returns jsonb.",
       "route": null
     },
     {
@@ -3230,7 +3254,7 @@
       "ref": "action:app.assistant_rate_message~2",
       "lang": "en",
       "title": "app.assistant_rate_message (part 2 of 2)",
-      "body": "0422. Owner only. Rates one assistant answer of the caller's own chat: p_rating 1 or -1 upserts the row (p_note, through app.safe_line, kept only with -1, 280 c\nSignature: app.assistant_rate_message(p_message_id uuid, p_rating int, p_note text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_MESSAGE_NOT_FOUND, ASSISTANT_NOT_RATEABLE, INVALID_ARGUMENT.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0422 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0422. Owner only. Rates one assistant answer of the caller's own chat: p_rating 1 or -1 upserts the row (p_note, through app.safe_line, kept only with -1, 280 c\nSignature: app.assistant_rate_message(p_message_id uuid, p_rating integer, p_note text default null) returns jsonb.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_MESSAGE_NOT_FOUND, ASSISTANT_NOT_RATEABLE, INVALID_ARGUMENT.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -3238,7 +3262,7 @@
       "ref": "action:app.assistant_run_tool",
       "lang": "en",
       "title": "app.assistant_run_tool (part 1 of 2)",
-      "body": "0109, 0328, 0330, 0354, 0420, 0421, 0424. Owner-only. THE read-only wall for the assistant: turns transaction_read_only on, then dispatches over the fixed catalog of read RPC names (packages/core/src/assistant/tools.ts DISPATCHED_RPCS) with arguments pulled from p_args by p_* name. Unknown names raise ASSISTANT_UNKNOWN_TOOL. Returns {tool, data, row_count, truncated}. Called with the owner's JWT by the assistant-chat edge function.\nSignature: app.assistant_run_tool(p_tool text, p_args jsonb default '{}'::jsonb) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).",
+      "body": "0109, 0328, 0330, 0354, 0420, 0421, 0424. Owner-only. THE read-only wall for the assistant: turns transaction_read_only on, then dispatches over the fixed catalog of read RPC names (packages/core/src/assistant/tools.ts DISPATCHED_RPCS) with arguments pulled from p_args by p_* name. Unknown names raise ASSISTANT_UNKNOWN_TOOL. Returns {tool, data, row_count, truncated}. Called with the owner's JWT by the assistant-chat edge function.\nSignature: app.assistant_run_tool(p_tool text, p_args jsonb DEFAULT '{}'::jsonb) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).",
       "route": null
     },
     {
@@ -3246,7 +3270,7 @@
       "ref": "action:app.assistant_run_tool~2",
       "lang": "en",
       "title": "app.assistant_run_tool (part 2 of 2)",
-      "body": "0109, 0328, 0330, 0354, 0420, 0421, 0424. Owner-only. THE read-only wall for the assistant: turns transaction_read_only on, then dispatches over the fixed catal\nSignature: app.assistant_run_tool(p_tool text, p_args jsonb default '{}'::jsonb) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_ARGUMENT, ASSISTANT_UNKNOWN_TOOL.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0424 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0109, 0328, 0330, 0354, 0420, 0421, 0424. Owner-only. THE read-only wall for the assistant: turns transaction_read_only on, then dispatches over the fixed catal\nSignature: app.assistant_run_tool(p_tool text, p_args jsonb DEFAULT '{}'::jsonb) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_OWNER_ONLY, AREA_BLOCKED, INVALID_ARGUMENT, ASSISTANT_UNKNOWN_TOOL.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -3262,7 +3286,7 @@
       "ref": "action:app.assistant_search~2",
       "lang": "en",
       "title": "app.assistant_search (part 2 of 2)",
-      "body": "0110/0325/0367. Owner-only, read-only. Hybrid search over assistant_chunks: top-50 by cosine on p_embedding (skipped when null; hnsw.ef_search set to 200 for th\nSignature: app.assistant_search(p_query text, p_embedding extensions.vector(1024) default null, p_kinds text[] default null, p_limit int default 12) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0367 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0110/0325/0367. Owner-only, read-only. Hybrid search over assistant_chunks: top-50 by cosine on p_embedding (skipped when null; hnsw.ef_search set to 200 for th\nSignature: app.assistant_search(p_query text, p_embedding extensions.vector DEFAULT NULL::extensions.vector, p_kinds text[] default null, p_limit integer DEFAULT 12) returns jsonb.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -3278,7 +3302,7 @@
       "ref": "action:app.assistant_set_model",
       "lang": "en",
       "title": "app.assistant_set_model",
-      "body": "0140. Owner-only: set or clear (NULL) the model one of the caller's chats answers with. Refuses a model llm_pricing cannot bill.\nSignature: app.assistant_set_model(p_id uuid, p_model text) returns assistant_conversations.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_MODEL_NOT_PRICED, NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0207 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0140. Owner-only: set or clear (NULL) the model one of the caller's chats answers with. Refuses a model llm_pricing cannot bill.\nSignature: app.assistant_set_model(p_id uuid, p_model text) returns assistant_conversations.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, ASSISTANT_MODEL_NOT_PRICED, NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -3294,7 +3318,15 @@
       "ref": "action:app.assistant_set_scopes",
       "lang": "en",
       "title": "app.assistant_set_scopes",
-      "body": "0108, 0421 (engagement and files are known scopes). Owner-only. Replaces a chat's context scopes (validated against the catalog list; ASSISTANT_UNKNOWN_SCOPE otherwise) and its optional date range, and returns the row. Audits nothing.\nSignature: app.assistant_set_scopes(p_id uuid, p_scopes text[], p_range jsonb default null) returns assistant_conversations.\nGranted to: authenticated. Guard: staff role in (owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_ARGUMENT, ASSISTANT_UNKNOWN_SCOPE, INVALID_RANGE, CONVERSATION_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0421 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0108, 0421 (engagement and files are known scopes). Owner-only. Replaces a chat's context scopes (validated against the catalog list; ASSISTANT_UNKNOWN_SCOPE otherwise) and its optional date range, and returns the row. Audits nothing.\nSignature: app.assistant_set_scopes(p_id uuid, p_scopes text[], p_range jsonb default null) returns assistant_conversations.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_ARGUMENT, ASSISTANT_UNKNOWN_SCOPE, INVALID_RANGE, CONVERSATION_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.assistant_user",
+      "lang": "en",
+      "title": "app.assistant_user",
+      "body": "assistant_manager (0463). True for the owner and a manager: who may open the assistant, whole. What a manager reads and does in it is narrower (app.assistant_reader, app.assistant_manager_scope, core managerRefusal).\nSignature: app.assistant_user() returns boolean.\nGranted to: authenticated. Guard: not detected by pattern — read the migration.\nWrites no audit row of its own (or via a helper).\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -9678,7 +9710,7 @@
       "ref": "action:app.set_staff_access",
       "lang": "en",
       "title": "app.set_staff_access",
-      "body": "0345. Owner-only, never one's own row (CANNOT_EDIT_SELF) and never an owner's (INVALID_ARGUMENT). Replaces the person's second jobs (front-line roles that app.is_staff counts beside the main role) and blocked pages (operator and phone screen rule only). STAFF_NOT_FOUND for an unknown id. Audited as staff.access_set.\nSignature: app.set_staff_access(p_staff_id uuid, p_extra_roles staff_role[], p_blocked_areas text[]) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nAudit actions written: staff.access_set.\nError codes: FORBIDDEN, CANNOT_EDIT_SELF, STAFF_NOT_FOUND, INVALID_ARGUMENT.\nCalled from: apps/operator/src/features/admin/staff/StaffAccountEditor.tsx (pages /admin).\nDefined in migration 0447 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0345. Owner-only, never one's own row (CANNOT_EDIT_SELF) and never an owner's (INVALID_ARGUMENT). Replaces the person's second jobs (front-line roles that app.is_staff counts beside the main role) and blocked pages (operator and phone screen rule only). STAFF_NOT_FOUND for an unknown id. Audited as staff.access_set.\nSignature: app.set_staff_access(p_staff_id uuid, p_extra_roles staff_role[], p_blocked_areas text[]) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nAudit actions written: staff.access_set.\nError codes: FORBIDDEN, CANNOT_EDIT_SELF, STAFF_NOT_FOUND, INVALID_ARGUMENT.\nCalled from: apps/operator/src/features/admin/staff/StaffAccountEditor.tsx (pages /admin).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/admin"
     },
     {
@@ -34677,7 +34709,7 @@
       "kind": "label",
       "ref": "label:ws.manager.audit",
       "lang": "ar",
-      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 3)",
+      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
       "body": "title: سجل التدقيق\nlead: كل إجراء حساس: من نفّذه، وماذا تغيّر، ولماذا. لا يمكن تعديل أي شيء هنا أو حذفه.\nperiod: الفترة\nlatestOf: يُعرض آخر {shown} من أصل {total} في هذه الفترة. ضيّق الفترة أو المرشحات للوصول إلى الإدخالات الأقدم.\nlatest: يُعرض آخر {shown} في هذه الفترة. ضيّق الفترة أو المرشحات للوصول إلى الإدخالات الأقدم.\nreadOnly: للقراءة فقط\nexport: تصدير\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.actor: المنفّذ\ncsv.role: الدور\ncsv.authoriser: بتفويض من\ncsv.what: ماذا حدث\ncsv.record: السجل\ncsv.field: الحقل الذي تغيّر\ncsv.was: القيمة السابقة\ncsv.became: القيمة الجديدة\ncsv.reason: السبب\ncsv.device: المحطة\ncsv.actionCode: رمز الإجراء\ncsv.recordType: نوع السجل\ncsv.entityId: معرّف السجل\nfilteredFrom: يُعرض فقط: {what}\nclearFilter: عرض الكل\nwhat: ماذا حدث\nsystem: النظام",
       "route": "/admin/audit"
     },
@@ -34694,7 +34726,7 @@
       "ref": "label:ws.manager.audit#2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.analyticsInsightUnreject: استُعيد استنتاج تحليلي\nactions.analyticsInsightsSave: حُفظت الاستنتاجات التحليلية\nactions.analyticsPatternsSave: حُفظت الأنماط التحليلية\nactions.courtsCreate: أُضيف ملعب\nactions.courtsDelete: أُزيل ملعب\nactions.courtsReorder: أُعيد ترتيب الملاعب\nactions.courtsUpdate: عُدّل ملعب\nactions.customerCreate: أُضيف زبون\nactions.customerDraft: حُفظ زبون بالاسم فقط\nactions.customerFlagsSet: عُدّلت علامات زبون\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.analyticsInsightUnreject: استُعيد استنتاج تحليلي\nactions.analyticsInsightsSave: حُفظت الاستنتاجات التحليلية\nactions.analyticsPatternsSave: حُفظت الأنماط التحليلية\nactions.assistantAction: نُفّذ عبر المساعد\nactions.courtsCreate: أُضيف ملعب\nactions.courtsDelete: أُزيل ملعب\nactions.courtsReorder: أُعيد ترتيب الملاعب\nactions.courtsUpdate: عُدّل ملعب\nactions.customerCreate: أُضيف زبون\nactions.customerDraft: حُفظ زبون بالاسم فقط\nactions.customerFlagsSet: عُدّلت علامات زبون\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم",
       "route": "/admin/audit"
     },
     {
@@ -34702,7 +34734,7 @@
       "ref": "label:ws.manager.audit#2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.analyticsInsightReject: Analytics insight dismissed\nactions.analyticsInsightUnreject: Analytics insight restored\nactions.analyticsInsightsSave: Analytics insights saved\nactions.analyticsPatternsSave: Analytics patterns saved\nactions.courtsCreate: Court added\nactions.courtsDelete: Court removed\nactions.courtsReorder: Courts reordered\nactions.courtsUpdate: Court changed\nactions.customerCreate: Customer added\nactions.customerDraft: Customer saved by name only\nactions.customerFlagsSet: Customer flags changed\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed\nactions.dayOpen: Business day opened",
+      "body": "actions.accountDelete: Guest account deleted\nactions.analyticsInsightReject: Analytics insight dismissed\nactions.analyticsInsightUnreject: Analytics insight restored\nactions.analyticsInsightsSave: Analytics insights saved\nactions.analyticsPatternsSave: Analytics patterns saved\nactions.assistantAction: Done with the assistant\nactions.courtsCreate: Court added\nactions.courtsDelete: Court removed\nactions.courtsReorder: Courts reordered\nactions.courtsUpdate: Court changed\nactions.customerCreate: Customer added\nactions.customerDraft: Customer saved by name only\nactions.customerFlagsSet: Customer flags changed\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed",
       "route": "/admin/audit"
     },
     {
@@ -34710,7 +34742,7 @@
       "ref": "label:ws.manager.audit#2~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد\nactions.drawerShiftOpen: بدأت وردية الكاشير\nactions.drawerShiftClose: انتهت وردية الكاشير وعُدّ درج النقد\nactions.drawerShiftCloseByDay: انتهت وردية الكاشير بإغلاق اليوم دون عدّ النقد\nactions.marketingAudienceSave: حُفظ جمهور تسويقي\nactions.marketingCampaignSave: حُفظت حملة\nactions.marketingCampaignStatus: أُطلقت حملة أو أُوقفت\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو\nactions.menuCategoryPhoto: تغيّرت صورة فئة\nactions.menuCategoryReorder: أُعيد ترتيب فئات المنيو\nactions.menuCategoryUpdate: عُدّلت فئة في المنيو",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد\nactions.drawerShiftOpen: بدأت وردية الكاشير\nactions.drawerShiftClose: انتهت وردية الكاشير وعُدّ درج النقد\nactions.drawerShiftCloseByDay: انتهت وردية الكاشير بإغلاق اليوم دون عدّ النقد\nactions.marketingAudienceSave: حُفظ جمهور تسويقي\nactions.marketingCampaignSave: حُفظت حملة\nactions.marketingCampaignStatus: أُطلقت حملة أو أُوقفت\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو\nactions.menuCategoryPhoto: تغيّرت صورة فئة\nactions.menuCategoryReorder: أُعيد ترتيب فئات المنيو",
       "route": "/admin/audit"
     },
     {
@@ -34718,7 +34750,7 @@
       "ref": "label:ws.manager.audit#2~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed\nactions.dayOpen: Business day opened\nactions.discountApply: Discount given\nactions.drawerOpen: Cash drawer opened\nactions.drawerShiftOpen: Cashier shift started\nactions.drawerShiftClose: Cashier shift ended and counted\nactions.drawerShiftCloseByDay: Cashier shift ended with the day, not counted\nactions.marketingAudienceSave: Marketing audience saved\nactions.marketingCampaignSave: Campaign saved\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered",
+      "body": "actions.accountDelete: Guest account deleted\nactions.customerFlagsSet: Customer flags changed\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed\nactions.dayOpen: Business day opened\nactions.discountApply: Discount given\nactions.drawerOpen: Cash drawer opened\nactions.drawerShiftOpen: Cashier shift started\nactions.drawerShiftClose: Cashier shift ended and counted\nactions.drawerShiftCloseByDay: Cashier shift ended with the day, not counted\nactions.marketingAudienceSave: Marketing audience saved\nactions.marketingCampaignSave: Campaign saved\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed",
       "route": "/admin/audit"
     },
     {
@@ -34734,7 +34766,7 @@
       "ref": "label:ws.manager.audit#2~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered\nactions.menuCategoryUpdate: Menu category changed\nactions.menuItemAddons: Item add-ons changed\nactions.menuItemAvailability: Item marked off today or back on\nactions.menuItemCost: Item cost changed\nactions.menuItemCreate: Menu item added\nactions.menuItemLinkGroup: Add-on group linked or unlinked\nactions.menuItemPhoto: Item photo changed\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered",
+      "body": "actions.accountDelete: Guest account deleted\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered\nactions.menuCategoryUpdate: Menu category changed\nactions.menuItemAddons: Item add-ons changed\nactions.menuItemAvailability: Item marked off today or back on\nactions.menuItemCost: Item cost changed\nactions.menuItemCreate: Menu item added\nactions.menuItemLinkGroup: Add-on group linked or unlinked\nactions.menuItemPhoto: Item photo changed\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added",
       "route": "/admin/audit"
     },
     {
@@ -34742,7 +34774,7 @@
       "ref": "label:ws.manager.audit#2~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع\nactions.menuItemUpdate: عُدّل صنف في المنيو\nactions.menuModifierCreate: أُضيف خيار إضافة\nactions.menuModifierReorder: أُعيد ترتيب خيارات الإضافة\nactions.menuModifierReveals: تغيّرت المجموعات الفرعية لخيار\nactions.menuModifierUpdate: عُدّل خيار إضافة\nactions.menuModifierGroupCreate: أُضيفت مجموعة إضافات\nactions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع\nactions.menuItemUpdate: عُدّل صنف في المنيو\nactions.menuModifierCreate: أُضيف خيار إضافة\nactions.menuModifierReorder: أُعيد ترتيب خيارات الإضافة\nactions.menuModifierReveals: تغيّرت المجموعات الفرعية لخيار\nactions.menuModifierUpdate: عُدّل خيار إضافة\nactions.menuModifierGroupCreate: أُضيفت مجموعة إضافات",
       "route": "/admin/audit"
     },
     {
@@ -34750,7 +34782,7 @@
       "ref": "label:ws.manager.audit#2~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered\nactions.menuModifierReveals: Option sub-groups changed\nactions.menuModifierUpdate: Add-on option changed",
+      "body": "actions.accountDelete: Guest account deleted\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered\nactions.menuModifierReveals: Option sub-groups changed",
       "route": "/admin/audit"
     },
     {
@@ -34758,7 +34790,7 @@
       "ref": "label:ws.manager.audit#3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.menuVariantUpdate: عُدّل حجم أو سعر\nactions.orderItemVoid: أُلغي سطر من طلب\nactions.paymentRefund: رُدّ مبلغ\nactions.priceOverride: عُدّل سعر يدويًا\nactions.promotionApply: طُبّق عرض على فاتورة\nactions.promotionDropOnMerge: أُسقط عرض عند دمج الفواتير\nactions.promotionGenerateCode: أُنشئ رمز عرض\nactions.promotionReplace: استُبدل عرض بعرض أفضل\nactions.promotionSetEnabled: شُغّل عرض أو أُوقف\nactions.promotionUpsert: حُفظ عرض\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.menuVariantCreate: أُضيف حجم\nactions.menuVariantUpdate: عُدّل حجم أو سعر\nactions.orderItemVoid: أُلغي سطر من طلب\nactions.paymentRefund: رُدّ مبلغ\nactions.priceOverride: عُدّل سعر يدويًا\nactions.promotionApply: طُبّق عرض على فاتورة\nactions.promotionDropOnMerge: أُسقط عرض عند دمج الفواتير\nactions.promotionGenerateCode: أُنشئ رمز عرض\nactions.promotionReplace: استُبدل عرض بعرض أفضل\nactions.promotionSetEnabled: شُغّل عرض أو أُوقف\nactions.promotionUpsert: حُفظ عرض\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز",
       "route": "/admin/audit"
     },
     {
@@ -34766,7 +34798,7 @@
       "ref": "label:ws.manager.audit#3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.menuModifierGroupUpdate: Add-on group changed\nactions.menuVariantCreate: Size added\nactions.menuVariantUpdate: Size or price changed\nactions.orderItemVoid: Order line voided\nactions.paymentRefund: Refund given\nactions.priceOverride: Price changed by hand\nactions.promotionApply: Promotion applied to a bill\nactions.promotionDropOnMerge: Promotion dropped when tabs merged\nactions.promotionGenerateCode: Promotion code created\nactions.promotionReplace: Promotion replaced by a better one\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.menuModifierGroupCreate: Add-on group added\nactions.menuModifierGroupUpdate: Add-on group changed\nactions.menuVariantCreate: Size added\nactions.menuVariantUpdate: Size or price changed\nactions.orderItemVoid: Order line voided\nactions.paymentRefund: Refund given\nactions.priceOverride: Price changed by hand\nactions.promotionApply: Promotion applied to a bill\nactions.promotionDropOnMerge: Promotion dropped when tabs merged\nactions.promotionGenerateCode: Promotion code created\nactions.promotionReplace: Promotion replaced by a better one\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added",
       "route": "/admin/audit"
     },
     {
@@ -34774,7 +34806,7 @@
       "ref": "label:ws.manager.audit#3~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز\nactions.reservationMarkArrived: وصل الضيف\nactions.reservationMarkCompleted: اكتمل حجز\nactions.reservationMarkNoShow: سُجّل غياب\nactions.reservationMove: نُقل حجز\nactions.reservationPriceOverride: عُدّل سعر حجز يدويًا\nactions.reservationRelease: حُرّر موعد محجوز مؤقتًا\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز\nactions.reservationMarkArrived: وصل الضيف\nactions.reservationMarkCompleted: اكتمل حجز\nactions.reservationMarkNoShow: سُجّل غياب\nactions.reservationMove: نُقل حجز\nactions.reservationPriceOverride: عُدّل سعر حجز يدويًا\nactions.reservationRelease: حُرّر موعد محجوز مؤقتًا\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل",
       "route": "/admin/audit"
     },
     {
@@ -34782,7 +34814,7 @@
       "ref": "label:ws.manager.audit#3~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed\nactions.reservationCancel: Booking cancelled\nactions.reservationConfirm: Booking confirmed\nactions.reservationCreate: Booking made\nactions.reservationExtend: Booking extended\nactions.reservationHold: Slot held during booking\nactions.reservationMarkArrived: Guest arrived\nactions.reservationMarkCompleted: Booking completed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed\nactions.reservationCancel: Booking cancelled\nactions.reservationConfirm: Booking confirmed\nactions.reservationCreate: Booking made\nactions.reservationExtend: Booking extended\nactions.reservationHold: Slot held during booking\nactions.reservationMarkArrived: Guest arrived\nactions.reservationMarkCompleted: Booking completed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released",
       "route": "/admin/audit"
     },
     {
@@ -34790,7 +34822,7 @@
       "ref": "label:ws.manager.audit#3~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف\nactions.staffPasswordReset: أُعيد تعيين كلمة مرور موظف\nactions.staffPinCleared: أُزيل الرقم السري لموظف\nactions.staffPinCollision: الرقم السري مستخدم بالفعل\nactions.staffPinLocked: قُفل الرقم السري بعد محاولات خاطئة\nactions.staffPinLockoutCleared: رُفع قفل الرقم السري\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف\nactions.staffPasswordReset: أُعيد تعيين كلمة مرور موظف\nactions.staffPinCleared: أُزيل الرقم السري لموظف\nactions.staffPinCollision: الرقم السري مستخدم بالفعل\nactions.staffPinLocked: قُفل الرقم السري بعد محاولات خاطئة\nactions.staffPinLockoutCleared: رُفع قفل الرقم السري\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف",
       "route": "/admin/audit"
     },
     {
@@ -34798,7 +34830,7 @@
       "ref": "label:ws.manager.audit#3~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released\nactions.seriesCancel: Repeat booking cancelled\nactions.seriesCreate: Repeat booking made\nactions.settingsCafe: Cafe setting changed\nactions.settingsOpeningHours: Opening hours changed\nactions.settingsWaiterCooldown: Waiter-call wait changed\nactions.staffActiveSet: Staff account switched on or off\nactions.staffCreate: Staff account created\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released\nactions.seriesCancel: Repeat booking cancelled\nactions.seriesCreate: Repeat booking made\nactions.settingsCafe: Cafe setting changed\nactions.settingsOpeningHours: Opening hours changed\nactions.settingsWaiterCooldown: Waiter-call wait changed\nactions.staffActiveSet: Staff account switched on or off\nactions.staffCreate: Staff account created\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries",
       "route": "/admin/audit"
     },
     {
@@ -34806,7 +34838,7 @@
       "ref": "label:ws.manager.audit#3~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون\nactions.stockIngredientCreate: أُضيف مكوّن\nactions.stockIngredientUpdate: عُدّل مكوّن",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون\nactions.stockIngredientCreate: أُضيف مكوّن",
       "route": "/admin/audit"
     },
     {
@@ -34814,7 +34846,7 @@
       "ref": "label:ws.manager.audit#3~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries\nactions.staffPinLockoutCleared: PIN lock cleared\nactions.staffPinSet: Staff PIN set\nactions.staffRename: Staff member renamed\nactions.staffRoleSet: Staff role changed",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries\nactions.staffPinLockoutCleared: PIN lock cleared\nactions.staffPinSet: Staff PIN set\nactions.staffRename: Staff member renamed",
       "route": "/admin/audit"
     },
     {
@@ -34822,7 +34854,7 @@
       "ref": "label:ws.manager.audit#4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.stockRecipeSet: عُدّلت وصفة\nactions.stockRecordProduction: حُضّرت دفعة\nactions.stockRecordWaste: سُجّل هدر\nactions.stockStartCount: بدأ جرد المخزون\nactions.stockWriteOffExpired: شُطب مخزون منتهي الصلاحية\nactions.stockTransfer: نُقل مخزون بين المخزنين\nactions.stockLog: أضاف موظف مخزونًا\nactions.stockPriceLog: حُدّدت كلفة مخزون أضافه موظف\nactions.stockSubmitCount: أُرسل جرد من الهاتف\nactions.stockDiscardCount: أُلغي جرد مخزون\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.stockReceiveDelivery: استُلمت بضائع\nactions.stockRecipeSet: عُدّلت وصفة\nactions.stockRecordProduction: حُضّرت دفعة\nactions.stockRecordWaste: سُجّل هدر\nactions.stockStartCount: بدأ جرد المخزون\nactions.stockWriteOffExpired: شُطب مخزون منتهي الصلاحية\nactions.stockTransfer: نُقل مخزون بين المخزنين\nactions.stockLog: أضاف موظف مخزونًا\nactions.stockPriceLog: حُدّدت كلفة مخزون أضافه موظف\nactions.stockSubmitCount: أُرسل جرد من الهاتف\nactions.stockDiscardCount: أُلغي جرد مخزون\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات",
       "route": "/admin/audit"
     },
     {
@@ -34830,7 +34862,7 @@
       "ref": "label:ws.manager.audit#4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.staffRequestSubmit: Staff request sent\nactions.staffRequestWithdraw: Staff request withdrawn\nactions.stockFinalizeCount: Stock count finished\nactions.stockIngredientCreate: Ingredient added\nactions.stockIngredientUpdate: Ingredient changed\nactions.stockReceiveDelivery: Delivery received\nactions.stockRecipeSet: Recipe changed\nactions.stockRecordProduction: Batch prepared\nactions.stockRecordWaste: Waste recorded\nactions.stockStartCount: Stock count started\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.staffRequestDecide: Staff request answered\nactions.staffRequestSubmit: Staff request sent\nactions.staffRequestWithdraw: Staff request withdrawn\nactions.stockFinalizeCount: Stock count finished\nactions.stockIngredientCreate: Ingredient added\nactions.stockIngredientUpdate: Ingredient changed\nactions.stockReceiveDelivery: Delivery received\nactions.stockRecipeSet: Recipe changed\nactions.stockRecordProduction: Batch prepared\nactions.stockRecordWaste: Waste recorded\nactions.stockStartCount: Stock count started\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock",
       "route": "/admin/audit"
     },
     {
@@ -34838,7 +34870,7 @@
       "ref": "label:ws.manager.audit#4~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات\nactions.tableUpsert: حُفظت طاولة\nactions.tableTokenAcceptedPrevSecret: قُبل رمز QR قديم لطاولة\nactions.tableTokenPrevSecretCleared: أُوقفت رموز QR القديمة للطاولات\nactions.tableTokenSecretRotated: استُبدل مفتاح أمان رموز QR للطاولات\nactions.telegramStaffSet: عُدّل موظفو تيليغرام\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات\nactions.tableUpsert: حُفظت طاولة\nactions.tableTokenAcceptedPrevSecret: قُبل رمز QR قديم لطاولة\nactions.tableTokenPrevSecretCleared: أُوقفت رموز QR القديمة للطاولات\nactions.tableTokenSecretRotated: استُبدل مفتاح أمان رموز QR للطاولات\nactions.telegramStaffSet: عُدّل موظفو تيليغرام\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام",
       "route": "/admin/audit"
     },
     {
@@ -34846,7 +34878,7 @@
       "ref": "label:ws.manager.audit#4~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock\nactions.stockSubmitCount: Count sent from the phone\nactions.stockDiscardCount: Stock count discarded\nactions.tabCancel: Tab cancelled\nactions.tabMerge: Tabs merged\nactions.tabSettle: Tab paid and closed\nactions.tableBell: Table bell changed\nactions.tableQrTokensRead: Table QR codes viewed\nactions.tableTokenRotate: Table QR codes replaced\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock\nactions.stockSubmitCount: Count sent from the phone\nactions.stockDiscardCount: Stock count discarded\nactions.tabCancel: Tab cancelled\nactions.tabMerge: Tabs merged\nactions.tabSettle: Tab paid and closed\nactions.tableBell: Table bell changed\nactions.tableQrTokensRead: Table QR codes viewed\nactions.tableTokenRotate: Table QR codes replaced\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired",
       "route": "/admin/audit"
     },
     {
@@ -34854,7 +34886,7 @@
       "ref": "label:ws.manager.audit#4~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول\nactions.protocolSubmit: أُرسلت خطوة بروتوكول\nactions.protocolAuto: اجتازت خطوة بروتوكول بقرار مرسلها\nactions.protocolWithdraw: سُحبت خطوة بروتوكول\nactions.protocolWithdrawRun: سُحب بروتوكول بواسطة من بدأه\nactions.protocolDecide: اتُّخذ قرار بشأن خطوة بروتوكول\nactions.protocolSkip: سُجّل تخطّي خطوة بروتوكول\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول\nactions.protocolSubmit: أُرسلت خطوة بروتوكول\nactions.protocolAuto: اجتازت خطوة بروتوكول بقرار مرسلها\nactions.protocolWithdraw: سُحبت خطوة بروتوكول\nactions.protocolWithdrawRun: سُحب بروتوكول بواسطة من بدأه\nactions.protocolDecide: اتُّخذ قرار بشأن خطوة بروتوكول\nactions.protocolSkip: سُجّل تخطّي خطوة بروتوكول\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد",
       "route": "/admin/audit"
     },
     {
@@ -34862,7 +34894,7 @@
       "ref": "label:ws.manager.audit#4~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired\nactions.tableTokenSecretRotated: Table QR security key replaced\nactions.telegramStaffSet: Telegram staff changed\nactions.telegramOSeen: Order seen on Telegram\nactions.telegramOServed: Order served, from Telegram\nactions.telegramOVoid: Order voided, from Telegram\nactions.telegramWAck: Waiter call answered, from Telegram\nactions.telegramWDone: Waiter call done, from Telegram\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired\nactions.tableTokenSecretRotated: Table QR security key replaced\nactions.telegramStaffSet: Telegram staff changed\nactions.telegramOSeen: Order seen on Telegram\nactions.telegramOServed: Order served, from Telegram\nactions.telegramOVoid: Order voided, from Telegram\nactions.telegramWAck: Waiter call answered, from Telegram\nactions.telegramWDone: Waiter call done, from Telegram\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn",
       "route": "/admin/audit"
     },
     {
@@ -34870,7 +34902,7 @@
       "ref": "label:ws.manager.audit#4~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد\nactions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.protocolReleaseAccept: قُبل اقتراح صنف جديد\nactions.protocolReleaseLaunch: أُطلق صنف جديد",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد\nactions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.protocolReleaseAccept: قُبل اقتراح صنف جديد\nactions.protocolReleaseLaunch: أُطلق صنف جديد",
       "route": "/admin/audit"
     },
     {
@@ -34878,7 +34910,7 @@
       "ref": "label:ws.manager.audit#4~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn\nactions.protocolWithdrawRun: Protocol withdrawn by its starter\nactions.protocolDecide: Protocol step decided\nactions.protocolSkip: Protocol step skipped\nactions.protocolStop: Protocol stopped",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn\nactions.protocolWithdrawRun: Protocol withdrawn by its starter\nactions.protocolDecide: Protocol step decided\nactions.protocolSkip: Protocol step skipped",
       "route": "/admin/audit"
     },
     {
@@ -34894,7 +34926,7 @@
       "ref": "label:ws.manager.audit#5",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolRunEditItems: One run’s checklist changed\nactions.protocolRunAddStep: Step added to one run\nactions.protocolTemplateSave: How a protocol works changed\nactions.protocolReleaseAccept: New item proposal accepted\nactions.protocolReleaseLaunch: New item launched\nactions.protocolReleaseReview: 30-day review written\nactions.protocolReleaseIdeaSubmit: New item idea sent\nactions.protocolReleaseIdeaWithdraw: New item idea withdrawn\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied",
+      "body": "actions.protocolStop: Protocol stopped\nactions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolRunEditItems: One run’s checklist changed\nactions.protocolRunAddStep: Step added to one run\nactions.protocolTemplateSave: How a protocol works changed\nactions.protocolReleaseAccept: New item proposal accepted\nactions.protocolReleaseLaunch: New item launched\nactions.protocolReleaseReview: 30-day review written\nactions.protocolReleaseIdeaSubmit: New item idea sent\nactions.protocolReleaseIdeaWithdraw: New item idea withdrawn\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied",
       "route": "/admin/audit"
     },
     {
@@ -34910,7 +34942,7 @@
       "ref": "label:ws.manager.audit#5~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied\nactions.protocolPromoApply: Approved promotion change applied\nactions.protocolHiringCandidateSave: Candidate saved\nactions.protocolHiringCandidateDelete: Candidate removed\nactions.protocolHiringComplete: Hire completed\nactions.protocolHiringPurge: Candidate details deleted after 90 days\nactions.stockProductTest: Stock used in a product test\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved",
+      "body": "actions.protocolStop: Protocol stopped\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied\nactions.protocolPromoApply: Approved promotion change applied\nactions.protocolHiringCandidateSave: Candidate saved\nactions.protocolHiringCandidateDelete: Candidate removed\nactions.protocolHiringComplete: Hire completed\nactions.protocolHiringPurge: Candidate details deleted after 90 days\nactions.stockProductTest: Stock used in a product test\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved",
       "route": "/admin/audit"
     },
     {
@@ -34926,7 +34958,7 @@
       "ref": "label:ws.manager.audit#5~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved\nactions.stockRecipeChangeDecline: Recipe change declined\nactions.checklistTemplateSave: Daily checklist changed\nactions.shoppingAdd: Added to the shopping list\nactions.shoppingCancel: Removed from the shopping list\nactions.shoppingApprove: Shopping line approved\nactions.shoppingDecline: Shopping line declined\nactions.purchaseRecord: Driver’s purchase recorded\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered",
+      "body": "actions.protocolStop: Protocol stopped\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved\nactions.stockRecipeChangeDecline: Recipe change declined\nactions.checklistTemplateSave: Daily checklist changed\nactions.shoppingAdd: Added to the shopping list\nactions.shoppingCancel: Removed from the shopping list\nactions.shoppingApprove: Shopping line approved\nactions.shoppingDecline: Shopping line declined\nactions.purchaseRecord: Driver’s purchase recorded\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered\nactions.marketingCampaignSuggest: Campaign draft suggested",
       "route": "/admin/audit"
     },
     {
@@ -34942,7 +34974,7 @@
       "ref": "label:ws.manager.audit#5~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered\nactions.marketingCampaignSuggest: Campaign draft suggested\nactions.marketingNoteAdd: Marketing note added\nactions.marketingRequestAdd: Request to marketing sent\nactions.marketingRequestWithdraw: Request to marketing withdrawn",
+      "body": "actions.protocolStop: Protocol stopped\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered\nactions.marketingCampaignSuggest: Campaign draft suggested\nactions.marketingNoteAdd: Marketing note added\nactions.marketingRequestAdd: Request to marketing sent\nactions.marketingRequestWithdraw: Request to marketing withdrawn",
       "route": "/admin/audit"
     },
     {
@@ -34981,8 +35013,8 @@
       "kind": "label",
       "ref": "label:ws.manager.audit~2",
       "lang": "ar",
-      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 3)",
-      "body": "title: سجل التدقيق\ncsv.device: المحطة\ncsv.actionCode: رمز الإجراء\ncsv.recordType: نوع السجل\ncsv.entityId: معرّف السجل\nfilteredFrom: يُعرض فقط: {what}\nclearFilter: عرض الكل\nwhat: ماذا حدث\nsystem: النظام\nguest: ضيف\nformerStaff: موظف سابق\nstation: المحطة {name}\notherAction: تغيير آخر\nhiddenFields: معرّفات السجلات والحقول التقنية الأخرى مخفية هنا، ويتضمنها التصدير.\nnoVisibleChanges: تغيّرت حقول تقنية فقط. استخدم التصدير لرؤيتها.\nyes: نعم\nno: لا\nfamilies.account: حسابات الضيوف\nfamilies.analytics: التحليلات\nfamilies.courts: الملاعب\nfamilies.customer: الزبائن\nfamilies.day: يوم العمل\nfamilies.discount: الخصومات\nfamilies.drawer: درج النقد\nfamilies.marketing: التسويق\nfamilies.menu: المنيو\nfamilies.orderItem: الإلغاءات\nfamilies.payment: المبالغ المستردة\nfamilies.price: تعديلات الأسعار",
+      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
+      "body": "title: سجل التدقيق\ncsv.device: المحطة\ncsv.actionCode: رمز الإجراء\ncsv.recordType: نوع السجل\ncsv.entityId: معرّف السجل\nfilteredFrom: يُعرض فقط: {what}\nclearFilter: عرض الكل\nwhat: ماذا حدث\nsystem: النظام\nguest: ضيف\nformerStaff: موظف سابق\nstation: المحطة {name}\notherAction: تغيير آخر\nhiddenFields: معرّفات السجلات والحقول التقنية الأخرى مخفية هنا، ويتضمنها التصدير.\nnoVisibleChanges: تغيّرت حقول تقنية فقط. استخدم التصدير لرؤيتها.\nyes: نعم\nno: لا\nfamilies.account: حسابات الضيوف\nfamilies.analytics: التحليلات\nfamilies.assistant: المساعد\nfamilies.courts: الملاعب\nfamilies.customer: الزبائن\nfamilies.day: يوم العمل\nfamilies.discount: الخصومات\nfamilies.drawer: درج النقد\nfamilies.marketing: التسويق\nfamilies.menu: المنيو\nfamilies.orderItem: الإلغاءات\nfamilies.payment: المبالغ المستردة",
       "route": "/admin/audit"
     },
     {
@@ -34990,15 +35022,15 @@
       "ref": "label:ws.manager.audit~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "title: Audit log\ncsv.reason: Reason\ncsv.device: Station\ncsv.actionCode: Action code\ncsv.recordType: Record type\ncsv.entityId: Record id\nfilteredFrom: Showing only: {what}\nclearFilter: Show everything\nwhat: What happened\nsystem: System\nguest: Guest\nformerStaff: Someone no longer on staff\nstation: Station {name}\notherAction: Other change\nhiddenFields: Record ids and other technical fields are left out here. The export includes them.\nnoVisibleChanges: Only technical fields changed. Export to see them.\nyes: Yes\nno: No\nfamilies.account: Guest accounts\nfamilies.analytics: Analytics\nfamilies.courts: Courts\nfamilies.customer: Customers\nfamilies.day: Business day\nfamilies.discount: Discounts\nfamilies.drawer: Cash drawer\nfamilies.marketing: Marketing\nfamilies.menu: Menu\nfamilies.orderItem: Voids",
+      "body": "title: Audit log\ncsv.reason: Reason\ncsv.device: Station\ncsv.actionCode: Action code\ncsv.recordType: Record type\ncsv.entityId: Record id\nfilteredFrom: Showing only: {what}\nclearFilter: Show everything\nwhat: What happened\nsystem: System\nguest: Guest\nformerStaff: Someone no longer on staff\nstation: Station {name}\notherAction: Other change\nhiddenFields: Record ids and other technical fields are left out here. The export includes them.\nnoVisibleChanges: Only technical fields changed. Export to see them.\nyes: Yes\nno: No\nfamilies.account: Guest accounts\nfamilies.analytics: Analytics\nfamilies.assistant: Assistant\nfamilies.courts: Courts\nfamilies.customer: Customers\nfamilies.day: Business day\nfamilies.discount: Discounts\nfamilies.drawer: Cash drawer\nfamilies.marketing: Marketing",
       "route": "/admin/audit"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.audit~3",
       "lang": "ar",
-      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 3)",
-      "body": "title: سجل التدقيق\nfamilies.drawer: درج النقد\nfamilies.marketing: التسويق\nfamilies.menu: المنيو\nfamilies.orderItem: الإلغاءات\nfamilies.payment: المبالغ المستردة\nfamilies.price: تعديلات الأسعار\nfamilies.promotion: العروض\nfamilies.rates: أسعار الملاعب\nfamilies.reservation: الحجوزات\nfamilies.series: الحجوزات المتكررة\nfamilies.settings: الإعدادات\nfamilies.staff: الموظفون\nfamilies.staffRequest: طلبات الموظفين\nfamilies.stock: المخزون\nfamilies.tab: الفواتير\nfamilies.table: الطاولات\nfamilies.tableToken: أمان رموز QR للطاولات\nfamilies.telegram: تيليغرام\nfamilies.protocol: البروتوكولات\nfamilies.checklist: قوائم التحقق اليومية\nfamilies.shopping: قائمة التسوق\nfamilies.purchase: مشتريات السائق\nfamilies.teaching: التعليمات\nfamilies.incident: بلاغات الحوادث\nactions.accountDelete: حُذف حساب ضيف",
+      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
+      "body": "title: سجل التدقيق\nfamilies.day: يوم العمل\nfamilies.discount: الخصومات\nfamilies.drawer: درج النقد\nfamilies.marketing: التسويق\nfamilies.menu: المنيو\nfamilies.orderItem: الإلغاءات\nfamilies.payment: المبالغ المستردة\nfamilies.price: تعديلات الأسعار\nfamilies.promotion: العروض\nfamilies.rates: أسعار الملاعب\nfamilies.reservation: الحجوزات\nfamilies.series: الحجوزات المتكررة\nfamilies.settings: الإعدادات\nfamilies.staff: الموظفون\nfamilies.staffRequest: طلبات الموظفين\nfamilies.stock: المخزون\nfamilies.tab: الفواتير\nfamilies.table: الطاولات\nfamilies.tableToken: أمان رموز QR للطاولات\nfamilies.telegram: تيليغرام\nfamilies.protocol: البروتوكولات\nfamilies.checklist: قوائم التحقق اليومية\nfamilies.shopping: قائمة التسوق\nfamilies.purchase: مشتريات السائق\nfamilies.teaching: التعليمات",
       "route": "/admin/audit"
     },
     {
@@ -35006,7 +35038,15 @@
       "ref": "label:ws.manager.audit~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "title: Audit log\nfamilies.customer: Customers\nfamilies.day: Business day\nfamilies.discount: Discounts\nfamilies.drawer: Cash drawer\nfamilies.marketing: Marketing\nfamilies.menu: Menu\nfamilies.orderItem: Voids\nfamilies.payment: Refunds\nfamilies.price: Price changes\nfamilies.promotion: Promotions\nfamilies.rates: Court rates\nfamilies.reservation: Bookings\nfamilies.series: Repeat bookings\nfamilies.settings: Settings\nfamilies.staff: Staff\nfamilies.staffRequest: Staff requests\nfamilies.stock: Stock\nfamilies.tab: Tabs\nfamilies.table: Tables\nfamilies.tableToken: Table QR security\nfamilies.telegram: Telegram\nfamilies.protocol: Protocols\nfamilies.checklist: Daily checklists\nfamilies.shopping: Shopping list\nfamilies.purchase: Driver’s purchases\nfamilies.teaching: Teachings",
+      "body": "title: Audit log\nfamilies.assistant: Assistant\nfamilies.courts: Courts\nfamilies.customer: Customers\nfamilies.day: Business day\nfamilies.discount: Discounts\nfamilies.drawer: Cash drawer\nfamilies.marketing: Marketing\nfamilies.menu: Menu\nfamilies.orderItem: Voids\nfamilies.payment: Refunds\nfamilies.price: Price changes\nfamilies.promotion: Promotions\nfamilies.rates: Court rates\nfamilies.reservation: Bookings\nfamilies.series: Repeat bookings\nfamilies.settings: Settings\nfamilies.staff: Staff\nfamilies.staffRequest: Staff requests\nfamilies.stock: Stock\nfamilies.tab: Tabs\nfamilies.table: Tables\nfamilies.tableToken: Table QR security\nfamilies.telegram: Telegram\nfamilies.protocol: Protocols\nfamilies.checklist: Daily checklists\nfamilies.shopping: Shopping list\nfamilies.purchase: Driver’s purchases",
+      "route": "/admin/audit"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.audit~4",
+      "lang": "ar",
+      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
+      "body": "title: سجل التدقيق\nfamilies.telegram: تيليغرام\nfamilies.protocol: البروتوكولات\nfamilies.checklist: قوائم التحقق اليومية\nfamilies.shopping: قائمة التسوق\nfamilies.purchase: مشتريات السائق\nfamilies.teaching: التعليمات\nfamilies.incident: بلاغات الحوادث\nactions.accountDelete: حُذف حساب ضيف",
       "route": "/admin/audit"
     },
     {
@@ -38302,7 +38342,7 @@
       "ref": "label:ws.owner.assistant#5~2",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 3)",
-      "body": "message.recheck.button: إعادة التحقق\nmessage.recheck.changedOne: تغيّر رقم واحد منذ كتابة هذه الإجابة: {list}\nmessage.recheck.gone: {then} (لم يعد موجودًا في البيانات)\nmessage.recheck.toolFailed: تعذّرت إعادة قراءة {name}.\nmessage.recheck.changedTitle: تغيّر هذا الرقم منذ كتابة هذه الإجابة.\nmessage.recheck.checkedAt: آخر تحقق: {when}\nmessage.recheck.failed: تعذّرت إعادة التحقق من الأرقام. حاول مرة أخرى.\nmessage.errors.AUTH_REQUIRED: انتهت جلستك. سجّل الدخول مرة أخرى للسؤال.\nmessage.errors.FORBIDDEN: المساعد متاح للمالك وحده.\nmessage.errors.NOT_CONFIGURED: لم يُضبط مفتاح للذكاء الاصطناعي لهذا المكان، فلم يُرسل السؤال ولم يُحاسَب عليه شيء.\nmessage.errors.LLM_DAILY_QUOTA: استُنفد الحد اليومي للأسئلة. يُعاد ضبطه مع يوم العمل التالي.",
+      "body": "message.recheck.button: إعادة التحقق\nmessage.recheck.changedOne: تغيّر رقم واحد منذ كتابة هذه الإجابة: {list}\nmessage.recheck.gone: {then} (لم يعد موجودًا في البيانات)\nmessage.recheck.toolFailed: تعذّرت إعادة قراءة {name}.\nmessage.recheck.changedTitle: تغيّر هذا الرقم منذ كتابة هذه الإجابة.\nmessage.recheck.checkedAt: آخر تحقق: {when}\nmessage.recheck.failed: تعذّرت إعادة التحقق من الأرقام. حاول مرة أخرى.\nmessage.errors.AUTH_REQUIRED: انتهت جلستك. سجّل الدخول مرة أخرى للسؤال.\nmessage.errors.FORBIDDEN: لا يمكن لهذا الحساب استخدام هذا المساعد.\nmessage.errors.NOT_CONFIGURED: لم يُضبط مفتاح للذكاء الاصطناعي لهذا المكان، فلم يُرسل السؤال ولم يُحاسَب عليه شيء.\nmessage.errors.LLM_DAILY_QUOTA: استُنفد الحد اليومي للأسئلة. يُعاد ضبطه مع يوم العمل التالي.",
       "route": "/panel"
     },
     {
@@ -38318,7 +38358,7 @@
       "ref": "label:ws.owner.assistant#5~3",
       "lang": "ar",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 3 of 3)",
-      "body": "message.recheck.button: إعادة التحقق\nmessage.errors.LLM_DAILY_QUOTA: استُنفد الحد اليومي للأسئلة. يُعاد ضبطه مع يوم العمل التالي.\nmessage.errors.LLM_MONTHLY_CAP: بلغ الإنفاق على الذكاء الاصطناعي سقفه الشهري. ارفع السقف من صفحة «الاستخدام والحدود» في المساعد للمتابعة.\nmessage.errors.RATE_LIMITED: مزوّد الذكاء الاصطناعي مشغول. انتظر لحظة ثم اسأل مرة أخرى.\nmessage.errors.UPSTREAM: لم يردّ مزوّد الذكاء الاصطناعي. ما قُرئ محفوظ، فاسأل مرة أخرى.\nmessage.errors.TIMEOUT: استغرقت الإجابة أكثر من 50 ثانية فأُوقفت. ما قُرئ محفوظ.\nmessage.errors.INVALID_REQUEST: تعذّر إرسال السؤال كما كُتب.\nmessage.errors.ASSISTANT_MODEL_NOT_PRICED: لا توجد أسعار للنموذج المختار في جدول التسعير، فلم يُرسل السؤال ولم يُحاسَب عليه شيء. اختر نموذجًا آخر.",
+      "body": "message.recheck.button: إعادة التحقق\nmessage.errors.LLM_DAILY_QUOTA: استُنفد الحد اليومي للأسئلة. يُعاد ضبطه مع يوم العمل التالي.\nmessage.errors.LLM_MONTHLY_CAP: بلغ الإنفاق على الذكاء الاصطناعي سقفه الشهري. يمكن للمالك رفعه من صفحة «الاستخدام والحدود» في المساعد.\nmessage.errors.RATE_LIMITED: مزوّد الذكاء الاصطناعي مشغول. انتظر لحظة ثم اسأل مرة أخرى.\nmessage.errors.UPSTREAM: لم يردّ مزوّد الذكاء الاصطناعي. ما قُرئ محفوظ، فاسأل مرة أخرى.\nmessage.errors.TIMEOUT: استغرقت الإجابة أكثر من 50 ثانية فأُوقفت. ما قُرئ محفوظ.\nmessage.errors.INVALID_REQUEST: تعذّر إرسال السؤال كما كُتب.\nmessage.errors.ASSISTANT_MODEL_NOT_PRICED: لا توجد أسعار للنموذج المختار في جدول التسعير، فلم يُرسل السؤال ولم يُحاسَب عليه شيء. اختر نموذجًا آخر.",
       "route": "/panel"
     },
     {
@@ -38326,7 +38366,7 @@
       "ref": "label:ws.owner.assistant#5~3",
       "lang": "en",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 4)",
-      "body": "message.pin.done: Pinned to Analytics. The card rewrites itself for the period you pick there.\nmessage.recheck.toolFailed: {name} could not be re-read.\nmessage.recheck.changedTitle: This figure has changed since this answer was written.\nmessage.recheck.checkedAt: Checked {when}\nmessage.recheck.failed: The figures could not be re-checked. Try again.\nmessage.errors.AUTH_REQUIRED: Your session has ended. Sign in again to ask.\nmessage.errors.FORBIDDEN: Only the owner can use the assistant.\nmessage.errors.NOT_CONFIGURED: No AI key is configured for this venue, so nothing was asked or billed.\nmessage.errors.LLM_DAILY_QUOTA: Today’s question limit is reached. It resets with the business day.",
+      "body": "message.pin.done: Pinned to Analytics. The card rewrites itself for the period you pick there.\nmessage.recheck.toolFailed: {name} could not be re-read.\nmessage.recheck.changedTitle: This figure has changed since this answer was written.\nmessage.recheck.checkedAt: Checked {when}\nmessage.recheck.failed: The figures could not be re-checked. Try again.\nmessage.errors.AUTH_REQUIRED: Your session has ended. Sign in again to ask.\nmessage.errors.FORBIDDEN: This account cannot use this assistant.\nmessage.errors.NOT_CONFIGURED: No AI key is configured for this venue, so nothing was asked or billed.\nmessage.errors.LLM_DAILY_QUOTA: Today’s question limit is reached. It resets with the business day.",
       "route": "/panel"
     },
     {
@@ -38334,7 +38374,7 @@
       "ref": "label:ws.owner.assistant#5~4",
       "lang": "en",
       "title": "ws.owner.assistant (packages/i18n/src/catalogs/ws/owner.en.ts) (part 4 of 4)",
-      "body": "message.pin.done: Pinned to Analytics. The card rewrites itself for the period you pick there.\nmessage.errors.LLM_DAILY_QUOTA: Today’s question limit is reached. It resets with the business day.\nmessage.errors.LLM_MONTHLY_CAP: This month’s AI spending cap is reached. Raise it on the assistant’s Usage and limits page to continue.\nmessage.errors.RATE_LIMITED: The AI vendor is busy. Wait a moment and ask again.\nmessage.errors.UPSTREAM: The AI vendor did not answer. What was read is kept; ask again.\nmessage.errors.TIMEOUT: The answer took longer than 50 seconds and was stopped. What was read is kept.\nmessage.errors.INVALID_REQUEST: The question could not be sent as written.",
+      "body": "message.pin.done: Pinned to Analytics. The card rewrites itself for the period you pick there.\nmessage.errors.LLM_DAILY_QUOTA: Today’s question limit is reached. It resets with the business day.\nmessage.errors.LLM_MONTHLY_CAP: This month’s AI spending cap is reached. The owner can raise it on the assistant’s Usage and limits page.\nmessage.errors.RATE_LIMITED: The AI vendor is busy. Wait a moment and ask again.\nmessage.errors.UPSTREAM: The AI vendor did not answer. What was read is kept; ask again.\nmessage.errors.TIMEOUT: The answer took longer than 50 seconds and was stopped. What was read is kept.\nmessage.errors.INVALID_REQUEST: The question could not be sent as written.",
       "route": "/panel"
     },
     {
@@ -39766,7 +39806,7 @@
       "ref": "label:ws.owner.staff#3~4",
       "lang": "ar",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 4 of 4)",
-      "body": "pin.removeBody: لن يستطيع اعتماد الخصومات أو الإلغاءات أو تغيير الأسعار على كاشير الكافيه حتى يُحدَّد رقم سري جديد.\naccess.areas.content: خطة المحتوى والمنشورات\naccess.areas.incidents: الحوادث\naccess.areas.ops: العمليات\naccess.areas.stock: المخزون\naccess.areas.admin: الإعداد (القائمة، الملاعب، إغلاق اليوم)\naccess.areas.reports: التقارير\naccess.areas.protocols: البروتوكولات\naccess.areas.suggestions: الاقتراحات\naccess.areas.deductions: الخصومات من الراتب\naccess.areas.attendance: التأخير والانصراف المبكر\naccess.save: حفظ الصلاحيات\naccess.saved: حُفظت الصلاحيات.\naccess.confirmTitle: تغيير ما يستطيع {name} فتحه؟\naccess.confirmAddJobs: يضيف الوظيفة الإضافية: {list}.\naccess.confirmRemoveJobs: يزيل الوظيفة الإضافية: {list}.\naccess.confirmBlock: يمنعه من فتح: {list}.",
+      "body": "pin.removeBody: لن يستطيع اعتماد الخصومات أو الإلغاءات أو تغيير الأسعار على كاشير الكافيه حتى يُحدَّد رقم سري جديد.\naccess.areas.content: خطة المحتوى والمنشورات\naccess.areas.incidents: الحوادث\naccess.areas.ops: العمليات\naccess.areas.stock: المخزون\naccess.areas.admin: الإعداد (القائمة، الملاعب، إغلاق اليوم)\naccess.areas.reports: التقارير\naccess.areas.protocols: البروتوكولات\naccess.areas.suggestions: الاقتراحات\naccess.areas.deductions: الخصومات من الراتب\naccess.areas.attendance: التأخير والانصراف المبكر\naccess.areas.assistant: المساعد\naccess.save: حفظ الصلاحيات\naccess.saved: حُفظت الصلاحيات.\naccess.confirmTitle: تغيير ما يستطيع {name} فتحه؟\naccess.confirmAddJobs: يضيف الوظيفة الإضافية: {list}.\naccess.confirmRemoveJobs: يزيل الوظيفة الإضافية: {list}.",
       "route": "/admin/staff"
     },
     {
@@ -39774,7 +39814,7 @@
       "ref": "label:ws.owner.staff#3~4",
       "lang": "en",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.en.ts) (part 4 of 4)",
-      "body": "pin.noPinUnlockOnly: Not set. They unlock the station with their password until one is set.\naccess.areas.content: Content plan and posts\naccess.areas.incidents: Incidents\naccess.areas.ops: Operations\naccess.areas.stock: Stock\naccess.areas.admin: Setup (menu, courts, day close)\naccess.areas.reports: Reports\naccess.areas.protocols: Protocols\naccess.areas.suggestions: Suggestions\naccess.areas.deductions: Pay deductions\naccess.areas.attendance: Late and early\naccess.save: Save access\naccess.saved: Access saved.",
+      "body": "pin.noPinUnlockOnly: Not set. They unlock the station with their password until one is set.\naccess.areas.content: Content plan and posts\naccess.areas.incidents: Incidents\naccess.areas.ops: Operations\naccess.areas.stock: Stock\naccess.areas.admin: Setup (menu, courts, day close)\naccess.areas.reports: Reports\naccess.areas.protocols: Protocols\naccess.areas.suggestions: Suggestions\naccess.areas.deductions: Pay deductions\naccess.areas.attendance: Late and early\naccess.areas.assistant: Assistant\naccess.save: Save access",
       "route": "/admin/staff"
     },
     {
@@ -39782,7 +39822,7 @@
       "ref": "label:ws.owner.staff#4",
       "lang": "ar",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 1 of 4)",
-      "body": "access.confirmUnblock: يفتح له من جديد: {list}.\naccess.confirmWhen: تتحدّث شاشاته خلال دقيقة.\neditor.close: إغلاق\neditor.steps.profile: الاسم والدور\neditor.steps.signIn: الرمز وكلمة المرور\neditor.saveConfirmTitle: حفظ التغييرات لـ {name}؟\neditor.saveAction: حفظ التغييرات\neditor.lineName: يغيّر اسمه إلى {name}.\neditor.lineRole: يغيّر دوره إلى {role}.\neditor.lineBranches: يعمل في: {list}.\neditor.pending: لم يُحفظ بعد\neditor.branchNeeded: اختر فرعًا واحدًا على الأقل.\neditor.allOpen: كلها مفتوحة\neditor.closedPages: مغلقة: {list}\neditor.lineHours: يحفظ ساعات عمله الأسبوعية.\neditor.linePin: يضبط رمزًا جديدًا.\neditor.linePassword: يضبط كلمة مرور جديدة. يسجّل الدخول بها من الآن.\neditor.pinWillRemove: يُزال الرمز عند الحفظ.",
+      "body": "access.confirmBlock: يمنعه من فتح: {list}.\naccess.confirmUnblock: يفتح له من جديد: {list}.\naccess.confirmWhen: تتحدّث شاشاته خلال دقيقة.\neditor.close: إغلاق\neditor.steps.profile: الاسم والدور\neditor.steps.signIn: الرمز وكلمة المرور\neditor.saveConfirmTitle: حفظ التغييرات لـ {name}؟\neditor.saveAction: حفظ التغييرات\neditor.lineName: يغيّر اسمه إلى {name}.\neditor.lineRole: يغيّر دوره إلى {role}.\neditor.lineBranches: يعمل في: {list}.\neditor.pending: لم يُحفظ بعد\neditor.branchNeeded: اختر فرعًا واحدًا على الأقل.\neditor.allOpen: كلها مفتوحة\neditor.closedPages: مغلقة: {list}\neditor.lineHours: يحفظ ساعات عمله الأسبوعية.\neditor.linePin: يضبط رمزًا جديدًا.\neditor.linePassword: يضبط كلمة مرور جديدة. يسجّل الدخول بها من الآن.",
       "route": "/admin/staff"
     },
     {
@@ -39790,7 +39830,7 @@
       "ref": "label:ws.owner.staff#4",
       "lang": "en",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.en.ts) (part 1 of 4)",
-      "body": "access.confirmTitle: Change what {name} can open?\naccess.confirmAddJobs: Adds the second job: {list}.\naccess.confirmRemoveJobs: Takes away the second job: {list}.\naccess.confirmBlock: Keeps them out of: {list}.\naccess.confirmUnblock: Opens again: {list}.\naccess.confirmWhen: Their screens update within a minute.\neditor.close: Close\neditor.steps.profile: Name & role\neditor.steps.signIn: PIN & password\neditor.saveConfirmTitle: Save changes for {name}?\neditor.saveAction: Save changes\neditor.lineName: Renames them to {name}.\neditor.lineRole: Changes their role to {role}.\neditor.lineBranches: Works at: {list}.\neditor.pending: Not saved yet\neditor.branchNeeded: Pick at least one branch.\neditor.allOpen: All open\neditor.closedPages: Closed: {list}",
+      "body": "access.saved: Access saved.\naccess.confirmTitle: Change what {name} can open?\naccess.confirmAddJobs: Adds the second job: {list}.\naccess.confirmRemoveJobs: Takes away the second job: {list}.\naccess.confirmBlock: Keeps them out of: {list}.\naccess.confirmUnblock: Opens again: {list}.\naccess.confirmWhen: Their screens update within a minute.\neditor.close: Close\neditor.steps.profile: Name & role\neditor.steps.signIn: PIN & password\neditor.saveConfirmTitle: Save changes for {name}?\neditor.saveAction: Save changes\neditor.lineName: Renames them to {name}.\neditor.lineRole: Changes their role to {role}.\neditor.lineBranches: Works at: {list}.\neditor.pending: Not saved yet\neditor.branchNeeded: Pick at least one branch.\neditor.allOpen: All open",
       "route": "/admin/staff"
     },
     {
@@ -39798,7 +39838,7 @@
       "ref": "label:ws.owner.staff#4~2",
       "lang": "ar",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 2 of 4)",
-      "body": "access.confirmUnblock: يفتح له من جديد: {list}.\neditor.lineHours: يحفظ ساعات عمله الأسبوعية.\neditor.linePin: يضبط رمزًا جديدًا.\neditor.linePassword: يضبط كلمة مرور جديدة. يسجّل الدخول بها من الآن.\neditor.pinWillRemove: يُزال الرمز عند الحفظ.\neditor.keepPin: إبقاء الرمز\neditor.unchanged: دون تغيير\neditor.updated: محدَّث\neditor.done: تم\neditor.reviewLead: يُحفظ كل تغيير فور إجرائه.\neditor.selfNote: هذا حسابك. وحده مالك آخر يستطيع تغيير دورك أو إزالة صلاحيتك.\neditor.name: الاسم الظاهر في التطبيق\neditor.nameHint: لا يمكن تغيير البريد الإلكتروني المستخدم لتسجيل الدخول من هنا. لاستخدام بريد آخر، أضف حسابًا جديدًا وأزل الصلاحية عن هذا الحساب.\neditor.saveName: حفظ الاسم\neditor.saveRole: تغيير الدور\neditor.roleInactive: أعد الصلاحية لهذا الشخص قبل تغيير دوره.",
+      "body": "access.confirmBlock: يمنعه من فتح: {list}.\neditor.closedPages: مغلقة: {list}\neditor.lineHours: يحفظ ساعات عمله الأسبوعية.\neditor.linePin: يضبط رمزًا جديدًا.\neditor.linePassword: يضبط كلمة مرور جديدة. يسجّل الدخول بها من الآن.\neditor.pinWillRemove: يُزال الرمز عند الحفظ.\neditor.keepPin: إبقاء الرمز\neditor.unchanged: دون تغيير\neditor.updated: محدَّث\neditor.done: تم\neditor.reviewLead: يُحفظ كل تغيير فور إجرائه.\neditor.selfNote: هذا حسابك. وحده مالك آخر يستطيع تغيير دورك أو إزالة صلاحيتك.\neditor.name: الاسم الظاهر في التطبيق\neditor.nameHint: لا يمكن تغيير البريد الإلكتروني المستخدم لتسجيل الدخول من هنا. لاستخدام بريد آخر، أضف حسابًا جديدًا وأزل الصلاحية عن هذا الحساب.\neditor.saveName: حفظ الاسم\neditor.saveRole: تغيير الدور\neditor.roleInactive: أعد الصلاحية لهذا الشخص قبل تغيير دوره.",
       "route": "/admin/staff"
     },
     {
@@ -39806,7 +39846,7 @@
       "ref": "label:ws.owner.staff#4~2",
       "lang": "en",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.en.ts) (part 2 of 4)",
-      "body": "access.confirmTitle: Change what {name} can open?\neditor.lineBranches: Works at: {list}.\neditor.pending: Not saved yet\neditor.branchNeeded: Pick at least one branch.\neditor.allOpen: All open\neditor.closedPages: Closed: {list}\neditor.lineHours: Saves their weekly hours.\neditor.linePin: Sets a new PIN.\neditor.linePassword: Sets a new password. They sign in with it from now on.\neditor.pinWillRemove: The PIN is removed when you save.\neditor.keepPin: Keep the PIN\neditor.unchanged: Unchanged\neditor.updated: Updated\neditor.done: Done\neditor.reviewLead: Each change is saved as you make it.\neditor.selfNote: This is your own account. Only another owner can change your role or remove your access.\neditor.name: Name shown in the app",
+      "body": "access.saved: Access saved.\neditor.lineRole: Changes their role to {role}.\neditor.lineBranches: Works at: {list}.\neditor.pending: Not saved yet\neditor.branchNeeded: Pick at least one branch.\neditor.allOpen: All open\neditor.closedPages: Closed: {list}\neditor.lineHours: Saves their weekly hours.\neditor.linePin: Sets a new PIN.\neditor.linePassword: Sets a new password. They sign in with it from now on.\neditor.pinWillRemove: The PIN is removed when you save.\neditor.keepPin: Keep the PIN\neditor.unchanged: Unchanged\neditor.updated: Updated\neditor.done: Done\neditor.reviewLead: Each change is saved as you make it.\neditor.selfNote: This is your own account. Only another owner can change your role or remove your access.\neditor.name: Name shown in the app",
       "route": "/admin/staff"
     },
     {
@@ -39814,7 +39854,7 @@
       "ref": "label:ws.owner.staff#4~3",
       "lang": "ar",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 3 of 4)",
-      "body": "access.confirmUnblock: يفتح له من جديد: {list}.\neditor.saveName: حفظ الاسم\neditor.saveRole: تغيير الدور\neditor.roleInactive: أعد الصلاحية لهذا الشخص قبل تغيير دوره.\neditor.roleConfirm: تغيير دور {name} إلى {role}؟\neditor.roleConfirmAction: تغيير الدور إلى {role}\neditor.roleWhen: يسري التغيير فورًا، وتتحدّث القوائم عند تسجيل الدخول التالي.\neditor.roleSaved: غُيّر الدور.\neditor.accessTitle: الصلاحية\neditor.enabledNote: إزالة الصلاحية تُسجّل خروجه من التطبيق وتمنعه من الدخول مرة أخرى. تبقى سجلاته باسمه.\neditor.disabledNote: لا يستطيع هذا الشخص تسجيل الدخول. يبقى عمله السابق في السجلات باسمه.\neditor.removeConfirm: إزالة صلاحية {name}؟\neditor.restoreConfirm: إعادة الصلاحية إلى {name}؟",
+      "body": "access.confirmBlock: يمنعه من فتح: {list}.\neditor.saveName: حفظ الاسم\neditor.saveRole: تغيير الدور\neditor.roleInactive: أعد الصلاحية لهذا الشخص قبل تغيير دوره.\neditor.roleConfirm: تغيير دور {name} إلى {role}؟\neditor.roleConfirmAction: تغيير الدور إلى {role}\neditor.roleWhen: يسري التغيير فورًا، وتتحدّث القوائم عند تسجيل الدخول التالي.\neditor.roleSaved: غُيّر الدور.\neditor.accessTitle: الصلاحية\neditor.enabledNote: إزالة الصلاحية تُسجّل خروجه من التطبيق وتمنعه من الدخول مرة أخرى. تبقى سجلاته باسمه.\neditor.disabledNote: لا يستطيع هذا الشخص تسجيل الدخول. يبقى عمله السابق في السجلات باسمه.\neditor.removeConfirm: إزالة صلاحية {name}؟\neditor.restoreConfirm: إعادة الصلاحية إلى {name}؟\neditor.restoreBody: يستطيع تسجيل الدخول مرة أخرى بكلمة المرور القديمة وبالدور الظاهر. وسيحتاج إلى رقم سري جديد.",
       "route": "/admin/staff"
     },
     {
@@ -39822,7 +39862,7 @@
       "ref": "label:ws.owner.staff#4~3",
       "lang": "en",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.en.ts) (part 3 of 4)",
-      "body": "access.confirmTitle: Change what {name} can open?\neditor.reviewLead: Each change is saved as you make it.\neditor.selfNote: This is your own account. Only another owner can change your role or remove your access.\neditor.name: Name shown in the app\neditor.nameHint: The sign-in email cannot be changed here. To use a different email, add a new account and remove access from this one.\neditor.saveName: Save name\neditor.saveRole: Change role\neditor.roleInactive: Give this person access again before changing their role.\neditor.roleConfirm: Change {name}’s role to {role}?\neditor.roleConfirmAction: Change to {role}\neditor.roleWhen: The change applies straight away; their menus update the next time they sign in.\neditor.roleSaved: Role changed.\neditor.accessTitle: Access",
+      "body": "access.saved: Access saved.\neditor.reviewLead: Each change is saved as you make it.\neditor.selfNote: This is your own account. Only another owner can change your role or remove your access.\neditor.name: Name shown in the app\neditor.nameHint: The sign-in email cannot be changed here. To use a different email, add a new account and remove access from this one.\neditor.saveName: Save name\neditor.saveRole: Change role\neditor.roleInactive: Give this person access again before changing their role.\neditor.roleConfirm: Change {name}’s role to {role}?\neditor.roleConfirmAction: Change to {role}\neditor.roleWhen: The change applies straight away; their menus update the next time they sign in.\neditor.roleSaved: Role changed.\neditor.accessTitle: Access",
       "route": "/admin/staff"
     },
     {
@@ -39830,7 +39870,7 @@
       "ref": "label:ws.owner.staff#4~4",
       "lang": "ar",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.ar.ts) (part 4 of 4)",
-      "body": "access.confirmUnblock: يفتح له من جديد: {list}.\neditor.disabledNote: لا يستطيع هذا الشخص تسجيل الدخول. يبقى عمله السابق في السجلات باسمه.\neditor.removeConfirm: إزالة صلاحية {name}؟\neditor.restoreConfirm: إعادة الصلاحية إلى {name}؟\neditor.restoreBody: يستطيع تسجيل الدخول مرة أخرى بكلمة المرور القديمة وبالدور الظاهر. وسيحتاج إلى رقم سري جديد.\neditor.accessRemoved: أُزيلت الصلاحية.\neditor.accessRestored: أُعيدت الصلاحية.",
+      "body": "access.confirmBlock: يمنعه من فتح: {list}.\neditor.restoreConfirm: إعادة الصلاحية إلى {name}؟\neditor.restoreBody: يستطيع تسجيل الدخول مرة أخرى بكلمة المرور القديمة وبالدور الظاهر. وسيحتاج إلى رقم سري جديد.\neditor.accessRemoved: أُزيلت الصلاحية.",
       "route": "/admin/staff"
     },
     {
@@ -39838,7 +39878,15 @@
       "ref": "label:ws.owner.staff#4~4",
       "lang": "en",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.en.ts) (part 4 of 4)",
-      "body": "access.confirmTitle: Change what {name} can open?\neditor.roleConfirmAction: Change to {role}\neditor.roleWhen: The change applies straight away; their menus update the next time they sign in.\neditor.roleSaved: Role changed.\neditor.accessTitle: Access\neditor.enabledNote: Removing access signs them out and stops them signing in. Their records stay under their name.\neditor.disabledNote: This person cannot sign in. Their past work stays in the records under their name.",
+      "body": "access.saved: Access saved.\neditor.roleConfirmAction: Change to {role}\neditor.roleWhen: The change applies straight away; their menus update the next time they sign in.\neditor.roleSaved: Role changed.\neditor.accessTitle: Access\neditor.enabledNote: Removing access signs them out and stops them signing in. Their records stay under their name.",
+      "route": "/admin/staff"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.owner.staff#5",
+      "lang": "ar",
+      "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.ar.ts)",
+      "body": "editor.accessRestored: أُعيدت الصلاحية.",
       "route": "/admin/staff"
     },
     {
@@ -39846,7 +39894,7 @@
       "ref": "label:ws.owner.staff#5",
       "lang": "en",
       "title": "ws.owner.staff (packages/i18n/src/catalogs/ws/owner.en.ts)",
-      "body": "editor.removeConfirm: Remove access for {name}?\neditor.restoreConfirm: Give {name} access again?\neditor.restoreBody: They can sign in again with their old password, in the role shown. They will need a new PIN.\neditor.accessRemoved: Access removed.\neditor.accessRestored: Access given back.",
+      "body": "editor.disabledNote: This person cannot sign in. Their past work stays in the records under their name.\neditor.removeConfirm: Remove access for {name}?\neditor.restoreConfirm: Give {name} access again?\neditor.restoreBody: They can sign in again with their old password, in the role shown. They will need a new PIN.\neditor.accessRemoved: Access removed.\neditor.accessRestored: Access given back.",
       "route": "/admin/staff"
     },
     {
@@ -45819,14 +45867,6 @@
     },
     {
       "kind": "rule",
-      "ref": "rule:owner-only",
-      "lang": "en",
-      "title": "Owner only",
-      "body": "Only the owner role may open the assistant or call `app.assistant_run_tool`; managers, cashiers, prep and desk staff are refused with FORBIDDEN (contract decision 5, migration 0109). Answers therefore may include everything the owner can see in the app, and nothing the owner cannot.",
-      "route": null
-    },
-    {
-      "kind": "rule",
       "ref": "rule:payments-refunds-audit-rows-stock-movements-and-replays-are-append-only",
       "lang": "en",
       "title": "Payments, refunds, audit rows, stock movements and replays are append-only",
@@ -45891,10 +45931,10 @@
     },
     {
       "kind": "rule",
-      "ref": "rule:the-assistant-is-read-only",
+      "ref": "rule:the-assistant-reads-on-its-own-and-changes-only-what-a-person-confirms",
       "lang": "en",
-      "title": "The assistant is read-only",
-      "body": "The assistant can read and explain but never change anything: every tool it calls goes through `app.assistant_run_tool` (migration 0109), a STABLE function that runs inside a read-only transaction under the owner's own session, dispatches only the fixed catalog of read RPCs, and has no branch that writes (plan §2.2, §7.1). When the owner asks for a change, the assistant says which page and which button does it and stops there.",
+      "title": "The assistant reads on its own and changes only what a person confirms",
+      "body": "Reading never changes anything: every tool it calls goes through `app.assistant_run_tool` (migration 0109), a STABLE function that runs inside a read-only transaction under the person's own session, dispatches only the fixed catalog of read RPCs, and has no branch that writes (plan §2.2, §7.1). When a person asks for a change, the assistant proposes it as an action card (`packages/core/src/assistant/actions.ts`) that lists what will change; only the person's Confirm runs it, through the same RPCs the pages call and as that person. A change no action covers is answered with the page and the button that do it.",
       "route": null
     },
     {
@@ -45911,6 +45951,14 @@
       "lang": "en",
       "title": "The desk takes court payment into its own cash box",
       "body": "Court-desk staff may open, settle, merge and cancel tabs and record drawer openings (migration 0106) but cannot read `payments`, `refunds` or `tab_adjustments`; the desk gets its money figures from `app.booking_bill` and `app.booking_bill_states`, so no screen does money arithmetic. Refunds stay with managers and owners behind a PIN.",
+      "route": null
+    },
+    {
+      "kind": "rule",
+      "ref": "rule:the-owner-and-the-managers",
+      "lang": "en",
+      "title": "The owner and the managers",
+      "body": "Only the owner and a manager may open the assistant or call `app.assistant_run_tool` (`app.assistant_user`, migration 0463); cashiers, kitchen and desk staff are refused with FORBIDDEN. The owner's answers may include everything the owner can see in the app. A manager's are held to a manager's rights: their own branches, no wages (`ASSISTANT_OWNER_ONLY`), nothing from a page the owner blocked for them (`AREA_BLOCKED`), and their own chats only. An action a manager confirms is written to the audit log and told to the owner.",
       "route": null
     },
     {
@@ -46309,16 +46357,24 @@
       "kind": "system",
       "ref": "system:edge:assistant-action",
       "lang": "en",
-      "title": "edge function assistant-action (part 1 of 2)",
-      "body": "verify_jwt = true (supabase/config.toml).\nassistant-action — the owner's Confirm or Cancel on an action card\n(Majed 2026-12-17; catalog and rules: _shared/assistant/actions.ts, the run:\n_shared/assistant/actionRun.ts).\n\nRequest  POST { action: 'confirm' | 'cancel', message_id: uuid, proposal_id: uuid, pin?: string, venue_scope?: uuid }\n         owner session only.\nResponse JSON { status: 'done' | 'failed' | 'cancelled', proposal }   (the card as stored after the press)\n         400 INVALID_REQUEST | PIN_REQUIRED · 401 AUTH_REQUIRED · 403 FORBIDDEN · 404 NOT_FOUND ·\n         409 ACTION_NOT_PENDING | ACTION_EXPIRED · 500 INTERNAL\n\nThe proposal lives on its assistant message (`sources[].action`), which only",
+      "title": "edge function assistant-action (part 1 of 3)",
+      "body": "verify_jwt = true (supabase/config.toml).\nassistant-action — Confirm or Cancel on an action card, by the owner or a manager\n(Majed 2026-12-17; catalog and rules: _shared/assistant/actions.ts, the run:\n_shared/assistant/actionRun.ts).\n\nRequest  POST { action: 'confirm' | 'cancel', message_id: uuid, proposal_id: uuid, pin?: string, venue_scope?: uuid }\n         an owner's or a manager's session (0463), on their own chat's card only.\nResponse JSON { status: 'done' | 'failed' | 'cancelled', proposal }   (the card as stored after the press)\n         400 INVALID_REQUEST | PIN_REQUIRED | PIN_INVALID · 401 AUTH_REQUIRED · 403 FORBIDDEN | AREA_BLOCKED ·\n         404 NOT_FOUND · 409 ACTION_NOT_PENDING | ACTION_EXPIRED · 429 PIN_LOCKED · 500 INTERNAL\n",
       "route": null
     },
     {
       "kind": "system",
       "ref": "system:edge:assistant-action~2",
       "lang": "en",
-      "title": "edge function assistant-action (part 2 of 2)",
-      "body": "verify_jwt = true (supabase/config.toml).\n         409 ACTION_NOT_PENDING | ACTION_EXPIRED · 500 INTERNAL\n\nThe proposal lives on its assistant message (`sources[].action`), which only\nthe service role writes (0329), so the owner cannot plant or edit one. A\npress CLAIMS it first: one UPDATE that matches only while the stored status\nis still `proposed`, so two presses (two devices, a double tap) run it once.\nThe steps then run as the OWNER's own session through the same `app.*` RPCs\nthe operator calls: the database checks the role, locks, audits (the owner\nis the actor) and refuses exactly as on the page. No business rule lives\nhere. The PIN goes to the RPC and nowhere else.",
+      "title": "edge function assistant-action (part 2 of 3)",
+      "body": "verify_jwt = true (supabase/config.toml).\n         404 NOT_FOUND · 409 ACTION_NOT_PENDING | ACTION_EXPIRED · 429 PIN_LOCKED · 500 INTERNAL\n\nThe proposal lives on its assistant message (`sources[].action`), which only\nthe service role writes (0329), so the owner cannot plant or edit one. A\npress CLAIMS it first: one UPDATE that matches only while the stored status\nis still `proposed`, so two presses (two devices, a double tap) run it once.\nThe steps then run as the CALLER's own session through the same `app.*` RPCs\nthe operator calls: the database checks the role, locks, audits (the caller\nis the actor) and refuses exactly as on the page. No business rule lives\nhere. A PIN card's PIN is proved first (actionRun.ts provePin): it goes to",
+      "route": null
+    },
+    {
+      "kind": "system",
+      "ref": "system:edge:assistant-action~3",
+      "lang": "en",
+      "title": "edge function assistant-action (part 3 of 3)",
+      "body": "verify_jwt = true (supabase/config.toml).\nis the actor) and refuses exactly as on the page. No business rule lives\nhere. A PIN card's PIN is proved first (actionRun.ts provePin): it goes to\napp.verify_manager_pin and the RPC, and nowhere else; a wrong one leaves the\ncard waiting.\n\nA manager's action that ran is told to the owner (0464\napp.assistant_action_done): one audit row, one push.",
       "route": null
     },
     {
@@ -46326,7 +46382,7 @@
       "ref": "system:edge:assistant-chat",
       "lang": "en",
       "title": "edge function assistant-chat (part 1 of 4)",
-      "body": "verify_jwt = true (supabase/config.toml).\nassistant-chat — one owner message, streamed (plan §4.1, contracts\n\"assistant-chat/index.ts\"). This file is the request: parsing, the owner\ncheck and every refusal before the stream, then the stream's orchestration.\nThe work lives in _shared/assistant/: runners.ts (the tools, as the owner),\nturn.ts (the rounds), persist.ts (the end of a turn), reads.ts, recheck.ts,\nreuse.ts, sse.ts. Why each rule is so: docs/design/assistant/chat-changelog.md;\nplan and contracts: docs/design/assistant/owner-assistant-plan-2026-09-20.md,\nbuild-contracts-2026-09-20.md.\n\nRequest  POST { conversation_id: uuid|null, text, lang: 'en'|'ar', scopes?, range?: {from,to}, model?, venue_scope?, dry_run?: true }",
+      "body": "verify_jwt = true (supabase/config.toml).\nassistant-chat — one message of the owner's, or a manager's (0463), streamed (plan §4.1, contracts\n\"assistant-chat/index.ts\"). This file is the request: parsing, the owner\ncheck and every refusal before the stream, then the stream's orchestration.\nThe work lives in _shared/assistant/: runners.ts (the tools, as the owner),\nturn.ts (the rounds), persist.ts (the end of a turn), reads.ts, recheck.ts,\nreuse.ts, sse.ts. Why each rule is so: docs/design/assistant/chat-changelog.md;\nplan and contracts: docs/design/assistant/owner-assistant-plan-2026-09-20.md,\nbuild-contracts-2026-09-20.md.\n",
       "route": null
     },
     {
@@ -46334,7 +46390,7 @@
       "ref": "system:edge:assistant-chat~2",
       "lang": "en",
       "title": "edge function assistant-chat (part 2 of 4)",
-      "body": "verify_jwt = true (supabase/config.toml).\nbuild-contracts-2026-09-20.md.\n\nRequest  POST { conversation_id: uuid|null, text, lang: 'en'|'ar', scopes?, range?: {from,to}, model?, venue_scope?, dry_run?: true }\n         POST { recheck: { message_id }, venue_scope? } — the re-check (recheck.ts): tools only, no model, quota or writes\nResponse text/event-stream: message_start, delta, tool_start, tool_end, sources, gate,\n         usage, job_estimate, done, error. Refusals before the stream are plain JSON:\n         400 INVALID_REQUEST · 401 AUTH_REQUIRED · 403 FORBIDDEN · 404 NOT_FOUND ·\n         429 LLM_DAILY_QUOTA / LLM_MONTHLY_CAP · 503 NOT_CONFIGURED. `dry_run` answers\n         JSON { packs: [], start: { tokens, exact, model } | null, scopes, range }.\n",
+      "body": "verify_jwt = true (supabase/config.toml).\nreuse.ts, sse.ts. Why each rule is so: docs/design/assistant/chat-changelog.md;\nplan and contracts: docs/design/assistant/owner-assistant-plan-2026-09-20.md,\nbuild-contracts-2026-09-20.md.\n\nRequest  POST { conversation_id: uuid|null, text, lang: 'en'|'ar', scopes?, range?: {from,to}, model?, venue_scope?, dry_run?: true }\n         POST { recheck: { message_id }, venue_scope? } — the re-check (recheck.ts): tools only, no model, quota or writes\nResponse text/event-stream: message_start, delta, tool_start, tool_end, sources, gate,\n         usage, job_estimate, done, error. Refusals before the stream are plain JSON:\n         400 INVALID_REQUEST · 401 AUTH_REQUIRED · 403 FORBIDDEN · 404 NOT_FOUND ·",
       "route": null
     },
     {
@@ -46342,7 +46398,7 @@
       "ref": "system:edge:assistant-chat~3",
       "lang": "en",
       "title": "edge function assistant-chat (part 3 of 4)",
-      "body": "verify_jwt = true (supabase/config.toml).\n         429 LLM_DAILY_QUOTA / LLM_MONTHLY_CAP · 503 NOT_CONFIGURED. `dry_run` answers\n         JSON { packs: [], start: { tokens, exact, model } | null, scopes, range }.\n\nThe door (plan §11.0, tests/assistant-clean-door.test.ts): rows become a tool result\nonly through clean.ts; provider.ts is the only SDK importer. Two clients (§7.1):\nevery business read goes through `asOwner` (the caller's JWT: the dispatcher's owner\ncheck and app.assistant_run_tool's read-only wall apply); the service client touches\nonly bookkeeping. Wall clock 50 s: the abort signal rides on every RPC and fetch,\nthen the stream ends with error TIMEOUT after persisting what exists. A client\nthat leaves (Stop, page closed) aborts the turn through the same signal but is",
+      "body": "verify_jwt = true (supabase/config.toml).\n         usage, job_estimate, done, error. Refusals before the stream are plain JSON:\n         400 INVALID_REQUEST · 401 AUTH_REQUIRED · 403 FORBIDDEN · 404 NOT_FOUND ·\n         429 LLM_DAILY_QUOTA / LLM_MONTHLY_CAP · 503 NOT_CONFIGURED. `dry_run` answers\n         JSON { packs: [], start: { tokens, exact, model } | null, scopes, range }.\n\nA manager (0463, Majed 2026-12-29) gets the same chat within a manager's rights: the prompt\nand tool list read for a manager (prompt.ts, tools.ts toolsForManager), a manager's actions\n(actions.ts managerRefusal), and every read through the same dispatcher under their own JWT,\nwhich holds them to their branches and refuses what is the owner's. `owner` in the names\nbelow is whoever is asking.\n",
       "route": null
     },
     {
@@ -46350,7 +46406,7 @@
       "ref": "system:edge:assistant-chat~4",
       "lang": "en",
       "title": "edge function assistant-chat (part 4 of 4)",
-      "body": "verify_jwt = true (supabase/config.toml).\nthen the stream ends with error TIMEOUT after persisting what exists. A client\nthat leaves (Stop, page closed) aborts the turn through the same signal but is\nNOT a timeout (2026-11-11): the turn is stored with `stop_reason: 'stopped'`,\nno error_code, and the text that had arrived (persist.ts header).\n\nThe end of the turn (run, then persi",
+      "body": "verify_jwt = true (supabase/config.toml).\nwhich holds them to their branches and refuses what is the owner's. `owner` in the names\nbelow is whoever is asking.\n\nThe door (plan §11.0, tests/assistant-clean-door.test.ts): rows become a tool result\nonly through clean.ts; provider.ts is the only SDK importer. Two clients (§7.1):\nevery business read goes through `asOwner` (the caller's JWT: the dispatcher's owner\ncheck and app.assistant_run_tool's read-only wall apply); the service client to",
       "route": null
     },
     {
@@ -54837,7 +54893,7 @@
       "kind": "doc",
       "ref": "doc:docs/design/assistant/pages.md#42",
       "lang": "en",
-      "title": "docs/design/assistant/pages.md › Setup section and admin (part 1 of 3)",
+      "title": "docs/design/assistant/pages.md › Setup section and admin (part 1 of 4)",
       "body": "/admin/staff — The owner's \"Staff\" screen listing accounts with role, PIN and status; \"Add staff member\" creates an account through the staff-admin edge function; opened from a hiring run's add_staff step (?hire=) a banner names the picked candidate and the role (app.protocol_step_detail, app.protocol_run_detail, app.hiring_candidates), \"Add the new staff member\" opens the form filled in with the role fixed, and the new account is sent as the step through app.submit_step, which finishes the run; \"Manage\" opens an editor (app.rename_staff, set_staff_role, set_staff_active, set_staff_pin, clear_staff_pin, set_station_staff for",
       "route": null
     },
@@ -54845,7 +54901,7 @@
       "kind": "doc",
       "ref": "doc:docs/design/assistant/pages.md#42~2",
       "lang": "en",
-      "title": "docs/design/assistant/pages.md › Setup section and admin (part 2 of 3)",
+      "title": "docs/design/assistant/pages.md › Setup section and admin (part 2 of 4)",
       "body": "/admin/staff — The owner's \"Staff\" screen listing accounts with role, PIN and status; \"Add staff member\" creates an account through the staff-admin edge functio\ncover, set_staff_access for Access: second jobs and blocked pages), and the breaks panel's \"Save\" writes break_allowance_minutes. Kitchen (prep) is retired: it is not offered for a new account or a role change (kitchen staff are Head barista, Barista, Assistant barista, Head chef or Chef), and an account still on it shows a \"Retired\" badge and keeps working until it is moved.",
       "route": null
     },
@@ -54853,8 +54909,24 @@
       "kind": "doc",
       "ref": "doc:docs/design/assistant/pages.md#42~3",
       "lang": "en",
-      "title": "docs/design/assistant/pages.md › Setup section and admin (part 3 of 3)",
-      "body": "/admin/staff — The owner's \"Staff\" screen listing accounts with role, PIN and status; \"Add staff member\" creates an account through the staff-admin edge functio\n- /assistant — The owner assistant: a full page with the list of chats, the thread, the context checkboxes with their pack sizes, and the usage meter; \"Ask\" sends a question (billed), \"Stop\" ends a streaming answer, \"Run this job\" accepts an estimate, and every answer lists the tools it read with a link to the page that shows the same numbers.\n- /assistant/usage — What the assistant has cost: tokens by kind (input, cache write, cache read, output) and cost per day for the month, month-to-date against the cap, and the price table each model is billed from.",
+      "title": "docs/design/assistant/pages.md › Setup section and admin (part 3 of 4)",
+      "body": "/admin/staff — The owner's \"Staff\" screen listing accounts with role, PIN and status; \"Add staff member\" creates an account through the staff-admin edge functio\n- /assistant — The assistant, for the owner and, since 0463, a manager: a full page with the list of chats, the thread, the context checkboxes with their pack sizes, and the usage meter; \"Ask\" sends a question (billed), \"Stop\" ends a streaming answer, \"Run this job\" accepts an estimate, every answer lists the tools it read with a link to the page that shows the same numbers, and a change it was asked for comes as a card (assistant-action): the lines that will change, Confirm and Cancel, a PIN box on a refund, a void or loyalty points; nothing runs before Confirm. A manager's assistant reads and does what a manager's own pages",
+      "route": null
+    },
+    {
+      "kind": "doc",
+      "ref": "doc:docs/design/assistant/pages.md#42~4",
+      "lang": "en",
+      "title": "docs/design/assistant/pages.md › Setup section and admin (part 4 of 4)",
+      "body": "/admin/staff — The owner's \"Staff\" screen listing accounts with role, PIN and status; \"Add staff member\" creates an account through the staff-admin edge functio\nallow at their branches: no wages, no salary or advance, and what needs the owner's approval still goes through Protocols; they see their own chats only, and every action a manager confirms is a line in the audit log (assistant.action) and a push to the owner. The owner can block the page for a person under Staff, Access. The same assistant and cards",
+      "route": null
+    },
+    {
+      "kind": "doc",
+      "ref": "doc:docs/design/assistant/pages.md#43",
+      "lang": "en",
+      "title": "docs/design/assistant/pages.md › Setup section and admin",
+      "body": "are on the staff phone app.\n- /assistant/usage — What the assistant has cost, for the owner and a manager (only the owner changes the monthly cap and the default model): tokens by kind (input, cache write, cache read, output) and cost per day for the month, month-to-date against the cap, and the price table each model is billed from.",
       "route": null
     },
     {
@@ -55061,8 +55133,8 @@
       "kind": "doc",
       "ref": "doc:docs/design/assistant/rules.md#2",
       "lang": "en",
-      "title": "docs/design/assistant/rules.md › The assistant is read-only",
-      "body": "## The assistant is read-only\n\nThe assistant can read and explain but never change anything: every tool it calls goes through `app.assistant_run_tool` (migration 0109), a STABLE function that runs inside a read-only transaction under the owner's own session, dispatches only the fixed catalog of read RPCs, and has no branch that writes (plan §2.2, §7.1). When the owner asks for a change, the assistant says which page and which button does it and stops there.",
+      "title": "docs/design/assistant/rules.md › The assistant reads on its own and changes only what a person confirms",
+      "body": "## The assistant reads on its own and changes only what a person confirms\n\nReading never changes anything: every tool it calls goes through `app.assistant_run_tool` (migration 0109), a STABLE function that runs inside a read-only transaction under the person's own session, dispatches only the fixed catalog of read RPCs, and has no branch that writes (plan §2.2, §7.1). When a person asks for a change, the assistant proposes it as an action card (`packages/core/src/assistant/actions.ts`) that lists what will change; only the person's Confirm runs it, through the same RPCs the pages call and as that person. A change no action covers is answered with the page and the button that do it.",
       "route": null
     },
     {
@@ -55149,8 +55221,8 @@
       "kind": "doc",
       "ref": "doc:docs/design/assistant/rules.md#3",
       "lang": "en",
-      "title": "docs/design/assistant/rules.md › Owner only",
-      "body": "## Owner only\n\nOnly the owner role may open the assistant or call `app.assistant_run_tool`; managers, cashiers, prep and desk staff are refused with FORBIDDEN (contract decision 5, migration 0109). Answers therefore may include everything the owner can see in the app, and nothing the owner cannot.",
+      "title": "docs/design/assistant/rules.md › The owner and the managers",
+      "body": "## The owner and the managers\n\nOnly the owner and a manager may open the assistant or call `app.assistant_run_tool` (`app.assistant_user`, migration 0463); cashiers, kitchen and desk staff are refused with FORBIDDEN. The owner's answers may include everything the owner can see in the app. A manager's are held to a manager's rights: their own branches, no wages (`ASSISTANT_OWNER_ONLY`), nothing from a page the owner blocked for them (`AREA_BLOCKED`), and their own chats only. An action a manager confirms is written to the audit log and told to the owner.",
       "route": null
     },
     {

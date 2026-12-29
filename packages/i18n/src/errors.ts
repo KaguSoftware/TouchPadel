@@ -758,6 +758,8 @@ export const ERROR_CODE_KEYS = {
   // 0422: rating an answer (assistant_rate_message).
   ASSISTANT_MESSAGE_NOT_FOUND: 'op.errors.ASSISTANT_MESSAGE_NOT_FOUND',
   ASSISTANT_NOT_RATEABLE: 'op.errors.ASSISTANT_NOT_RATEABLE',
+  // 0463: a manager's assistant asked for what only the owner reads (pay).
+  ASSISTANT_OWNER_ONLY: 'op.errors.ASSISTANT_OWNER_ONLY',
   CONVERSATION_NOT_FOUND: 'op.errors.CONVERSATION_NOT_FOUND',
   JOB_NOT_FOUND: 'op.errors.JOB_NOT_FOUND',
   // 0423: assistant-job resume refuses when the rows moved under a paused job.

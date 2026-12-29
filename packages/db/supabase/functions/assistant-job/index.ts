@@ -114,7 +114,7 @@ Deno.serve(handle('assistant-job', async (req) => {
       return await tick(new Book(service, provider), abort.signal, providerOr);
     }
 
-    const auth = await requireStaffRole(req, service, ['owner']);
+    const auth = await requireStaffRole(req, service, ['owner', 'manager'], { areas: ['assistant'] });
     if (auth instanceof Response) return auth;
     if (!body.job_id) return json({ error: 'INVALID_REQUEST', code: 'INVALID_REQUEST', message: 'job_id is required' }, 400);
     // A malformed id is bad input (400), not a Postgres 22P02 from the read below (500 INTERNAL).

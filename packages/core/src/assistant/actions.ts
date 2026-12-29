@@ -1,8 +1,15 @@
 /**
  * The owner assistant's ACTIONS — the one list of what the assistant may
  * change in the system (Majed 2026-12-17: "whatever the owner wants, whatever
- * the manager can do ... it can be done there"; owner only; every write
- * confirmed by the owner first; refunds and voids in, behind the confirm).
+ * the manager can do ... it can be done there"; every write confirmed first;
+ * refunds and voids in, behind the confirm).
+ *
+ * Who (Majed 2026-12-29): the owner and a manager. A manager is offered what a
+ * manager may do on the pages and nothing else: `owner_only` actions are not
+ * in their list, and `managerRefusal` says in one sentence, before a card is
+ * drawn, why a call would be refused (a live price, a launch, a promotion
+ * switched on, more than a day's points). The database refuses the same calls
+ * on its own; this only keeps a card that cannot run from being shown.
  *
  * How a write happens, and why it is cheap:
  *
@@ -123,7 +130,7 @@ export type ParamSource =
   | { row: { arg: string; column: string } }
   /** The proposal's idempotency key, suffixed with the step number. */
   | { key: true }
-  /** A note: the owner's words, or "Via the owner assistant" when none. */
+  /** A note: the person's words, or "Via the assistant" when none. */
   | { note: string; max: number };
 
 export interface ActionStep {
@@ -151,8 +158,12 @@ export interface ActionSpec {
   /** For the model: what it does, when to pick it, what to ask first. */
   description: string;
   risk: ActionRisk;
-  /** The owner types their PIN on the card (the RPC wants a manager PIN). */
+  /** The card asks for a PIN (the RPC wants a manager PIN). */
   pin?: boolean;
+  /** The database lets only the owner run it: never offered to a manager. */
+  owner_only?: true;
+  /** For the model, when it works for a manager: what the manager cannot do with it. */
+  manager_limit?: string;
   args: Readonly<Record<string, ActionArg>>;
   steps: readonly ActionStep[];
 }
@@ -262,6 +273,7 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'money',
     title_en: 'Give a wage advance',
     title_ar: 'إعطاء سلفة على الراتب',
+    owner_only: true,
     description: "Hand a staff member part of a month's wage early. At most what is still owed for the month (the system refuses more and says the most).",
     risk: 'money',
     args: {
@@ -333,6 +345,7 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'menu',
     title_en: 'Add a product to the menu',
     title_ar: 'إضافة منتج إلى القائمة',
+    manager_limit: 'A manager adds shop products only, and only as a draft (live false). A new café item goes through a release on Protocols.',
     description:
       'Create a café product in one go: the item in a category, its first size with a price, optionally its recipe (ingredients and quantities per unit sold, from lookup ingredient) and its cost, and switch it on (live) or keep it as a draft. Ask for the price and the category when not given; never invent a price. Ingredient quantities are in the ingredient\'s own unit (g, ml or pc).',
     risk: 'normal',
@@ -389,6 +402,7 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'menu',
     title_en: 'Add a size to a product',
     title_ar: 'إضافة حجم لمنتج',
+    manager_limit: 'A manager adds a size only to a product that was never on sale. On a live product it goes through a price change on Protocols.',
     description: 'Add another size (e.g. Large) with its own price to an existing menu item.',
     risk: 'normal',
     args: {
@@ -404,6 +418,7 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'menu',
     title_en: 'Change a price',
     title_ar: 'تغيير السعر',
+    manager_limit: 'A manager changes a price directly only on a product that was never on sale. A live price goes through a price change on Protocols, which the owner approves.',
     description: "Change the price of one size of a product (lookup variant; a product's sizes carry the prices). The size keeps its names.",
     risk: 'normal',
     args: {
@@ -781,8 +796,10 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'customers',
     title_en: 'Give or take loyalty points',
     title_ar: 'إضافة أو خصم نقاط ولاء',
-    description: 'Add (positive) or remove (negative) loyalty points for a customer, with a reason.',
+    manager_limit: 'A manager gives at most 1,000 points in 24 hours, never to themselves or to staff; more is the owner\'s.',
+    description: 'Add (positive) or remove (negative) loyalty points for a customer, with a reason. The card asks for a manager PIN.',
     risk: 'normal',
+    pin: true,
     args: {
       customer_id: id('customer', 'Customer', 'The customer.'),
       points: { type: 'integer', label: 'Points', description: 'Positive to give, negative to take.', required: true, min: -1_000_000, max: 1_000_000 },
@@ -797,6 +814,7 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'staff',
     title_en: "Set a staff member's salary",
     title_ar: 'تحديد راتب موظف',
+    owner_only: true,
     description: 'Set the monthly salary and the pay day (1–31) of a staff member, from a month on (default the current one).',
     risk: 'money',
     args: {
@@ -833,6 +851,7 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'staff',
     title_en: 'Deduct from a salary',
     title_ar: 'خصم من الراتب',
+    manager_limit: "A manager's deduction waits for the owner's approval; say so.",
     description: "Deduct an amount from a staff member's wage, dated within the last 60 days, with a reason. The owner's own entry is approved at once.",
     risk: 'money',
     args: {
@@ -850,6 +869,7 @@ export const ASSISTANT_ACTIONS: readonly ActionSpec[] = [
     group: 'marketing',
     title_en: 'Switch a promotion on or off',
     title_ar: 'تشغيل أو إيقاف عرض',
+    manager_limit: 'A manager switches a promotion off, never on: switching one on goes through Protocols, which the owner approves.',
     description: 'Turn an existing promotion on or off (lookup promotion).',
     risk: 'normal',
     args: { promotion_id: id('promotion', 'Promotion', 'The promotion.'), enabled: { type: 'boolean', label: 'On', description: 'true = on, false = off.', required: true } },
@@ -883,8 +903,8 @@ export function actionByName(name: string): ActionSpec | undefined {
 
 /** How long a proposal can be confirmed. */
 export const ACTION_TTL_MS = 24 * 60 * 60 * 1000;
-/** The note written when the owner gave none. */
-export const ASSISTANT_NOTE = 'Via the owner assistant';
+/** The note written when the person gave none; the record itself says who. */
+export const ASSISTANT_NOTE = 'Via the assistant';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HANDLE_RE = /^[a-z]{1,2}[0-9]{1,6}$/;
@@ -985,6 +1005,78 @@ export function checkActionArgs(spec: ActionSpec, args: unknown): string[] {
   }
   if (spec.name === 'move_booking' && a.court_id == null && a.start_at == null) problems.push('give a new court or a new time');
   return problems;
+}
+
+/** Who the assistant is working for: the owner, or a manager within a manager's rights. */
+export type ActionAudience = 'owner' | 'manager';
+
+/** The actions a person may be offered, in catalog order. */
+export function actionsFor(audience: ActionAudience): readonly ActionSpec[] {
+  return audience === 'owner' ? ASSISTANT_ACTIONS : ASSISTANT_ACTIONS.filter((a) => !a.owner_only);
+}
+
+/** What `managerRefusal` needs read first, by table and the arg that names the row. */
+export interface ManagerFactRead {
+  fact: 'category' | 'item' | 'variant_item' | 'promotion';
+  arg: string;
+}
+
+export function managerFactReads(spec: ActionSpec): ManagerFactRead[] {
+  switch (spec.name) {
+    case 'add_menu_item':
+      return [{ fact: 'category', arg: 'category_id' }];
+    case 'add_menu_size':
+      return [{ fact: 'item', arg: 'item_id' }];
+    case 'change_price':
+      return [{ fact: 'variant_item', arg: 'variant_id' }];
+    case 'promotion_on_off':
+      return [{ fact: 'promotion', arg: 'promotion_id' }];
+    default:
+      return [];
+  }
+}
+
+export interface ManagerFacts {
+  /** menu_categories.kind of the category named. */
+  category_kind?: string;
+  /** The item is on sale, or was once (menu_items.is_active or launched_at): its prices are locked to a manager. */
+  item_sold?: boolean;
+  /** The price as it stands, for a call that changes nothing. */
+  price_iqd?: number;
+  /** promotions.enabled. */
+  promotion_enabled?: boolean;
+}
+
+/**
+ * Why a manager cannot do this, in one sentence that says who can and where,
+ * or null when they can. The same refusals the RPCs raise for a manager
+ * (upsert_menu_item, upsert_variant, set_promotion_enabled, loyalty_adjust,
+ * give_wage_advance, set_staff_wage), said before a card is drawn.
+ */
+export function managerRefusal(spec: ActionSpec, args: Readonly<Record<string, unknown>>, facts: ManagerFacts, userId: string | null = null): string | null {
+  if (spec.owner_only) return `${spec.title_en} is the owner's alone. A manager cannot do it here or on the pages.`;
+  switch (spec.name) {
+    case 'add_menu_item':
+      if (facts.category_kind !== 'shop') return 'A new café item goes through a release on /protocols, and the owner approves it. A manager cannot add it directly.';
+      if (args.live === true) return 'A manager saves a new shop product as a draft; putting it on sale goes through /protocols. Propose it again with live false, if they want the draft.';
+      return null;
+    case 'add_menu_size':
+      return facts.item_sold ? 'This product is or was on sale, so a new size goes through a price change on /protocols, and the owner approves it.' : null;
+    case 'change_price':
+      return facts.item_sold && args.price_iqd !== facts.price_iqd ? 'This product is or was on sale, so its price changes through a price change on /protocols, and the owner approves it.' : null;
+    case 'promotion_on_off':
+      return args.enabled === true && facts.promotion_enabled === false ? 'Switching a promotion on goes through /protocols, and the owner approves it. A manager can switch one off here.' : null;
+    case 'loyalty_points':
+      if (userId !== null && args.customer_id === userId) return 'Nobody can change their own points; the owner can.';
+      return typeof args.points === 'number' && args.points > 1000 ? 'A manager gives at most 1,000 points in 24 hours; more than that is the owner\'s to give.' : null;
+    default:
+      return null;
+  }
+}
+
+/** Lines a manager's card carries beside the args: what happens after Confirm that the owner's card does not need. */
+export function managerLines(spec: ActionSpec): ActionLine[] {
+  return spec.name === 'salary_deduction' ? [{ label: 'After you confirm', value: "Waits for the owner's approval" }] : [];
 }
 
 /** Every `id` value in the args, with the path that holds it (lines included), so handles can be resolved. */
@@ -1162,7 +1254,8 @@ export function previewLines(spec: ActionSpec, args: Record<string, unknown>, na
 }
 
 /** The catalog as the model reads it from find_actions: compact, filtered by words in the query. */
-export function actionCatalogFor(query: string): { name: string; group: ActionGroup; what: string; risk: ActionRisk; pin?: true; args: Record<string, string> }[] {
+export function actionCatalogFor(query: string, audience: ActionAudience = 'owner'): { name: string; group: ActionGroup; what: string; risk: ActionRisk; pin?: true; limit?: string; args: Record<string, string> }[] {
+  const offered = actionsFor(audience);
   const words = query
     .toLowerCase()
     .split(/[^a-z0-9\u0600-\u06ff_]+/)
@@ -1178,15 +1271,16 @@ export function actionCatalogFor(query: string): { name: string; group: ActionGr
     const hay = `${a.name} ${a.group} ${a.title_en} ${a.title_ar} ${a.description}`.toLowerCase();
     return words.filter((w) => hay.includes(w)).length;
   };
-  const ranked = ASSISTANT_ACTIONS.map((a) => ({ a, s: score(a) })).filter((x) => x.s > 0);
+  const ranked = offered.map((a) => ({ a, s: score(a) })).filter((x) => x.s > 0);
   ranked.sort((x, y) => y.s - x.s);
-  const chosen = (ranked.length ? ranked : ASSISTANT_ACTIONS.map((a) => ({ a, s: 1 }))).slice(0, 8).map((x) => x.a);
+  const chosen = (ranked.length ? ranked : offered.map((a) => ({ a, s: 1 }))).slice(0, 8).map((x) => x.a);
   return chosen.map((a) => ({
     name: a.name,
     group: a.group,
     what: a.description,
     risk: a.risk,
     ...(a.pin ? { pin: true as const } : {}),
+    ...(audience === 'manager' && a.manager_limit ? { limit: a.manager_limit } : {}),
     args: Object.fromEntries(Object.entries(a.args).map(([k, v]) => [k, describeArg(v)])),
   }));
 }

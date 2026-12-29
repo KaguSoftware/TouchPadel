@@ -123,8 +123,8 @@ describe.skipIf(!up || !docker)('0422 app.assistant_rate_message and assistant_f
     ids = ok(r, 'ids') as Record<string, string>;
   });
 
-  it('FORBIDDEN for anyone but the owner, before anything is read', () => {
-    fails(r, 'forbid_manager', 'FORBIDDEN');
+  it("FORBIDDEN for anyone but the owner and a manager, who rates their own answers only (0463)", () => {
+    fails(r, 'forbid_manager', 'ASSISTANT_MESSAGE_NOT_FOUND');
     fails(r, 'forbid_cashier', 'FORBIDDEN');
     fails(r, 'forbid_dev', 'FORBIDDEN');
   });

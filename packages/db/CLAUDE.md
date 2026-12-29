@@ -17,6 +17,27 @@ is a line in that file.
 
 ## Migrations
 
+- **0463–0464 (2026-12-29, the manager's assistant; Majed: "Most of the stuff that are operational,
+  we allow him fully. And then it would mention to the owner, and that is enough."):** a manager uses
+  the owner's assistant, actions included, within a manager's rights. **0463 holds
+  `assistant_run_tool`**, `assistant_costs_summary` and `assistant_history_figures` (0424 no longer),
+  `assistant_count` and the 0420–0421 list tools, `assistant_table_read`, `assistant_search`, the
+  chat functions (`assistant_set_scopes`, `_set_model`, `_models`, `_archive_conversation`,
+  `_job_cancel`, `_rate_message`, `_usage`; 0458, 0423, 0422 and 0324 no longer),
+  **`analytics_guard`** (0360 no longer), `reports_guard`, `marketing_overview` and **`set_staff_access`** (0447 no longer: + the `assistant`
+  area). `app.assistant_user()` is who may open it; the inner readers' guard is
+  `app.assistant_reader()`: the owner, or a manager while the transaction-local `app.assistant_read`
+  is on, which only the dispatcher and the counter set, so nothing opens outside the assistant. A new
+  tool function guards with `assistant_reader()` and holds a manager to `report_venues()` or
+  `visible_venue_ids()`; a new readable table is closed to a manager
+  (`ASSISTANT_OWNER_ONLY`) until `app.assistant_manager_scope` names it. The owner's alone: wages
+  (tool, audit rows, whose wage a safe row paid), owner-only files, the cap, the default model, pins.
+  Core `managerRefusal` says on the card what the RPC would refuse. **0464 holds `notify_staff`**
+  (0363 no longer; key `assistant_action`) and adds `app.assistant_action_done`, called by
+  `assistant-action` after a manager's card ran: one audit row and one push to the owners. That
+  function now also proves the card's PIN (`app.verify_manager_pin`) before it runs: refund, void and
+  points could not succeed from a card before. Deploy send-push before 0464.
+  `tests/assistant-manager.test.ts`.
 - **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
   matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
   now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model
@@ -1181,7 +1202,7 @@ is a line in that file.
   `_shared/staff-push.json`; the guest kinds of open matches take their copy from
   `send-push/guestStrings.ts` and `_shared/guest-push.json`, not `STRINGS`.
   `tests/outbox-kinds.test.ts` holds the CHECK to the three lists. A new staff title key also
-  joins `app.notify_staff`'s `c_title_keys` (latest `0363`, 52 keys, which appended `step_passed`,
+  joins `app.notify_staff`'s `c_title_keys` (latest `0464`, 53 keys, which appended `assistant_action` after 0363's `step_passed`,
   `decision_waiting`, `run_scheduled`, `run_done` and `run_withdrawn` after 0362's `plan_submitted`,
   `plan_approved` and `plan_changes`, themselves after 0333's `reward_unlocked` and the route
   `staff-rewards`, after 0323's `checklist_due` and `checklist_overdue`, themselves after 0322's `shop_price_changed`, itself after 0313's `screenshot_taken`, itself after 0308's `loyalty_gift` and 0261's `match_report_new`) in

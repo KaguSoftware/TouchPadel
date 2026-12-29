@@ -36,6 +36,7 @@ import { outcomeText } from '@touch/core/assistant/outcome';
 import { canRate, ratingOf, type Rating } from '@touch/core/assistant/feedback';
 import { parseBlocks, splitInline } from './blocks';
 import { endingErrorKey, storedEnding, type Ending } from './thread';
+import { ActionCard } from './ActionCard';
 
 // ── The answer's text ───────────────────────────────────────────────────────
 
@@ -468,16 +469,19 @@ export const StoredTurn = memo(function StoredTurn({
 }) {
   const view = useMemo(() => {
     const text = textOfContent(m.content);
+    const sources = sourcesOf(m.sources);
     return {
       text,
       shown: m.role === 'assistant' ? outcomeText(text) : text,
-      tools: sourcesOf(m.sources).items,
+      tools: sources.items,
+      // Nothing an action card holds happens until its Confirm (ActionCard).
+      actions: m.role === 'assistant' ? sources.actions : [],
       ending: m.role === 'assistant' ? storedEnding(m) : ({ kind: 'ok' } as Ending),
       rateable: m.role === 'assistant' && canRate(m),
     };
   }, [m]);
   if (m.role === 'user') return <UserBubble text={view.text} />;
-  return (
+  const answer = (
     <Answer
       testID={testID}
       text={view.shown}
@@ -490,6 +494,21 @@ export const StoredTurn = memo(function StoredTurn({
       rating={ratingOf(m.feedback)}
       onRate={onRate && view.rateable ? (pressed) => onRate(m.id, pressed) : undefined}
     />
+  );
+  if (view.actions.length === 0) return answer;
+  return (
+    <View style={{ gap: space.m }}>
+      {answer}
+      {view.actions.map((a, i) => (
+        <ActionCard
+          key={a.id}
+          testID={`${testID}.action.${i}`}
+          messageId={m.id}
+          conversationId={m.conversation_id}
+          proposal={a}
+        />
+      ))}
+    </View>
   );
 });
 

@@ -1,28 +1,34 @@
 /**
- * assistant-action — the owner's Confirm or Cancel on an action card
+ * assistant-action — Confirm or Cancel on an action card, by the owner or a manager
  * (Majed 2026-12-17; catalog and rules: _shared/assistant/actions.ts, the run:
  * _shared/assistant/actionRun.ts).
  *
  * Request  POST { action: 'confirm' | 'cancel', message_id: uuid, proposal_id: uuid, pin?: string, venue_scope?: uuid }
- *          owner session only.
+ *          an owner's or a manager's session (0463), on their own chat's card only.
  * Response JSON { status: 'done' | 'failed' | 'cancelled', proposal }   (the card as stored after the press)
- *          400 INVALID_REQUEST | PIN_REQUIRED · 401 AUTH_REQUIRED · 403 FORBIDDEN · 404 NOT_FOUND ·
- *          409 ACTION_NOT_PENDING | ACTION_EXPIRED · 500 INTERNAL
+ *          400 INVALID_REQUEST | PIN_REQUIRED | PIN_INVALID · 401 AUTH_REQUIRED · 403 FORBIDDEN | AREA_BLOCKED ·
+ *          404 NOT_FOUND · 409 ACTION_NOT_PENDING | ACTION_EXPIRED · 429 PIN_LOCKED · 500 INTERNAL
  *
  * The proposal lives on its assistant message (`sources[].action`), which only
  * the service role writes (0329), so the owner cannot plant or edit one. A
  * press CLAIMS it first: one UPDATE that matches only while the stored status
  * is still `proposed`, so two presses (two devices, a double tap) run it once.
- * The steps then run as the OWNER's own session through the same `app.*` RPCs
- * the operator calls: the database checks the role, locks, audits (the owner
+ * The steps then run as the CALLER's own session through the same `app.*` RPCs
+ * the operator calls: the database checks the role, locks, audits (the caller
  * is the actor) and refuses exactly as on the page. No business rule lives
- * here. The PIN goes to the RPC and nowhere else.
+ * here. A PIN card's PIN is proved first (actionRun.ts provePin): it goes to
+ * app.verify_manager_pin and the RPC, and nowhere else; a wrong one leaves the
+ * card waiting.
+ *
+ * A manager's action that ran is told to the owner (0464
+ * app.assistant_action_done): one audit row, one push.
  */
 import { callerClient, createServiceClient } from '../_shared/supabase.ts';
 import { requireStaffRole } from '../_shared/auth.ts';
 import { handle, isUuid, json, KB, logError, mapPgError, readJsonBody } from '../_shared/http.ts';
 import type { ActionProposal } from '../_shared/assistant/actions.ts';
-import { confirmRefusal, proposalIn, runAction, withProposal } from '../_shared/assistant/actionRun.ts';
+import { actionByName } from '../_shared/assistant/actions.ts';
+import { confirmRefusal, proposalIn, provePin, runAction, withProposal, type ActionRunDeps } from '../_shared/assistant/actionRun.ts';
 
 const MAX_BODY = 2 * KB;
 const WHERE = 'assistant-action';
@@ -45,7 +51,7 @@ Deno.serve(handle(WHERE, async (req) => {
   if (body.venue_scope !== undefined && body.venue_scope !== null && !isUuid(body.venue_scope)) return bad('venue_scope must be a uuid');
   const pin = typeof body.pin === 'string' && body.pin.trim() ? body.pin.trim() : null;
 
-  const auth = await requireStaffRole(req, service, ['owner']);
+  const auth = await requireStaffRole(req, service, ['owner', 'manager'], { areas: ['assistant'] });
   if (auth instanceof Response) return auth;
 
   const { data: msg, error: msgErr } = await service.from('assistant_messages').select('id, conversation_id, role, sources').eq('id', body.message_id).maybeSingle();
@@ -69,8 +75,26 @@ Deno.serve(handle(WHERE, async (req) => {
       const status = refusal === 'PIN_REQUIRED' ? 400 : refusal === 'ACTION_UNKNOWN' ? 404 : 409;
       return json({ error: refusal, code: refusal, proposal }, status);
     }
+    // A card made before the person's role changed: the RPC would refuse it too.
+    if (auth.role !== 'owner' && actionByName(proposal.action)?.owner_only) return json({ error: 'FORBIDDEN', code: 'FORBIDDEN', message: 'only the owner does this' }, 403);
   } else if (proposal.status !== 'proposed') {
     return json({ error: 'ACTION_NOT_PENDING', code: 'ACTION_NOT_PENDING', proposal }, 409);
+  }
+
+  const venueScope = typeof body.venue_scope === 'string' ? body.venue_scope : null;
+  const asCaller = callerClient(req, venueScope ? { 'x-venue-scope': venueScope } : {});
+  const rpc: ActionRunDeps['rpc'] = async (name, params) => {
+    const { data, error } = await asCaller.schema('app').rpc(name, params);
+    if (!error) return { data, error: null };
+    // Our refusals keep their code; anything else is a mapped code, its raw text only in the log.
+    const mapped = mapPgError(error);
+    if (error.code !== 'P0001') logError(WHERE, error, `step ${name}`);
+    return { data: null, error: { code: mapped.code, ...(error.code === 'P0001' && error.hint ? { message: String(error.hint).slice(0, 120) } : {}) } };
+  };
+
+  if (body.action === 'confirm' && proposal.pin) {
+    const wrong = await provePin(pin!, rpc);
+    if (wrong) return json({ error: wrong, code: wrong, proposal }, wrong === 'PIN_INVALID' ? 400 : wrong === 'PIN_LOCKED' ? 429 : 502);
   }
 
   // The claim: matches only while this card is still `proposed` on the stored row.
@@ -88,19 +112,10 @@ Deno.serve(handle(WHERE, async (req) => {
   if (!claim.data?.length) return json({ error: 'ACTION_NOT_PENDING', code: 'ACTION_NOT_PENDING' }, 409);
   if (body.action === 'cancel') return json({ status: 'cancelled', proposal: decided });
 
-  const venueScope = typeof body.venue_scope === 'string' ? body.venue_scope : null;
-  const asOwner = callerClient(req, venueScope ? { 'x-venue-scope': venueScope } : {});
   const result = await runAction(proposal, pin, {
-    rpc: async (name, params) => {
-      const { data, error } = await asOwner.schema('app').rpc(name, params);
-      if (!error) return { data, error: null };
-      // Our refusals keep their code; anything else is a mapped code, its raw text only in the log.
-      const mapped = mapPgError(error);
-      if (error.code !== 'P0001') logError(WHERE, error, `step ${name}`);
-      return { data: null, error: { code: mapped.code, ...(error.code === 'P0001' && error.hint ? { message: String(error.hint).slice(0, 120) } : {}) } };
-    },
+    rpc,
     readRow: async (table, id, columns) => {
-      const { data, error } = await asOwner.from(table).select(['id', ...columns].join(',')).eq('id', id).maybeSingle();
+      const { data, error } = await asCaller.from(table).select(['id', ...columns].join(',')).eq('id', id).maybeSingle();
       return error ? null : ((data as Record<string, unknown> | null) ?? null);
     },
   });
@@ -113,5 +128,10 @@ Deno.serve(handle(WHERE, async (req) => {
     .update({ sources: withProposal((again as { sources?: unknown } | null)?.sources ?? row.sources, done) })
     .eq('id', row.id);
   if (store.error) logError(WHERE, store.error, `action ${proposal.id} ran (${result.status}) but its card was not updated`);
+  // The owner is told of a manager's action. It reads the stored card, so it comes after the store; a miss is logged, never the person's failure.
+  if (auth.role !== 'owner') {
+    const told = await asCaller.schema('app').rpc('assistant_action_done', { p_message_id: row.id, p_proposal_id: proposal.id });
+    if (told.error) logError(WHERE, told.error, `action ${proposal.id} ran but the owner was not told`);
+  }
   return json({ status: result.status, proposal: done });
 }));

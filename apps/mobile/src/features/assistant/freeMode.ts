@@ -1,7 +1,7 @@
 /**
- * Whether the owner picked "The free AI" on this phone (`tp.assistantFree`;
+ * Whether the owner, or a manager (paid.ts), picked "The free AI" on this phone (`tp.assistantFree`;
  * owner call 2026-10-16). Every other staff role only ever has the free one,
- * so the flag is read for the owner alone. One flag per install, not per
+ * so the flag is read for those two alone. One flag per install, not per
  * account, like `playProfile/askDismissed.ts`: a preference about this phone,
  * so it never names anyone and needs no place on the deletion purge list.
  *

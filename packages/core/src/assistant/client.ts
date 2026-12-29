@@ -10,7 +10,7 @@
  * (`AssistantEvent` in packages/db/supabase/functions/_shared/assistant/sse.ts,
  * the JSON refusals in assistant-chat/index.ts and assistant-job/index.ts);
  * the SQL migrations (0108–0114) for the rows. The edge function is also the
- * wall (`requireStaffRole(['owner'])`): nothing here decides who may ask.
+ * wall (`requireStaffRole(['owner', 'manager'])`): nothing here decides who may ask.
  *
  * Pure: one type import (actions.ts), no DOM, no fetch, so vitest runs it under node.
  */
