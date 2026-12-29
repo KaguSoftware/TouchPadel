@@ -91,6 +91,12 @@ const BEGIN_ERRORS: Record<string, number> = {
   SCAN_REREAD_LIMIT: 429,
   SCAN_USER_DAILY_LIMIT: 429,
 };
+/**
+ * The vendor refused before reading anything, for a reason no other photo or
+ * try can change: the paper goes back as it was, so its three readings are
+ * still there when the account is topped up or the key is fixed.
+ */
+const GIVEN_BACK = new Set(['NO_CREDIT', 'NOT_CONFIGURED']);
 const CAP_CODES = new Set(['LLM_MONTHLY_CAP', 'LLM_DAILY_QUOTA']);
 /** The paper was set aside or taken over while this reading ran: its answer is dropped. */
 const SUPERSEDED = new Set(['RECEIPT_NOT_READING', 'SLIP_NOT_READING', 'READING_SUPERSEDED']);
@@ -255,7 +261,7 @@ async function read(
       // message can carry what it was sent.
       const why = e instanceof ReceiptReaderError ? e.message.slice(0, 200) : e instanceof Error ? e.name : typeof e;
       ports.log(`read ${id}: ${code} ${why}`);
-      await end(code, 'failed');
+      await end(code, GIVEN_BACK.has(code) ? 'uploaded' : 'failed');
       return { status: 502, body: { error: 'RECEIPT_READ_FAILED', code } };
     }
 

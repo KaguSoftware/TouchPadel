@@ -40,6 +40,7 @@ export const receiptsEn = {
     INVALID_READING: 'The AI’s answer was not a receipt. Try Read again, or type the lines.',
     PHOTO_MISSING: 'The photo could not be opened. Set this receipt aside and scan it again.',
     NOT_CONFIGURED: 'The AI service refused its key or model. Ask the owner to check the AI settings, and type the lines from the photo.',
+    NO_CREDIT: 'The AI account has no credit left. Ask the owner to top it up, then press Read again. You can type the lines from the photo now.',
     TRUNCATED: 'The AI’s answer was cut off. Check the lines against the photo and add the missing ones.',
     STORE_FAILED: 'The reading could not be saved. Try Read again.',
     READ_ABANDONED: 'The reading stopped answering. Try Read again, or type the lines from the photo.',

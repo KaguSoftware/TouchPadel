@@ -61,6 +61,7 @@ export function readingState(d: ReadingClock | null, serverNowMs: number): Readi
 export const SCAN_ERROR_CODES: ReadonlySet<string> = new Set([
   'READER_NOT_CONFIGURED',
   'NOT_CONFIGURED',
+  'NO_CREDIT',
   'LLM_MONTHLY_CAP',
   'LLM_DAILY_QUOTA',
   'RATE_LIMITED',

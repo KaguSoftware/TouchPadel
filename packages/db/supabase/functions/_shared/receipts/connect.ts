@@ -44,6 +44,7 @@
  *          (whole numbers; the vendor's own counts, never estimated)
  *        - throw new ReceiptReaderError(code, message, usage?) on failure:
  *            401 / 403 (bad key, model not allowed)      -> 'NOT_CONFIGURED'
+ *            the account has no credit left               -> 'NO_CREDIT'
  *            429                                          -> 'RATE_LIMITED'
  *            timeout / abort                              -> 'TIMEOUT'
  *            the answer was cut off (stop reason
@@ -183,8 +184,12 @@ import { ReceiptReaderError, type ReceiptReader, type ReceiptReadInput, type Rec
 
 export const RECEIPT_DEFAULT_MODEL = 'claude-haiku-5-5';
 const ENDPOINT = 'https://api.anthropic.com/v1/messages';
-/** A 200-line receipt answer is long; below this long receipts come back cut off. */
-const MAX_OUTPUT_TOKENS = 8192;
+/**
+ * The model thinks before it answers and that counts toward this limit, on top
+ * of an answer that runs long for a 200-line receipt: below this, long receipts
+ * come back cut off. Only what is used is billed.
+ */
+const MAX_OUTPUT_TOKENS = 16_000;
 
 /** The schema as compact JSON with its descriptions dropped: the rules already say what each field is. */
 export function compactSchema(schema: unknown): string {
@@ -200,7 +205,10 @@ export function claudeBody(model: string, input: ReceiptReadInput): Record<strin
   return {
     model,
     max_tokens: MAX_OUTPUT_TOKENS,
-    temperature: 0,
+    // No temperature, top_p or top_k: Haiku 5.5 answers 400 to any of them, so
+    // every paper failed before it was read (found 2026-12-29). Copying what is
+    // written needs little thinking; raise the effort if real papers misread.
+    output_config: { effort: 'low' },
     system: [
       {
         type: 'text',
@@ -265,14 +273,19 @@ export function claudeReader(apiKey: string, model: string): ReceiptReader {
         // Read only the vendor's error type, never echo the body into the log.
         let type = '';
         let mentionsImage = false;
+        let noCredit = false;
         try {
           const err = (await res.json()) as { error?: { type?: unknown; message?: unknown } };
           type = typeof err.error?.type === 'string' ? err.error.type.slice(0, 40) : '';
-          mentionsImage = typeof err.error?.message === 'string' && /image/i.test(err.error.message);
+          const message = typeof err.error?.message === 'string' ? err.error.message : '';
+          mentionsImage = /image/i.test(message);
+          noCredit = type === 'billing_error' || /credit balance/i.test(message);
         } catch {
           // no JSON body
         }
         const why = `HTTP ${res.status}${type ? ` ${type}` : ''}`;
+        // The account behind the key is out of credit: a 400, or a 402 billing_error.
+        if (res.status === 402 || noCredit) throw new ReceiptReaderError('NO_CREDIT', why);
         if (res.status === 401 || res.status === 403) throw new ReceiptReaderError('NOT_CONFIGURED', why);
         if (res.status === 429) throw new ReceiptReaderError('RATE_LIMITED', why);
         if (res.status === 413 || (res.status === 400 && mentionsImage)) throw new ReceiptReaderError('UNREADABLE', why);
