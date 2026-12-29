@@ -775,7 +775,7 @@ function CoachBookBody({ coach }: { coach: CoachMe }) {
                     <Pressable
                       testID="coach-mode-book.party.minus"
                       accessibilityRole="button"
-                      accessibilityLabel="−"
+                      accessibilityLabel={t('staff.floor.item.less')}
                       disabled={people <= 1 || closing}
                       onPress={removeStudent}
                       style={({ pressed }) => ({
@@ -810,7 +810,7 @@ function CoachBookBody({ coach }: { coach: CoachMe }) {
                     <Pressable
                       testID="coach-mode-book.party.plus"
                       accessibilityRole="button"
-                      accessibilityLabel="+"
+                      accessibilityLabel={t('staff.floor.item.more')}
                       disabled={people >= maxParty}
                       onPress={() => {
                         ease();

@@ -24,6 +24,7 @@ import {
 } from '@touch/core/protocols';
 import { appRpc, AppRpcError } from '../../lib/appRpc';
 import { useLocale } from '../../lib/i18n';
+import { keyForValues } from '../../lib/valueKeys';
 import { useToast } from '../../components/toast';
 import { Button, ErrorText, Field, Modal, inputStyle } from '../../components/ui';
 import { MessagePresenter, SegmentedControl } from '../../components/kit';
@@ -88,7 +89,7 @@ function GenericStartSheet({ start, idea, onClose, onStarted }: StartSheetProps)
   const [titleAr, setTitleAr] = useState('');
   const [issues, setIssues] = useState<readonly FieldIssue[]>([]);
   // Minted when the form opens, reused on a retry, replaced after success (§5.3).
-  const key = useRef(`protocol.start:${crypto.randomUUID()}`);
+  const keys = useRef(new Map<string, string>()); // bound to the values sent (keyForValues, F-13)
 
   const submit = useMutation({
     mutationFn: async () => {
@@ -105,7 +106,7 @@ function GenericStartSheet({ start, idea, onClose, onStarted }: StartSheetProps)
       );
       setIssues(found);
       if (found.length > 0) throw new AppRpcError('RECORD_INVALID', 'RECORD_INVALID', found[0]!.field);
-      return appRpc<{ run_id: string }>('start_protocol', {
+      const args = {
         p_kind: start,
         p_variant: variant,
         p_title_en: en || null,
@@ -114,11 +115,14 @@ function GenericStartSheet({ start, idea, onClose, onStarted }: StartSheetProps)
         p_first_record: record,
         p_photos: photos,
         p_venue_id: null,
-        p_idempotency_key: key.current,
+      };
+      return appRpc<{ run_id: string }>('start_protocol', {
+        ...args,
+        p_idempotency_key: keyForValues(keys.current, [args], () => `protocol.start:${crypto.randomUUID()}`),
       });
     },
     onSuccess: (res) => {
-      key.current = `protocol.start:${crypto.randomUUID()}`;
+      keys.current = new Map();
       toast.ok(tr('ws.team.tasks.start.started'));
       void qc.invalidateQueries({ queryKey: ['protocols'] });
       if (idea) void qc.invalidateQueries({ queryKey: ['ideas'] });

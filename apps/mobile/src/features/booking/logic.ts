@@ -82,6 +82,8 @@ export interface BookingRow {
   online_paid_iqd?: number | null;
   payment_status?: string | null;
   payment_ref?: string | null;
+  /** The desk made it part of a series that comes back every week (0066). Read for the booking's own page only. */
+  weekly_series?: boolean;
   /**
    * When the booking stopped being live — cancelled, marked no-show, or
    * closed as played (0075 sets it for all three). This is the moment it

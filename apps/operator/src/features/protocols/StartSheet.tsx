@@ -33,6 +33,7 @@ import {
 import { AppRpcError, appRpc } from '../../lib/appRpc';
 import { useAuth } from '../../lib/auth';
 import { useLocale } from '../../lib/i18n';
+import { keyForValues } from '../../lib/valueKeys';
 import { useToast } from '../../components/toast';
 import { Field, Select, inputStyle } from '../../components/ui';
 import { ReviewList, StepWizard, WizardChoice, WizardChoices, WizardNote, type WizardAt, type WizardStep } from '../../components/StepWizard';
@@ -149,7 +150,7 @@ function GenericStartSheet({
   const [value, setValue] = useState<Obj>(() => initialValue(form.fields, kind === 'price_promo' && change ? { change } : null));
   const [photos, setPhotos] = useState<string[]>([]);
   const [issues, setIssues] = useState<FieldIssue[]>([]);
-  const [key, setKey] = useState(() => mintKey('protocol.start'));
+  const keys = useRef(new Map<string, string>()); // bound to the values sent (keyForValues, F-13)
   const [at, setAt] = useState<WizardAt>(0);
   // Steps whose fields show their marks: one someone was stopped on, or all after a refused send.
   const [revealed, setRevealed] = useState<readonly string[]>([]);
@@ -257,7 +258,7 @@ function GenericStartSheet({
     setBusy(true);
     setError(null);
     try {
-      const res = await appRpc<{ run_id: string; auto: boolean }>('start_protocol', {
+      const args = {
         p_kind: kind,
         p_variant: variant,
         p_title_en: en === '' ? null : en,
@@ -266,10 +267,13 @@ function GenericStartSheet({
         p_first_record: record,
         p_photos: form.photosMax > 0 ? photos : [],
         p_venue_id: null,
-        p_idempotency_key: key,
+      };
+      const res = await appRpc<{ run_id: string; auto: boolean }>('start_protocol', {
+        ...args,
+        p_idempotency_key: keyForValues(keys.current, [args], () => mintKey('protocol.start')),
       });
       toast.ok(tr(res.auto ? 'ws.protocols.start.startedAuto' : 'ws.protocols.start.started'));
-      setKey(mintKey('protocol.start'));
+      keys.current = new Map();
       await invalidateProtocols(qc);
       void qc.invalidateQueries({ queryKey: ['ideas'] });
       onStarted(res.run_id);

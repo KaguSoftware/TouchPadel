@@ -47,7 +47,12 @@ export interface UseBasket {
   setNote(note: string): void;
   clear(): void;
   idemKey: { current(): string; reset(): void };
-  /** re-snapshot against a fresh menu; returns which toasts to show */
+  /**
+   * The table whose draft is on screen (null = the walk-in's), or undefined before the first
+   * read. Behind the hook's `tableId` for one render after a table binds.
+   */
+  loadedFor: string | null | undefined;
+  /** re-snapshot against a fresh menu; returns which toasts to show (useBasketReconcile) */
   reconcile(menu: readonly MenuCategory[], settings?: CafeSettings): BasketToast[];
 }
 
@@ -55,7 +60,7 @@ export function useBasket(
   tableId: string | null,
   /**
    * The current featured item. Re-pricing itself happens through
-   * `reconcile()` (CafeApp calls it after every menu refresh); this argument
+   * `reconcile()` (useBasketReconcile calls it after every menu refresh); this argument
    * keeps the featured promo visible to the hook's callers and pins the
    * web-slice §2 signature.
    */
@@ -64,7 +69,8 @@ export function useBasket(
   void featured;
   const [lines, setLines] = useState<BasketLine[]>([]);
   const [note, setNoteState] = useState('');
-  const [ready, setReady] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined);
+  const ready = loadedFor !== undefined;
   const idemRef = useRef<string | null>(null);
 
   // ------------------------------------------------- load (and merge on bind)
@@ -79,7 +85,7 @@ export function useBasket(
     idemRef.current = draft.idemKey;
     setLines(draft.lines);
     setNoteState(draft.note);
-    setReady(true);
+    setLoadedFor(tableId);
   }, [tableId]);
 
   // ------------------------------------------------------------------ persist
@@ -138,17 +144,17 @@ export function useBasket(
 
   const reconcile = useCallback(
     (menu: readonly MenuCategory[], settings?: CafeSettings): BasketToast[] => {
+      // Judged on the lines on screen, not inside the state updater: React may run an
+      // updater later than this call, and the toasts were then always empty.
+      const { removed, repriced } = reconcileLines(lines, menu, settings);
+      if (removed.length === 0 && repriced.length === 0) return [];
+      setLines((prev) => reconcileLines(prev, menu, settings).lines);
       const toasts: BasketToast[] = [];
-      setLines((prev) => {
-        if (prev.length === 0) return prev;
-        const result = reconcileLines(prev, menu, settings);
-        if (result.removed.length > 0) toasts.push('removedUnavailable');
-        if (result.repriced.length > 0) toasts.push('priceChanged');
-        return result.removed.length === 0 && result.repriced.length === 0 ? prev : result.lines;
-      });
+      if (removed.length > 0) toasts.push('removedUnavailable');
+      if (repriced.length > 0) toasts.push('priceChanged');
       return toasts;
     },
-    [],
+    [lines],
   );
 
   return {
@@ -159,6 +165,7 @@ export function useBasket(
     discountTotal: basketDiscountTotal(lines),
     total: basketTotal(lines),
     ready,
+    loadedFor,
     add,
     remove,
     setQty,

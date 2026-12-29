@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cancelReservationSettled, confirmBooking } from '../api';
+import { cancelReservationSettled, confirmBooking, fetchReservationDetail } from '../api';
 
 /**
  * The confirm_booking argument shape. Padel is always four players, so the app
@@ -87,5 +87,36 @@ describe('cancelReservationSettled', () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'FORBIDDEN', code: 'P0001' } });
     await expect(cancelReservationSettled(stubClient(rpc), 'r1')).rejects.toMatchObject({ message: 'FORBIDDEN' });
     expect(rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('fetchReservationDetail', () => {
+  const booking = { id: 'r1', status: 'confirmed', court_id: 'c1', kind: 'booking', start_at: 'x', end_at: 'y', price_iqd: 1 };
+  const client = (rows: unknown[], series: () => Promise<unknown>) => {
+    const query = { select: () => query, eq: () => query, maybeSingle: series };
+    return { schema: () => ({ rpc: () => Promise.resolve({ data: rows, error: null }) }), from: () => query } as never;
+  };
+
+  it('says when the booking is part of a series that comes back every week', async () => {
+    const of = async (series: unknown) =>
+      (await fetchReservationDetail(client([booking], async () => ({ data: { series }, error: null })), 'r1'))?.weekly_series;
+    expect(await of({ pattern: 'weekly' })).toBe(true);
+    expect(await of({ pattern: 'weekdays' })).toBe(true);
+    expect(await of({ pattern: 'fortnightly' })).toBe(false);
+    expect(await of(null)).toBe(false);
+  });
+
+  it('still opens the booking when the series cannot be read', async () => {
+    const refused = async () => ({ data: null, error: { message: 'permission denied' } });
+    const offline = async () => {
+      throw new TypeError('Network request failed');
+    };
+    for (const series of [refused, offline]) {
+      expect(await fetchReservationDetail(client([booking], series), 'r1')).toEqual({ ...booking, weekly_series: false });
+    }
+  });
+
+  it('is null for a booking that is not theirs', async () => {
+    expect(await fetchReservationDetail(client([], async () => ({ data: null, error: null })), 'r1')).toBeNull();
   });
 });

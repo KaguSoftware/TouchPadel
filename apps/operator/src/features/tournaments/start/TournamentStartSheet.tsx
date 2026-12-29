@@ -33,6 +33,7 @@ import {
 } from '@touch/i18n';
 import { AppRpcError, appRpc } from '../../../lib/appRpc';
 import { useLocale } from '../../../lib/i18n';
+import { keyForValues } from '../../../lib/valueKeys';
 import { pickName } from '../tournamentLogic';
 import { Button, ErrorText, Field, Modal, inputStyle } from '../../../components/ui';
 import { MessagePresenter } from '../../../components/kit';
@@ -108,7 +109,7 @@ export function TournamentStartSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // Minted when the sheet opens, kept for a retry, replaced after a start.
-  const key = useRef(`protocol.start:${crypto.randomUUID()}`);
+  const keys = useRef(new Map<string, string>()); // bound to the values sent (keyForValues, F-13)
 
   const [day, setDay] = useState<string | null>(null);
   const night = useTradingNight(day ?? '2000-01-01');
@@ -163,7 +164,7 @@ export function TournamentStartSheet({
     setBusy(true);
     setError(null);
     try {
-      const res = await appRpc<StartedRun>('start_protocol', {
+      const args = {
         p_kind: 'tournament',
         p_variant: plan.variant,
         p_title_en: plan.nameEn.trim() || null,
@@ -172,9 +173,12 @@ export function TournamentStartSheet({
         p_first_record: record,
         p_photos: [],
         p_venue_id: null,
-        p_idempotency_key: key.current,
+      };
+      const res = await appRpc<StartedRun>('start_protocol', {
+        ...args,
+        p_idempotency_key: keyForValues(keys.current, [args], () => `protocol.start:${crypto.randomUUID()}`),
       });
-      key.current = `protocol.start:${crypto.randomUUID()}`;
+      keys.current = new Map();
       onStarted(res);
     } catch (e) {
       setError(e);

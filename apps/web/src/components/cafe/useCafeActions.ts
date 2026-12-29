@@ -112,12 +112,6 @@ export function useCafeActions(d: CafeActionsDeps) {
     [basket],
   );
 
-  /** After a stale-basket refusal (or any menu refresh): re-price, then say so. */
-  const refreshAndReconcile = useCallback(async () => {
-    await menu.refresh();
-    for (const key of basket.reconcile(menu.menu, menu.settings)) toasts.show(tr(`cafe.${key}`));
-  }, [menu, basket, toasts, tr]);
-
   const submit = useCallback(async () => {
     if (basket.lines.length === 0) return;
     if (!table.session || !supabase) {
@@ -175,8 +169,9 @@ export function useCafeActions(d: CafeActionsDeps) {
     }
     toasts.show(tr(result.messageKey), 'error');
     // ITEM_UNAVAILABLE / MODIFIER_* mean the menu moved under the guest.
-    if (result.kind === 'stale') void refreshAndReconcile();
-  }, [basket, table, supabase, orders, toasts, tr, requireQr, refreshAndReconcile, d]);
+    // useBasketReconcile corrects the basket when the fresh menu arrives.
+    if (result.kind === 'stale') void menu.refresh();
+  }, [basket, table, supabase, orders, toasts, tr, requireQr, menu, d]);
 
   const raiseCall = useCallback(
     async (reason: WaiterReason) => {
@@ -231,6 +226,5 @@ export function useCafeActions(d: CafeActionsDeps) {
     submit,
     raiseCall,
     bellTapped,
-    refreshAndReconcile,
   };
 }

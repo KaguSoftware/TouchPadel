@@ -49,6 +49,8 @@ export interface UseMenu {
   menu: MenuCategory[];
   status: MenuStatus;
   settings: CafeSettings;
+  /** the branch `menu` and `settings` were read for: behind the hook's `venueId` until its read lands */
+  loadedVenueId: string | null;
   itemsById: Map<string, MenuItem>;
   /** item id -> its category `name_en`, the key section art is looked up by */
   categoryNames: Map<string, string>;
@@ -70,6 +72,7 @@ export function useMenu(
     decorateFeatured(initial.menu, initialSettings),
   );
   const [status, setStatus] = useState<MenuStatus>(initial.status);
+  const [loadedVenueId, setLoadedVenueId] = useState(venueId);
   const [refreshing, setRefreshing] = useState(false);
   const fetchedAt = useRef(Date.now());
   const inFlight = useRef<Promise<void> | null>(null);
@@ -92,6 +95,7 @@ export function useMenu(
         setSettings(nextSettings);
         setMenu(decorateFeatured(cats, nextSettings));
         setStatus(cats.length > 0 ? 'ok' : 'empty');
+        setLoadedVenueId(venueId);
         fetchedAt.current = Date.now();
       } catch {
         // Keep whatever is on screen; only an empty stage becomes an error.
@@ -163,5 +167,15 @@ export function useMenu(
     return byId.get(settings.featured_item_id) ?? null;
   }, [settings, byId]);
 
-  return { menu, status, settings, itemsById: byId, categoryNames, featured, refreshing, refresh };
+  return {
+    menu,
+    status,
+    settings,
+    loadedVenueId,
+    itemsById: byId,
+    categoryNames,
+    featured,
+    refreshing,
+    refresh,
+  };
 }

@@ -19,6 +19,7 @@ import {
   type ReportEventArgs,
   type ReportOutcome,
 } from '@touch/core/monitoring';
+import { maskPath } from './security/maskPath';
 import { supabaseEnv } from './supabase/env';
 
 export type { MonitorEventInput, ReportOutcome } from '@touch/core/monitoring';
@@ -40,7 +41,8 @@ function context(): Record<string, unknown> {
     if (typeof window === 'undefined') return { side: 'server' };
     return {
       side: 'browser',
-      route: window.location?.pathname ?? null,
+      // Masked: the match invite's address is `/m/{token}`, and the token is the invite.
+      route: window.location?.pathname ? maskPath(window.location.pathname) : null,
       online: typeof navigator === 'undefined' ? null : navigator.onLine,
       agent: typeof navigator === 'undefined' ? null : navigator.userAgent?.slice(0, 160),
     };

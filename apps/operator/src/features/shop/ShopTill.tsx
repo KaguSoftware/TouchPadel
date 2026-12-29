@@ -56,6 +56,7 @@ import { BillView } from '../till/BillView';
 import { computeTabTotals } from '../till/tabTotals';
 import { useTaxContext } from '../till/useTaxContext';
 import { BarcodeWedge } from '../till/barcodeWedge';
+import { holdQueuedSettle, useQueuedSettleTabs } from '../desk/payment/queuedSettles';
 import { isModalOpen } from '../../lib/overlay';
 import type { IdentifiedMember } from '@touch/core/loyalty';
 import { can, useAuth } from '../../lib/auth';
@@ -360,6 +361,7 @@ export function ShopTill() {
         return;
       }
       const slow = !outcome.result;
+      if (outcome.queued) holdQueuedSettle(paying.tabId, outcome.localId);
       setPaid({
         tabId: paying.tabId,
         label: paying.label,
@@ -379,7 +381,10 @@ export function ShopTill() {
     }
   }
 
-  const openSales = (openQ.data ?? []).filter((s) => s.id !== paying?.tabId);
+  // A sale whose payment waits on the queue still reads as open: listed here, it
+  // invited the clerk to take the money again.
+  const queuedSettles = useQueuedSettleTabs();
+  const openSales = (openQ.data ?? []).filter((s) => s.id !== paying?.tabId && !queuedSettles.has(s.id));
   const openCap = useListCap(openSales);
 
   return (

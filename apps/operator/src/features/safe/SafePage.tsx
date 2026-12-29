@@ -497,10 +497,10 @@ function CountForm({ ov, ready }: { ov: SafeOverview; ready: boolean }) {
   const qc = useQueryClient();
   const [counted, setCounted] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const [key, setKey] = useState(() => newKey('count'));
+  const keys = useRef(new Map<string, string>()); // bound to the values sent, as PayForm
 
   const count = useMutation({
-    mutationFn: () => countSafe(countArgs(counted ?? 0, ov.balanceIqd ?? 0, note, key)),
+    mutationFn: () => countSafe(countArgs(counted ?? 0, ov.balanceIqd ?? 0, note, keyForValues(keys.current, [counted, note], () => newKey('count')))),
     onSuccess: (res) => {
       const diff = res.difference_iqd ?? 0;
       toast.ok(
@@ -512,7 +512,7 @@ function CountForm({ ov, ready }: { ov: SafeOverview; ready: boolean }) {
       );
       setCounted(null);
       setNote('');
-      setKey(newKey('count'));
+      keys.current = new Map();
       void qc.invalidateQueries({ queryKey: SK.all });
     },
     // Something was logged while counting: the balance catches up behind the message.

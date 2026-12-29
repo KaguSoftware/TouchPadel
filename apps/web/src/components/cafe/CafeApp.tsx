@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Locale } from '@touch/i18n';
+import { makeT, type Locale } from '@touch/i18n';
 import type {
   CafeSettings,
   MenuCategory,
@@ -16,6 +16,7 @@ import { AnalyticsProvider } from '@/lib/analytics/AnalyticsProvider';
 import { tap } from '@/lib/haptics';
 import {
   useBasket,
+  useBasketReconcile,
   useMenu,
   useOnline,
   useOrders,
@@ -25,6 +26,7 @@ import {
   useTableSession,
   useVenueMode,
   useWaiterCall,
+  type BasketToast,
 } from '@/hooks/cafe';
 import { useToasts } from '@/hooks/cafe/useToasts';
 import { OfflineBanner } from './OfflineBanner/OfflineBanner';
@@ -106,6 +108,12 @@ export function CafeApp({
     branchId,
   );
   const basket = useBasket(table.session?.tableId ?? null, menu.featured);
+  const { show: showToast } = toasts;
+  const onBasketChange = useCallback(
+    (change: BasketToast) => showToast(makeT(locale)(`cafe.${change}`)),
+    [locale, showToast],
+  );
+  useBasketReconcile(basket, menu, table.session?.tableId ?? null, branchId, onBasketChange);
   const { degraded } = useVenueMode(supabase, branchId);
   const orders = useOrders(supabase, table.session?.sessionId ?? null);
   const waiter = useWaiterCall(supabase, table.session);
@@ -192,10 +200,10 @@ export function CafeApp({
 
   // Retry that really retries (F-43): a client read when there is a Supabase client, else a
   // reload, so the server reads the menu again (its cache never keeps a failed read).
-  const refreshAndReconcile = actions.refreshAndReconcile;
+  const refreshMenu = menu.refresh;
   const retryMenu = useCallback(() => {
     if (supabase) {
-      void refreshAndReconcile();
+      void refreshMenu();
       return;
     }
     try {
@@ -203,7 +211,7 @@ export function CafeApp({
     } catch {
       /* nothing left to try: the hint under the button says what to do */
     }
-  }, [supabase, refreshAndReconcile]);
+  }, [supabase, refreshMenu]);
 
   // Coach mark: bound table + live bell + operator switch on, once per browser
   // session, and never over a sheet (web-slice §2).

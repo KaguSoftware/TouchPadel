@@ -25,8 +25,26 @@ import {
  *
  * The manifest prefix is deliberately not valid JSON so it can never collide
  * with a real (JSON) session payload.
+ *
+ * ONE CALL AT A TIME PER KEY. A chunked write is several keychain calls, and
+ * the auth client no longer takes a lock around its storage (auth-js 2.112,
+ * GoTrueClient "lockless coordination"): every request reads the session while
+ * a token refresh may be writing it. A read that landed in the middle saw the
+ * old manifest with its slices already gone, called that a torn write and
+ * deleted the key under the refresh, and the person was signed out.
  */
+const tails = new Map<string, Promise<unknown>>();
 
+function inTurn<T>(key: string, op: () => Promise<T>): Promise<T> {
+  // The one before may have failed; this one runs all the same.
+  const run = (tails.get(key) ?? Promise.resolve()).then(op, op);
+  tails.set(key, run);
+  const forget = () => {
+    if (tails.get(key) === run) tails.delete(key);
+  };
+  run.then(forget, forget);
+  return run;
+}
 
 async function clearChunks(key: string, upTo: number): Promise<void> {
   await Promise.all(chunkKeyNames(key, upTo).map((k) => SecureStore.deleteItemAsync(k)));
@@ -34,44 +52,48 @@ async function clearChunks(key: string, upTo: number): Promise<void> {
 
 export { splitChunks, parseManifest, buildManifest, chunkKeyNames, CHUNK_SIZE, PURGE_SWEEP_LIMIT } from './chunk';
 
+async function removeNow(key: string): Promise<void> {
+  const count = parseManifest(await SecureStore.getItemAsync(key));
+  if (count !== null) await clearChunks(key, count);
+  await SecureStore.deleteItemAsync(key);
+}
+
+async function getNow(key: string): Promise<string | null> {
+  const head = await SecureStore.getItemAsync(key);
+  const count = parseManifest(head);
+  if (count === null) return head; // plain value (or absent)
+
+  const parts = await Promise.all(
+    Array.from({ length: count }, (_, i) => SecureStore.getItemAsync(`${key}.${i}`)),
+  );
+  // A missing slice means a torn write — treat the whole value as absent
+  // rather than handing Supabase a truncated session it will fail to parse.
+  if (parts.some((p) => p === null)) {
+    await removeNow(key);
+    return null;
+  }
+  return parts.join('');
+}
+
+async function setNow(key: string, value: string): Promise<void> {
+  // Always clear a previous chunked write first, or a shrinking value leaves
+  // orphan slices that a later, larger write would read back interleaved.
+  const prev = parseManifest(await SecureStore.getItemAsync(key));
+  if (prev !== null) await clearChunks(key, prev);
+
+  if (value.length <= CHUNK_SIZE) {
+    await SecureStore.setItemAsync(key, value);
+    return;
+  }
+  const chunks = splitChunks(value);
+  await Promise.all(chunks.map((c, i) => SecureStore.setItemAsync(`${key}.${i}`, c)));
+  await SecureStore.setItemAsync(key, buildManifest(chunks.length));
+}
+
 export const chunkedSecureStore = {
-  async getItem(key: string): Promise<string | null> {
-    const head = await SecureStore.getItemAsync(key);
-    const count = parseManifest(head);
-    if (count === null) return head; // plain value (or absent)
-
-    const parts = await Promise.all(
-      Array.from({ length: count }, (_, i) => SecureStore.getItemAsync(`${key}.${i}`)),
-    );
-    // A missing slice means a torn write — treat the whole value as absent
-    // rather than handing Supabase a truncated session it will fail to parse.
-    if (parts.some((p) => p === null)) {
-      await this.removeItem(key);
-      return null;
-    }
-    return parts.join('');
-  },
-
-  async setItem(key: string, value: string): Promise<void> {
-    // Always clear a previous chunked write first, or a shrinking value leaves
-    // orphan slices that a later, larger write would read back interleaved.
-    const prev = parseManifest(await SecureStore.getItemAsync(key));
-    if (prev !== null) await clearChunks(key, prev);
-
-    if (value.length <= CHUNK_SIZE) {
-      await SecureStore.setItemAsync(key, value);
-      return;
-    }
-    const chunks = splitChunks(value);
-    await Promise.all(chunks.map((c, i) => SecureStore.setItemAsync(`${key}.${i}`, c)));
-    await SecureStore.setItemAsync(key, buildManifest(chunks.length));
-  },
-
-  async removeItem(key: string): Promise<void> {
-    const count = parseManifest(await SecureStore.getItemAsync(key));
-    if (count !== null) await clearChunks(key, count);
-    await SecureStore.deleteItemAsync(key);
-  },
+  getItem: (key: string): Promise<string | null> => inTurn(key, () => getNow(key)),
+  setItem: (key: string, value: string): Promise<void> => inTurn(key, () => setNow(key, value)),
+  removeItem: (key: string): Promise<void> => inTurn(key, () => removeNow(key)),
 };
 
 /**

@@ -45,6 +45,8 @@ const overview = () => ({
 });
 
 let payResult: () => unknown = () => ({ id: 'new', balance_iqd: 650000 });
+const COUNTED = { id: 'c', balance_iqd: 895000, difference_iqd: -5000 };
+let countResult: () => unknown = () => COUNTED;
 const calls: { fn: string; args: Record<string, unknown> }[] = [];
 
 vi.mock('../../lib/appRpc', async (importOriginal) => ({
@@ -59,7 +61,7 @@ vi.mock('../../lib/appRpc', async (importOriginal) => ({
       case 'main_cash_move':
         return { id: 'm', balance_iqd: 1200000 };
       case 'main_cash_count':
-        return { id: 'c', balance_iqd: 895000, difference_iqd: -5000 };
+        return countResult();
       case 'main_cash_void':
         return { id: args.p_id, status: 'voided', balance_iqd: 0 };
       default:
@@ -203,6 +205,36 @@ describe('SafePageScreen', () => {
     await user.click(screen.getByTestId('safe.count.submit'));
     await waitFor(() => expect(calls.find((c) => c.fn === 'main_cash_count')?.args).toMatchObject({ p_counted_iqd: 895000, p_expected_iqd: 900000 }));
     await waitFor(() => expect(toastOk).toHaveBeenCalledWith(expect.stringMatching(/short/)));
+  });
+
+  it('a recount after a lost answer is a new count; the same count sent again is not (F-13)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId('safe.today');
+    await user.click(screen.getByTestId('safe.mode.count'));
+    const box = within(screen.getByTestId('safe.count')).getAllByRole('textbox')[0]!;
+    const submit = screen.getByTestId('safe.count.submit');
+    const sent = () => calls.filter((c) => c.fn === 'main_cash_count').map((c) => c.args);
+    countResult = () => {
+      throw new TypeError('Failed to fetch');
+    };
+    try {
+      await user.type(box, '895000');
+      await user.click(submit);
+      await waitFor(() => expect(sent()).toHaveLength(1));
+      await user.click(submit);
+      await waitFor(() => expect(sent()).toHaveLength(2));
+      await user.clear(box);
+      await user.type(box, '890000');
+      await user.click(submit);
+      await waitFor(() => expect(sent()).toHaveLength(3));
+    } finally {
+      countResult = () => COUNTED;
+    }
+    const [first, again, recount] = sent();
+    expect(again!.p_idempotency_key).toBe(first!.p_idempotency_key);
+    expect(recount).toMatchObject({ p_counted_iqd: 890000 });
+    expect(recount!.p_idempotency_key).not.toBe(first!.p_idempotency_key);
   });
 
   it('hides the person on an advance from a manager, and sends a wage row to its page', async () => {

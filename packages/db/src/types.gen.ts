@@ -3071,6 +3071,7 @@ export type Database = {
         Args: { p_ingredients: string[] }
         Returns: undefined
       }
+      lock_table_bill: { Args: { p_table_id: string }; Returns: undefined }
       lock_wage: {
         Args: { p_staff: string; p_venue: string }
         Returns: undefined

@@ -7,7 +7,7 @@ import {
   cancelReservationSettled,
   confirmBooking,
   fetchMyReservations,
-  fetchReservationById,
+  fetchReservationDetail,
   holdSlot,
   releaseHold,
 } from './api';
@@ -37,7 +37,7 @@ export function useReservation(id: string | undefined) {
   const { session } = useAuth();
   return useQuery({
     queryKey: bookingKeys.one(id ?? ''),
-    queryFn: () => fetchReservationById(supabase, id ?? ''),
+    queryFn: () => fetchReservationDetail(supabase, id ?? ''),
     enabled: !!session && !!id,
     staleTime: 15_000,
   });

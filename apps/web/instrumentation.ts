@@ -1,5 +1,6 @@
 import type { Instrumentation } from 'next';
 import { reportError } from '@/lib/monitoring';
+import { maskPath } from '@/lib/security/maskPath';
 
 /**
  * Server errors on the site go to dev monitoring (F-43, 2026-11-01): a page or a route
@@ -12,10 +13,7 @@ import { reportError } from '@/lib/monitoring';
  * `/t/{token}` and `/m/{token}` carry credentials, and `?ref=` a payment reference.
  * `reportError` never throws and is awaited, as Next asks.
  */
-export function maskPath(path: string): string {
-  const bare = path.split(/[?#]/)[0] ?? '';
-  return bare.replace(/\/(t|m)\/[^/]+/g, '/$1/[token]');
-}
+export { maskPath };
 
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
   try {

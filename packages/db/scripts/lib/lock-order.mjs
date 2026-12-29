@@ -98,6 +98,7 @@ export const ORDER = [
   'coach_advisory', // app.lock_coach() -- coaching_tables (R6): a coach's lessons, enrolments and statements
   'tournaments', // 0310 (c42): a tournament row, FOR UPDATE (FOR SHARE in tournament_settle), before its entries, tabs and courts
   'tournament_entries', // 0310 (c42): a tournament's entries, in id order, after the tournament row
+  'table_bill_advisory', // app.lock_table_bill() -- 0466: one guest order per café table, before the table's tab is looked up or opened
   'tabs',
   'promotions', // 0309 (c15): apply_best_promotion locks the chosen promotion FOR UPDATE after the tab, before re-reading its limits
   'loyalty_attempts_advisory', // app.lock_loyalty_attempts() -- 0308 (c3): the member-token throttle, caller then code
@@ -139,6 +140,7 @@ export const ADVISORY = [
   { fn: 'lock_match_money', lock: 'match_money_advisory' },
   { fn: 'lock_match_venue', lock: 'match_venue_advisory' },
   { fn: 'lock_coach', lock: 'coach_advisory' }, // coaching_tables; try_lock_coach is never emitted (it never waits)
+  { fn: 'lock_table_bill', lock: 'table_bill_advisory' }, // 0466
   { fn: 'lock_loyalty_attempts', lock: 'loyalty_attempts_advisory' }, // 0308 (c3)
   { fn: 'lock_loyalty_gifts', lock: 'loyalty_gift_advisory' }, // 0308 (c17)
 ];
@@ -167,6 +169,7 @@ export const ONCE_PER_SEQUENCE = new Set([
   'match_venue_advisory',
   'match_money_advisory',
   'coach_advisory',
+  'table_bill_advisory',
   'venues',
   'loyalty_attempts_advisory',
   'loyalty_gift_advisory',

@@ -41,6 +41,7 @@ import { useAuth } from '../../lib/auth';
 import { armAudio } from '../../lib/audio';
 import { QK } from '../../lib/queryKeys';
 import { useLocale } from '../../lib/i18n';
+import { keyForValues } from '../../lib/valueKeys';
 import { useToast } from '../../components/toast';
 import { AmountPad, Button, ErrorText, Field, Modal, inputStyle } from '../../components/ui';
 import { MessagePresenter, Money, Panel } from '../../components/kit';
@@ -125,7 +126,9 @@ export function ShiftDialog({
   const [counting, setCounting] = useState(false);
   const [floatIqd, setFloatIqd] = useState<number | null>(null);
   const [openNote, setOpenNote] = useState('');
-  const openKey = useRef(newKey('till_shift.open'));
+  // Bound to the values sent (keyForValues, F-13): after a lost answer, a recount
+  // under the first count's key was answered with the first count.
+  const openKeys = useRef(new Map<string, string>());
   const countsFirst = handover.kind === 'count' || counting;
 
   async function start(amount: number) {
@@ -135,8 +138,10 @@ export function ShiftDialog({
     // starting the shift arms it, so the separate "Start shift" strip goes.
     void armAudio();
     try {
-      const res = await openShift({ floatIqd: amount, note: openNote.trim() === '' ? null : openNote.trim(), key: openKey.current });
-      openKey.current = newKey('till_shift.open');
+      const note = openNote.trim() === '' ? null : openNote.trim();
+      const key = keyForValues(openKeys.current, [amount, note], () => newKey('till_shift.open'));
+      const res = await openShift({ floatIqd: amount, note, key });
+      openKeys.current = new Map();
       seedStatus(res);
       invalidateShift(qc);
       const diff = res.till_shift.handover_difference_iqd;
@@ -194,7 +199,7 @@ export function ShiftDialog({
   const [pin, setPin] = useState('');
   const [closeNote, setCloseNote] = useState('');
   const [result, setResult] = useState<CloseResult | null>(null);
-  const closeKey = useRef(newKey('till_shift.close'));
+  const closeKeys = useRef(new Map<string, string>());
   const pinRef = useRef<HTMLInputElement>(null);
   const cs = closeState({ isMine: target?.isMine ?? false, hasOwnPin, counted, countConfirmed, chosen, result });
 
@@ -218,8 +223,6 @@ export function ShiftDialog({
     setChosen(next);
     setPin('');
     setError(null);
-    // A different RPC claims the key under a different name: never share one.
-    closeKey.current = newKey('till_shift.close');
     requestAnimationFrame(() => pinRef.current?.focus());
   }
 
@@ -228,12 +231,14 @@ export function ShiftDialog({
     setBusy(true);
     setError(null);
     const note = closeNote.trim() === '' ? null : closeNote.trim();
+    // Who signs is part of the key: the two RPCs claim it under different names.
+    const key = keyForValues(closeKeys.current, [cs.signWith, target.id, counted, note], () => newKey('till_shift.close'));
     try {
       const res =
         cs.signWith === 'own'
-          ? await closeOwnShift({ shiftId: target.id, countedIqd: counted, pin, note, key: closeKey.current })
-          : await closeShiftWithManager({ shiftId: target.id, countedIqd: counted, managerPin: pin, note, key: closeKey.current });
-      closeKey.current = newKey('till_shift.close');
+          ? await closeOwnShift({ shiftId: target.id, countedIqd: counted, pin, note, key })
+          : await closeShiftWithManager({ shiftId: target.id, countedIqd: counted, managerPin: pin, note, key });
+      closeKeys.current = new Map();
       setResult(res);
       setPin('');
       // Awaited: the next step may be this person's own start panel, which

@@ -359,6 +359,29 @@ describe('startSyncWorker', () => {
     expect((calls[1]!.init.headers as Record<string, string>).authorization).toBe('Bearer jwt-fresh');
   });
 
+  it('a 401 to the old token does not pause replay when a fresh one arrived meanwhile', async () => {
+    const m = envelope();
+    enqueue(m);
+    const sent: string[] = [];
+    let answerFirst: (r: Response) => void = () => {};
+    const fetchImpl = ((_url: string, init: RequestInit) => {
+      sent.push((init.headers as Record<string, string>).authorization!);
+      if (sent.length === 1) return new Promise<Response>((resolve) => (answerFirst = resolve));
+      return Promise.resolve(new Response(JSON.stringify({ result: 'applied' }), { status: 200 }));
+    }) as unknown as typeof fetch;
+    const w = start(fetchImpl);
+    await Promise.resolve();
+
+    // TOKEN_REFRESHED lands while the POST with the expired token is still out.
+    setAuthState({ ...AUTH, accessToken: 'jwt-fresh' });
+    answerFirst(new Response(JSON.stringify({ error: 'invalid jwt' }), { status: 401 }));
+    await w.idle();
+
+    expect(sent).toEqual(['Bearer jwt-abc', 'Bearer jwt-fresh']);
+    expect(results.map((r) => r.state)).toEqual(['acked']);
+    expect(queueStatus()).toMatchObject({ depth: 0, uploadBlocked: false });
+  });
+
   it('a 401 reads as uploadBlocked until a fresh token is pushed', async () => {
     // The 401 branch used to call noteTransportOk(), which cleared the
     // unreachable flag, so a station stuck on a dead token read as healthy.

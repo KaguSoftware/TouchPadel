@@ -17,6 +17,18 @@ is a line in that file.
 
 ## Migrations
 
+- **0466 (2026-12-30, one_guest_bill_per_table):** two QR guests who pressed Send together at a
+  table with no bill yet each opened one (the FOR UPDATE lookup locks nothing when it finds
+  nothing). `app.lock_table_bill(table)` (internal, advisory, ranked just before `tabs`) is taken
+  by `create_guest_order` only; staff may still open a second tab on purpose. **0466 holds
+  `create_guest_order`** (0217 no longer). `tests/guest-order-one-bill.test.ts`.
+- **0465 (2026-12-30, report_speed; 0460–0464 are on `starting-changes`):** **0465 holds
+  `cafe_net_lines`** (0095 no longer): the same query, now `language plpgsql` with
+  `plan_cache_mode = force_custom_plan` and `#variable_conflict use_column`. As `language sql` it
+  was planned for 10 bills whatever `p_tab_ids` held and joined bills to lines pair by pair, so
+  every café report slowed with the square of the bills sold. A helper that takes an array of ids
+  and joins on it has the same trap: plan it for the real array. `authenticator` carries `jit =
+  off` (`report_revenue` spent 3.3 s compiling 0.04 s of work). `tests/report-speed.test.ts`.
 - **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
   matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
   now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model
@@ -589,7 +601,7 @@ is a line in that file.
   `tests/sweeps-report.test.ts` counts handlers against `app.monitor` calls in each latest body.
   `app.monitor_scrub_text` masks any run of eight digits, dashes included, so a digit-heavy uuid
   in a message or detail is stored as `[number]`.
-- Ordinal strictly greater than the current max, never a reused one. Latest is `0448`
+- Ordinal strictly greater than the current max, never a reused one. Latest is `0466`
   (0380–0391, 0402–0416, 0420–0424, 0430, 0431, 0442, 0445–0448 are at the top of this list; 0392–0401 are in their own headers, and
   0377–0379 have no file). Before them: (0376 loyalty_tier_colors, 2026-10-31 (Ameen: a tier made "from 100 points" never reached a
   gifted account, and the owner picks each tier's card colour): `loyalty_tiers.color` (classic |
@@ -900,7 +912,7 @@ is a line in that file.
   0149 assistant-cap, 0150 move-not-into-past, 0151 out-of-stock-alert, 0152 my-reservations,
   0153 terms-consent, 0154 analytics-returning-guest, 0155–0157 six new staff roles, 0158–0206
   protocols and the staff phone (change-order line 10), 0207–0227 multi-venue slices 2–4); the next is
-  `0449`. **Check the directory, not this line** — it said 0146 while 0147–0149 were already on
+  `0467`. **Check the directory, not this line** — it said 0146 while 0147–0149 were already on
   disk, and later 0150 while 0154 was, and a reused ordinal fails `check-migrations.mjs` after the
   file is written.
 - `0069` and `0071` are already doubled; `0023`, `0040` and `0101` have no file, so leave the gaps.

@@ -6,11 +6,12 @@
  * picked_id}`), never a name: names and phones stay in `hiring_candidates`,
  * which is deleted 90 days after the decision.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTime } from '@touch/i18n';
 import { appRpc } from '../../lib/appRpc';
 import { useLocale } from '../../lib/i18n';
+import { keyForValues } from '../../lib/valueKeys';
 import { Button, ErrorText, Field, inputStyle } from '../../components/ui';
 import { StatusBadge } from '../../components/kit';
 import { PK } from './keys';
@@ -71,7 +72,7 @@ export function CandidatesPanel({ runId, editable }: { runId: string; editable: 
   const qc = useQueryClient();
   const q = useCandidates(runId, true);
   const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [key, setKey] = useState(() => mintKey('hiring.candidate'));
+  const keys = useRef(new Map<string, string>()); // bound to the values sent (keyForValues, F-13)
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [tried, setTried] = useState(false);
@@ -195,7 +196,7 @@ export function CandidatesPanel({ runId, editable }: { runId: string; editable: 
                   appRpc('save_hiring_candidate', {
                     p_run_id: runId,
                     p_id: null,
-                    p_idempotency_key: key,
+                    p_idempotency_key: keyForValues(keys.current, [runId, draft], () => mintKey('hiring.candidate')),
                     p_candidate: {
                       candidate_name: draft.name.trim(),
                       candidate_phone: draft.phone.trim(),
@@ -207,7 +208,7 @@ export function CandidatesPanel({ runId, editable }: { runId: string; editable: 
                 if (ok) {
                   setDraft(EMPTY);
                   setTried(false);
-                  setKey(mintKey('hiring.candidate'));
+                  keys.current = new Map();
                 }
               }}
             >

@@ -36,6 +36,7 @@ import {
 } from '@touch/core/protocols';
 import { appRpc, AppRpcError } from '../../lib/appRpc';
 import { useLocale } from '../../lib/i18n';
+import { keyForValues } from '../../lib/valueKeys';
 import { useToast } from '../../components/toast';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { Button, ErrorText, Modal } from '../../components/ui';
@@ -186,7 +187,7 @@ function StepBody({ view, onClose }: { view: StepView; onClose: () => void }) {
   const [photos, setPhotos] = useState<string[]>(() => last?.photos ?? []);
   const [issues, setIssues] = useState<readonly FieldIssue[]>([]);
   const [viewing, setViewing] = useState<string[] | null>(null);
-  const key = useRef(`protocol.submit:${crypto.randomUUID()}`);
+  const keys = useRef(new Map<string, string>()); // bound to the values sent (keyForValues, F-13)
   const ctx = useStepContexts(view.kind, view.stepKey, view.runId, view.stepId, false);
 
   // One send is one intent until it lands (§5.3). A send that landed unseen
@@ -194,7 +195,7 @@ function StepBody({ view, onClose }: { view: StepView; onClose: () => void }) {
   // is withdrawn (here or on the phone), the next send is recorded, never
   // answered with the withdrawn one's replay.
   useEffect(() => {
-    key.current = `protocol.submit:${crypto.randomUUID()}`;
+    keys.current = new Map();
   }, [view.submissions.length]);
 
   // A step reopened by a send-back while the sheet is open starts from what was sent.
@@ -215,10 +216,14 @@ function StepBody({ view, onClose }: { view: StepView; onClose: () => void }) {
       const found = validateStep(view.kind, view.stepKey, record, opts, { photos: form.photoFolder ? photos.length : undefined });
       setIssues(found);
       if (found.length > 0) throw new AppRpcError('RECORD_INVALID', 'RECORD_INVALID', found[0]!.field);
-      return appRpc('submit_step', { p_run_step_id: view.stepId, p_record: record, p_photos: photos, p_idempotency_key: key.current });
+      const args = { p_run_step_id: view.stepId, p_record: record, p_photos: photos };
+      return appRpc('submit_step', {
+        ...args,
+        p_idempotency_key: keyForValues(keys.current, [args], () => `protocol.submit:${crypto.randomUUID()}`),
+      });
     },
     onSuccess: () => {
-      key.current = `protocol.submit:${crypto.randomUUID()}`;
+      keys.current = new Map();
       toast.ok(tr('ws.team.tasks.step.sent'));
       refresh();
       onClose();

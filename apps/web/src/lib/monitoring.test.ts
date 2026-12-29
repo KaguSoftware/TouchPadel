@@ -43,6 +43,15 @@ describe('web reportEvent', () => {
     expect(body.p_detail).not.toHaveProperty('token');
   });
 
+  it('masks the match invite token in the address the browser reports', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    vi.stubGlobal('window', { location: { pathname: '/ar/m/invite-tok-9' } });
+    await settle(reportEvent({ level: 'error', kind: 'web_error', message: 'x' }));
+    const body = fetchMock.mock.calls[0]![1].body as string;
+    expect(JSON.parse(body).p_detail.route).toBe('/ar/m/[token]');
+    expect(body).not.toContain('invite-tok-9');
+  });
+
   it('retries once after a failure', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce({ ok: true });
     await expect(settle(reportEvent({ level: 'error', kind: 'crash', message: 'x' }))).resolves.toBe('sent');

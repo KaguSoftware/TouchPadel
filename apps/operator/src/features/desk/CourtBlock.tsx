@@ -23,6 +23,7 @@ import { AppRpcError, appRpc } from '../../lib/appRpc';
 import { canAccess, useAuth } from '../../lib/auth';
 import { QK, fetchActiveCourts, fetchVenueSettings } from '../../lib/queries';
 import { useLocale, pickName } from '../../lib/i18n';
+import { keyForValues } from '../../lib/valueKeys';
 import { Button, ErrorText, Field, Select, inputStyle } from '../../components/ui';
 import { DateField } from '../../components/inputs';
 import {
@@ -298,8 +299,9 @@ function EventBlockMode({ runId, stepId }: { runId: string; stepId: string }) {
   const [sent, setSent] = useState(false);
   // Minted when the form opens, reused on a retry, replaced after an answer
   // (§5.3). A conflict is an answer too: the server keeps it under the key.
-  const blockKey = useRef(`event.block:${crypto.randomUUID()}`);
-  const submitKey = useRef(`protocol.submit:${crypto.randomUUID()}`);
+  // Both are bound to the values sent too (keyForValues, F-13).
+  const blockKeys = useRef(new Map<string, string>());
+  const submitKeys = useRef(new Map<string, string>());
 
   const ctx = ctxQ.data;
   const windows = ctx ? plannedWindows(ctx) : [];
@@ -317,14 +319,15 @@ function EventBlockMode({ runId, stepId }: { runId: string; stepId: string }) {
   };
 
   const block = useMutation({
-    mutationFn: () =>
-      appRpc<unknown>('block_courts_for_event', {
-        p_run_id: runId,
-        p_blocks: blocksToSend(windows),
-        p_idempotency_key: blockKey.current,
-      }),
+    mutationFn: () => {
+      const args = { p_run_id: runId, p_blocks: blocksToSend(windows) };
+      return appRpc<unknown>('block_courts_for_event', {
+        ...args,
+        p_idempotency_key: keyForValues(blockKeys.current, [args], () => `event.block:${crypto.randomUUID()}`),
+      });
+    },
     onSuccess: (data) => {
-      blockKey.current = `event.block:${crypto.randomUUID()}`;
+      blockKeys.current = new Map();
       const answer = readBlockAnswer(data);
       setConflicts(answer.conflicts);
       setJustBlocked(answer.conflicts.length === 0 && answer.blocked.length > 0);
@@ -333,15 +336,15 @@ function EventBlockMode({ runId, stepId }: { runId: string; stepId: string }) {
   });
 
   const submit = useMutation({
-    mutationFn: () =>
-      appRpc<unknown>('submit_step', {
-        p_run_step_id: stepId,
-        p_record: ctx ? courtsRecord(ctx, note) : {},
-        p_photos: [],
-        p_idempotency_key: submitKey.current,
-      }),
+    mutationFn: () => {
+      const args = { p_run_step_id: stepId, p_record: ctx ? courtsRecord(ctx, note) : {}, p_photos: [] };
+      return appRpc<unknown>('submit_step', {
+        ...args,
+        p_idempotency_key: keyForValues(submitKeys.current, [args], () => `protocol.submit:${crypto.randomUUID()}`),
+      });
+    },
     onSuccess: () => {
-      submitKey.current = `protocol.submit:${crypto.randomUUID()}`;
+      submitKeys.current = new Map();
       setSent(true);
       refresh();
     },

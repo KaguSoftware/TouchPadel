@@ -106,9 +106,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    /**
+     * Whose session it is now. A role lookup is a round trip, and on a shared
+     * till the person can sign out (and the next one in) before it answers: an
+     * answer about anyone else is dropped, or it put the last person's name and
+     * role back on the screen.
+     */
+    let currentUid: string | null = null;
 
     async function applySession(next: Session | null) {
       if (cancelled) return;
+      currentUid = next?.user.id ?? null;
       // The main-process sync worker replays the durable queue AS this staff
       // session (design-arch §2.2). Every auth change flows through here —
       // SIGNED_IN, TOKEN_REFRESHED, SIGNED_OUT — so the pushed token is always
@@ -132,9 +140,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // round trip, which the shell reads as NotStaffScreen: an error page
         // that flashed and then gave way to the home screen.
         const resolution = await resolveStaff(next.user.id);
-        if (cancelled) return;
+        if (cancelled || currentUid !== next.user.id) return;
         await applyResolution(resolution);
-        if (cancelled) return;
+        if (cancelled || currentUid !== next.user.id) return;
         setSession(next);
       } else {
         setSession(null);
@@ -172,7 +180,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data } = await supabase.auth.getSession();
       const uid = data.session?.user.id;
       if (!uid || cancelled) return;
-      await applyResolution(await resolveStaff(uid));
+      const resolution = await resolveStaff(uid);
+      if (currentUid !== uid) return;
+      await applyResolution(resolution);
     }
 
     supabase.auth.getSession().then(({ data }) => void applySession(data.session));

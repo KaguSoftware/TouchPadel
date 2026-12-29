@@ -7,6 +7,7 @@ export { useMenu } from './useMenu';
 export type { UseMenu } from './useMenu';
 export { useBasket } from './useBasket';
 export type { UseBasket, BasketToast } from './useBasket';
+export { useBasketReconcile } from './useBasketReconcile';
 export { useSessionChannel } from './useSessionChannel';
 export type {
   SessionChannelHandlers,

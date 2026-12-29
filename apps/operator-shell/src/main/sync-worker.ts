@@ -161,6 +161,8 @@ export function startSyncWorker(opts: SyncWorkerOptions): SyncWorker {
 
   function noteTransportOk(): void {
     transportFailures = 0;
+    // Replay judged a row, so the token it was sent with is good.
+    pausedOnAuth = false;
     backoffMs = 0;
     nextAllowedAt = 0;
     reportUnreachable();
@@ -289,10 +291,18 @@ export function startSyncWorker(opts: SyncWorkerOptions): SyncWorker {
       transportFailures = 0;
       backoffMs = 0;
       nextAllowedAt = 0;
+      releaseToPending(row.idempotencyKey, 'staff session rejected (401)');
+      const current = getReplayAuth();
+      if (current && current.accessToken !== auth.accessToken) {
+        // The renderer pushed a fresh token while this POST was out. Its push
+        // already ran and found the drain busy, so pausing here would wait for
+        // a push that is not coming. The row goes again with the new token.
+        opts.onActivity();
+        return true;
+      }
       pausedOnAuth = true;
       reportUnreachable();
       markTokenRejected(auth.accessToken);
-      releaseToPending(row.idempotencyKey, 'staff session rejected (401)');
       console.warn('[sync] staff session rejected (401): paused until a fresh token');
       opts.onActivity();
       return false;

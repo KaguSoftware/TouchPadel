@@ -129,3 +129,31 @@ export async function fetchReservationById(client: Client, id: string): Promise<
   if (error) throw error;
   return ((data ?? [])[0] as BookingRow | undefined) ?? null;
 }
+
+/**
+ * Is this own booking part of a series that comes back every week (`weekly`, or
+ * `weekdays`: the same days each week)? A fortnightly one is not, and the
+ * notice's words say weekly. A table read, because `my_reservations` does not
+ * carry the series (guests read their own rows: `reservations_guest_read`,
+ * `reservation_series_guest_read`). It only adds a line to the page, so a
+ * failure is "not known", never the booking's own error.
+ */
+async function inWeeklySeries(client: Client, id: string): Promise<boolean> {
+  try {
+    const { data } = await client
+      .from('reservations')
+      .select('series:reservation_series(pattern)')
+      .eq('id', id)
+      .maybeSingle();
+    const pattern = data?.series?.pattern;
+    return pattern === 'weekly' || pattern === 'weekdays';
+  } catch {
+    return false;
+  }
+}
+
+/** One own reservation for its own page: the row, and whether it is part of a weekly series. */
+export async function fetchReservationDetail(client: Client, id: string): Promise<BookingRow | null> {
+  const [row, weekly] = await Promise.all([fetchReservationById(client, id), inWeeklySeries(client, id)]);
+  return row && { ...row, weekly_series: weekly };
+}

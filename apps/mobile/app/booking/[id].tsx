@@ -247,10 +247,8 @@ function BookingDetailScreen() {
             />
           </Card>
 
-          {/* SCOPE(phase-1): reservations has no series_id yet — this notice
-              arms itself the day the column lands. GROWS LATER → venue-created
-              weekly series (operator side). */}
-          {'series_id' in booking && (booking as { series_id?: string | null }).series_id ? (
+          {/* The desk made it part of a weekly series: cancelling here is for this one only. */}
+          {booking.weekly_series ? (
             <View
               style={{
                 marginTop: 10,
