@@ -278,9 +278,8 @@ describe.skipIf(!up || !docker)('0420 assistant history tools and the pre-system
     expect(out<Unpaid>('up_a').data.rows.map((x) => x.id)).not.toContain(ids.up_b);
   });
 
-  it('unpaid_played_bookings: owner only, at most 92 days', () => {
-    expect(r.up_mgr?.ok).toBe(false);
-    expect(r.up_mgr?.code).toMatch(/FORBIDDEN/);
+  it('unpaid_played_bookings: a manager reads it too (0463), at most 92 days', () => {
+    expect(r.up_mgr?.ok, r.up_mgr?.code).toBe(true);
     expect(r.up_wide?.ok).toBe(false);
     expect(r.up_wide?.code).toMatch(/INVALID_RANGE/);
   });

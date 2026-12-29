@@ -31,6 +31,7 @@ import { UnverifiedMark } from './UnverifiedMark';
 import { UsageMeter } from './UsageMeter';
 import { ToolbarPopover } from './ToolbarPopover';
 import { navItemFor, routesIn } from './pageLinks';
+import { useOpensPage } from './opensPage';
 import { formatUsd, priceFor, totalTokens, type PricingMap } from '../../lib/assistantPricing';
 
 // ---------------------------------------------------------------------------
@@ -435,17 +436,18 @@ function useThumbs(messageId: string | undefined, feedback: FeedbackView | null 
 }
 
 /**
- * One button per page the answer names. The router is the judge of what a
+ * One button per page the answer names and the reader may open. The router is the judge of what a
  * page is; without one (a unit test that mounts none) there are no buttons.
  */
 function PageLinks({ text, onNavigate }: { text: string; onNavigate?: () => void }) {
   const { tr } = useLocale();
   const router = useRouter({ warn: false });
+  const opens = useOpensPage();
   const routes = useMemo(() => {
     if (!router) return [];
     const byPath = router.routesByPath as Record<string, unknown>;
-    return routesIn(text, (path) => path in byPath || `${path}/` in byPath);
-  }, [router, text]);
+    return routesIn(text, (path) => (path in byPath || `${path}/` in byPath) && opens(path));
+  }, [router, text, opens]);
   if (!router || routes.length === 0) return null;
   return (
     <div data-page-links="" style={{ display: 'flex', gap: 'var(--tp-sp-1)', flexWrap: 'wrap' }}>
@@ -473,6 +475,7 @@ function PageLinks({ text, onNavigate }: { text: string; onNavigate?: () => void
 
 export function Message(props: MessageProps) {
   const { tr } = useLocale();
+  const opens = useOpensPage();
   const { role, text, tools = [], gate, usage, streaming, stopped, error, turnOn = [], onTurnOn, compact } = props;
   const outcome: OutcomeView = props.outcome ?? (error ? { kind: 'error', code: error.code } : stopped ? { kind: 'stopped' } : { kind: 'ok' });
   const finished = outcome.kind === 'ok';
@@ -512,7 +515,8 @@ export function Message(props: MessageProps) {
   const pendingTools = tools.filter((t) => t.pending);
   const changedRaws = recheck ? rawsForValues(text, recheck.changed.map((c) => c.value_then)) : [];
   const canRecheck = !streaming && finished && !!props.messageId && hasRecheckableTools(tools);
-  const canPin = !streaming && finished && !!props.messageId && !!props.question && !props.fromJob && hasPinnableTools(tools);
+  // A pin lives on Analytics, so only who opens that page may make one (assistant_pin_component).
+  const canPin = opens('/analytics') && !streaming && finished && !!props.messageId && !!props.question && !props.fromJob && hasPinnableTools(tools);
   const billed = !!usage && totalTokens(usage) > 0;
   const hasDetails = !streaming && (tools.length > 0 || billed);
   const costText = billed ? `⁨${formatUsd(usage!.cost_micros ?? priceFor({ model: usage!.model ?? '', ...usage! }, props.pricing, props.fallbackMicrosPerMtok ?? 0))}⁩` : null;

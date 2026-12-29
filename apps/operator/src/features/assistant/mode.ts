@@ -1,8 +1,8 @@
 /**
  * Which assistant a person gets (owner call 2026-10-16): the paid one (Claude,
  * business data, scopes, a bill) or the free AI (Groq, pages and how-to only,
- * `assistant-free`). Staff only ever get the free one; the owner picks, and
- * the pick is kept per owner on this station. Pure, plus a tiny shared store
+ * `assistant-free`). Staff only ever get the free one; the owner, and a
+ * manager since 0463, picks, and the pick is kept per person on this station. Pure, plus a tiny shared store
  * so the model switch inside the thread and the drawer around it agree.
  */
 

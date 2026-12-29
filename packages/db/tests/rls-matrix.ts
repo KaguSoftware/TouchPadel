@@ -2631,46 +2631,48 @@ export const matrix: MatrixRule[] = [
   { kind: 'rpc', schema: 'app', name: 'booking_bill_states', args: { p_reservation_ids: [] }, expect: CASHIER_DESK_UP, drop: 10 },
   { kind: 'rpc', schema: 'app', name: 'unpaid_played_bookings', args: { p_day_session_id: NIL_UUID }, expect: MANAGER_UP, drop: 10 },
 
-  // ── 0108–0112: the owner assistant ───────────────────────────────────────
-  // Owner-only by decision (plan §12 DECIDE 5). Nil ids and an unknown tool
+  // ── 0108–0112: the assistant ─────────────────────────────────────────────
+  // Owner-only by decision (plan §12 DECIDE 5) until 0463 gave a manager the
+  // same calls, held to their own chats, branches and pages (what they read is
+  // pinned in assistant-manager.test.ts). Nil ids and an unknown tool
   // name stop the owner past the guard with nothing written: CONVERSATION_NOT_FOUND,
   // ASSISTANT_UNKNOWN_TOOL / ASSISTANT_NOT_COUNTABLE, JOB_NOT_FOUND; search,
   // pricing and the meter are pure reads.
   {
     kind: 'rpc', schema: 'app', name: 'assistant_archive_conversation',
-    args: { p_id: NIL_UUID }, expect: OWNER_ONLY, drop: 11,
+    args: { p_id: NIL_UUID }, expect: MANAGER_UP, drop: 11,
   },
   {
     kind: 'rpc', schema: 'app', name: 'assistant_set_scopes',
-    args: { p_id: NIL_UUID, p_scopes: ['howto'] }, expect: OWNER_ONLY, drop: 11,
+    args: { p_id: NIL_UUID, p_scopes: ['howto'] }, expect: MANAGER_UP, drop: 11,
   },
   {
     kind: 'rpc', schema: 'app', name: 'assistant_run_tool',
-    args: { p_tool: 'matrix_probe', p_args: {} }, expect: OWNER_ONLY, drop: 11,
+    args: { p_tool: 'matrix_probe', p_args: {} }, expect: MANAGER_UP, drop: 11,
   },
   {
     kind: 'rpc', schema: 'app', name: 'assistant_count',
-    args: { p_tool: 'matrix_probe', p_args: {} }, expect: OWNER_ONLY, drop: 11,
+    args: { p_tool: 'matrix_probe', p_args: {} }, expect: MANAGER_UP, drop: 11,
   },
   {
     kind: 'rpc', schema: 'app', name: 'assistant_search',
-    args: { p_query: 'matrix probe', p_embedding: null, p_kinds: null, p_limit: 1 }, expect: OWNER_ONLY, drop: 11,
+    args: { p_query: 'matrix probe', p_embedding: null, p_kinds: null, p_limit: 1 }, expect: MANAGER_UP, drop: 11,
   },
   {
     kind: 'rpc', schema: 'app', name: 'llm_price_micros',
     args: { p_model: 'matrix', p_input: 0, p_cache_write: 0, p_cache_read: 0, p_output: 0 }, expect: OWNER_ONLY, drop: 11,
   },
-  { kind: 'rpc', schema: 'app', name: 'assistant_usage', args: {}, expect: OWNER_ONLY, drop: 11 },
+  { kind: 'rpc', schema: 'app', name: 'assistant_usage', args: {}, expect: MANAGER_UP, drop: 11 },
   {
     kind: 'rpc', schema: 'app', name: 'assistant_job_cancel',
-    args: { p_id: NIL_UUID }, expect: OWNER_ONLY, drop: 11,
+    args: { p_id: NIL_UUID }, expect: MANAGER_UP, drop: 11,
   },
   // 0140: the model switch. A nil chat id stops the owner at NOT_FOUND; an
   // unpriced model name at ASSISTANT_MODEL_NOT_PRICED; the list is a pure read.
-  { kind: 'rpc', schema: 'app', name: 'assistant_models', args: {}, expect: OWNER_ONLY, drop: 11 },
+  { kind: 'rpc', schema: 'app', name: 'assistant_models', args: {}, expect: MANAGER_UP, drop: 11 },
   {
     kind: 'rpc', schema: 'app', name: 'assistant_set_model',
-    args: { p_id: NIL_UUID, p_model: null }, expect: OWNER_ONLY, drop: 11,
+    args: { p_id: NIL_UUID, p_model: null }, expect: MANAGER_UP, drop: 11,
   },
   {
     kind: 'rpc', schema: 'app', name: 'assistant_set_default_model',
@@ -7652,8 +7654,8 @@ export const matrix: MatrixRule[] = [
   // ── 0422 assistant_feedback_monitoring (assistant-feedback.test.ts, assistant-weekly.test.ts) ──
   {
     kind: 'rpc', schema: 'app', name: 'assistant_rate_message',
-    args: { p_message_id: NIL_UUID, p_rating: 1 }, expect: OWNER_ONLY,
-    note: '0422: the owner rates an answer of their own chat; the nil message is ASSISTANT_MESSAGE_NOT_FOUND past the guard, nothing written',
+    args: { p_message_id: NIL_UUID, p_rating: 1 }, expect: MANAGER_UP,
+    note: '0422, a manager too since 0463: rates an answer of their own chat; the nil message is ASSISTANT_MESSAGE_NOT_FOUND past the guard, nothing written',
     drop: 38,
   },
   {
@@ -8286,6 +8288,19 @@ export const matrix: MatrixRule[] = [
     expect: ex<RpcExpectation>('execute', { anon: 'denied', guest_account: 'guarded', guest_anon_session: 'guarded' }),
     note: '0456: any staff reads their own orders of the open day (their notes); every order only for the bar, kitchen and MGMT',
     drop: 45,
+  },
+  // ── 0463–0464 assistant_manager, assistant_action_notice (assistant-manager.test.ts) ──
+  {
+    kind: 'rpc', schema: 'app', name: 'assistant_user',
+    args: {}, expect: ex<RpcExpectation>('execute', { anon: 'denied' }),
+    note: '0463: true for the owner and a manager, false for everyone else: tells the caller about the caller; the assistant tables\' policies read it',
+    drop: 46,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'assistant_action_done',
+    args: { p_message_id: NIL_UUID, p_proposal_id: NIL_UUID }, expect: MANAGER_UP,
+    note: '0464: tells the owner what a manager\'s confirmed card did; a nil message is ASSISTANT_MESSAGE_NOT_FOUND past the guard, nothing written',
+    drop: 46,
   },
 ];
 

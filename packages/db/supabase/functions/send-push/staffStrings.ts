@@ -180,6 +180,11 @@ const EN = {
   run_withdrawn: { title: 'Withdrawn', body: named },
   run_scheduled: { title: 'Scheduled', body: named },
   decision_waiting: { title: 'Still waiting on you', body: subject },
+  // 0464: a manager confirmed an action in the assistant. Who, never what or how much, on a lock screen.
+  assistant_action: {
+    title: 'Done with the assistant',
+    body: (v) => (v.name ? `${v.name} made a change with the assistant. The audit log says what.` : ''),
+  },
 } satisfies Record<string, StaffCopy>;
 
 export type StaffTitleKey = keyof typeof EN;
@@ -294,6 +299,10 @@ const AR: Record<StaffTitleKey, StaffCopy> = {
   run_withdrawn: { title: 'سُحب', body: named },
   run_scheduled: { title: 'تمت الجدولة', body: named },
   decision_waiting: { title: 'ما زال بانتظارك', body: subject },
+  assistant_action: {
+    title: 'تغيير عبر المساعد',
+    body: (v) => (v.name ? `نُفّذ تغيير عبر المساعد من حساب ${v.name}. التفاصيل في سجل التدقيق.` : ''),
+  },
 };
 
 export const STAFF_STRINGS: Record<Lang, Record<StaffTitleKey, StaffCopy>> = { en: EN, ar: AR };

@@ -1016,6 +1016,7 @@ export const managerEn = {
     families: {
       account: 'Guest accounts',
       analytics: 'Analytics',
+      assistant: 'Assistant',
       courts: 'Courts',
       customer: 'Customers',
       day: 'Business day',
@@ -1052,6 +1053,8 @@ export const managerEn = {
       analyticsInsightUnreject: 'Analytics insight restored',
       analyticsInsightsSave: 'Analytics insights saved',
       analyticsPatternsSave: 'Analytics patterns saved',
+      // 0464: a manager's action through the assistant, told to the owner.
+      assistantAction: 'Done with the assistant',
       courtsCreate: 'Court added',
       courtsDelete: 'Court removed',
       courtsReorder: 'Courts reordered',

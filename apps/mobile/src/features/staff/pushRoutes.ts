@@ -68,6 +68,7 @@ export const STAFF_TITLE_KEY_PAGES = {
   plan_changes: 'staff-content',
   waiter_call_new: 'staff-calls',
   screenshot_taken: 'staff-screenshots',
+  assistant_action: 'staff-activity',
   shopping_new: 'staff-shopping',
   shopping_to_approve: 'staff-shopping',
   shopping_declined: 'staff-shopping',

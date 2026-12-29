@@ -233,6 +233,12 @@ const CONFIRM = (n: string, more: string) =>
 const SAFE = (label: string) => Q(label, `select to_jsonb(app.main_cash_balance({{venue}}))`);
 const ON_HAND = (label: string, ing: string) =>
   Q(label, `select jsonb_build_object('on_hand', on_hand, 'ledger', theoretical) from v_ingredient_on_hand where ingredient_id = {{${ing}}}::uuid`);
+/** The last prices on the open paper, for the milk and beans made here: the seeded stock has prices too. */
+const OURS = Q('ours', `select jsonb_build_array({{milk}}, {{beans}})`);
+const lastCosts = (r: Results, label: string) => {
+  const all = ok<{ last_costs: Record<string, { cost: number }> }>(r, label).last_costs;
+  return ok<string[]>(r, 'ours').flatMap((id) => (all[id] ? [all[id].cost] : []));
+};
 const PAYMENTS = (label: string, n: string) =>
   Q(label, `select coalesce(jsonb_agg(jsonb_build_object('amount', amount_iqd, 'delta', delta_iqd, 'from', paid_from,
               'category', category, 'payee', payee, 'voided', voided_at is not null, 'why', void_reason) order by logged_at), '[]')
@@ -464,6 +470,7 @@ describe.skipIf(!docker)('a receipt and the safe (rolled-back transactions)', ()
       PAYMENTS('voided', 'a'),
       ON_HAND('milk_back', 'milk'),
       ON_HAND('beans_back', 'beans'),
+      OURS,
       T('open_again', 'manager', `select app.receipt_detail({{rc_a}})`),
       T('today', 'manager', `select app.stock_today({{venue}})`),
       T('rebook', 'manager', CONFIRM('a', `p_paid_from => 'bank'`)),
@@ -486,8 +493,7 @@ describe.skipIf(!docker)('a receipt and the safe (rolled-back transactions)', ()
     expect(ok(r, 'beans_back')).toEqual({ on_hand: 0, ledger: 0 });
     expect(ok(r, 'open_again')).toMatchObject({ status: 'read', delivery_id: null, paid_from: null });
     // The undone price is no longer the last one paid; the older delivery's is.
-    const costs = ok<{ last_costs: Record<string, { cost: number }> }>(r, 'open_again').last_costs;
-    expect(Object.values(costs).map((c) => c.cost)).toEqual([1.8]);
+    expect(lastCosts(r, 'open_again')).toEqual([1.8]);
     expect(ok<{ logs: unknown[] }>(r, 'today').logs).toHaveLength(1);
     ok(r, 'rebook');
     expect(ok(r, 'rows')).toMatchObject([{ voided: true, from: 'safe' }, { voided: false, from: 'bank' }]);
@@ -528,6 +534,7 @@ describe.skipIf(!docker)('a receipt and the safe (rolled-back transactions)', ()
       SAFE('safe'),
       T('booked', 'manager', `select app.receipts_booked({{venue}})`),
       T('pay', 'manager', `select app.pay_receipt({{rc_a}}, 'safe')`),
+      OURS,
       T('last', 'manager', `select app.receipt_detail({{rc_a}})`),
       T('undo_other', 'manager', `select app.undo_receipt({{other_receipt}}, 'x')`),
       T('pay_other', 'manager', `select app.pay_receipt({{other_receipt}}, 'safe')`),
@@ -536,8 +543,7 @@ describe.skipIf(!docker)('a receipt and the safe (rolled-back transactions)', ()
     expect(ok(r, 'safe')).toBe(0);
     expect(ok<{ receipts: unknown[] }>(r, 'booked').receipts[0]).toMatchObject({ owed: true, paid_from: null, total_iqd: 67000 });
     expect(ok(r, 'pay')).toMatchObject({ safe_balance_iqd: -67000 });
-    const costs = ok<{ last_costs: Record<string, { cost: number }> }>(r, 'last').last_costs;
-    expect(Object.values(costs).map((c) => c.cost).sort()).toEqual([2, 20]);
+    expect(lastCosts(r, 'last')).toEqual([2, 20]);
     expect(refused(r, 'undo_other')).toBe('RECEIPT_NOT_FOUND');
     expect(refused(r, 'pay_other')).toBe('RECEIPT_NOT_FOUND');
   });

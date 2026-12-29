@@ -72,6 +72,8 @@ export const ACCESS_AREAS = {
   suggestions: ['/suggestions'],
   deductions: ['/deductions'],
   attendance: ['/attendance'],
+  // The assistant with the club's data (0463): a manager blocked from it keeps the free one.
+  assistant: ['/assistant'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type AccessArea = keyof typeof ACCESS_AREAS;

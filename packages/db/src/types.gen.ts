@@ -650,6 +650,10 @@ export type Database = {
         Returns: undefined
       }
       assert_tab_kind_role: { Args: { p_kind: string }; Returns: undefined }
+      assistant_action_done: {
+        Args: { p_message_id: string; p_proposal_id: string }
+        Returns: boolean
+      }
       assistant_archive_component: {
         Args: { p_key: string }
         Returns: Database["public"]["Tables"]["assistant_components"]["Row"]
@@ -718,6 +722,10 @@ export type Database = {
       assistant_chunk_source: {
         Args: { p_kind: string; p_ref: string }
         Returns: Json
+      }
+      assistant_chunk_visible: {
+        Args: { p_kind: string; p_ref: string }
+        Returns: boolean
       }
       assistant_component_lookup: {
         Args: { p_key: string; p_params: Json }
@@ -864,6 +872,7 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      assistant_manager_scope: { Args: { p_table: string }; Returns: string }
       assistant_model_allowed: { Args: { p_model: string }; Returns: boolean }
       assistant_models: { Args: never; Returns: Json }
       assistant_page: {
@@ -903,6 +912,7 @@ export type Database = {
         Args: { p_message_id: string; p_note?: string; p_rating: number }
         Returns: Json
       }
+      assistant_reader: { Args: never; Returns: boolean }
       assistant_run_tool: {
         Args: { p_args?: Json; p_tool: string }
         Returns: Json
@@ -995,6 +1005,7 @@ export type Database = {
         Args: { p_from?: string; p_to?: string }
         Returns: Json
       }
+      assistant_user: { Args: never; Returns: boolean }
       assistant_wages_summary: {
         Args: { p_detail?: boolean; p_from: string; p_to: string }
         Returns: Json

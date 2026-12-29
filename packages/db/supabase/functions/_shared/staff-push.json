@@ -54,7 +54,8 @@
     "run_withdrawn",
     "run_scheduled",
     "decision_waiting",
-    "receipt_to_check"
+    "receipt_to_check",
+    "assistant_action"
   ],
   "routes": [
     "staff",

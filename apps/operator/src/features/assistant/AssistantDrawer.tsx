@@ -5,9 +5,10 @@
  *
  * Every signed-in staff member may open it (owner call 2026-10-16), but what
  * it holds depends on who: staff ALWAYS get the free AI (FreeThread, Groq,
- * pages and how-to only, no business data); the owner gets the paid Thread
- * unless he picked "The free AI" (useAssistantMode). The /assistant page
- * stays owner-only, so "Open full page" and the paid new-chat button are his.
+ * pages and how-to only, no business data); the owner and a manager (0463)
+ * get the paid Thread unless they picked "The free AI" (useAssistantMode).
+ * "Open full page" and the paid new-chat button follow the /assistant page's
+ * own check.
  *
  * Mounted once in the shell. The open paid conversation lives in
  * sessionStorage so a reload lands on the same chat; a new paid chat reads
@@ -17,6 +18,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import type { AssistantScope } from '@touch/core/assistant/tools';
 import { useAuth } from '../../lib/auth';
 import { useLocale } from '../../lib/i18n';
@@ -54,12 +56,23 @@ export function useAssistantDrawerOrNull(): DrawerContextValue | null {
 
 export function AssistantDrawerProvider({ children }: { children: ReactNode }) {
   const { staff, session } = useAuth();
-  // Everyone signed in: staff get the free AI, the owner the paid one or the free one.
+  // Everyone signed in: staff get the free AI, the owner and a manager the paid one or the free one.
   const allowed = !!staff;
   // The streams (chatStreams.ts) outlive the drawer on purpose, but not the
   // person: when whoever is signed in changes, stop and forget them all.
+  // Since 0463 the next person may be a manager with chats of their own, so
+  // the open chat and every chat read so far (kept 24 h, main.tsx) go too.
+  const qc = useQueryClient();
   const userId = session?.user.id ?? null;
-  useEffect(() => () => resetChatStreams(), [userId]);
+  useEffect(
+    () => () => {
+      resetChatStreams();
+      if (!userId) return;
+      saveSessionConversation(null);
+      qc.removeQueries({ queryKey: ['assistant'] });
+    },
+    [userId, qc],
+  );
   const [open, setOpen] = useState(false);
   const openDrawer = useCallback(() => setOpen(true), []);
   const closeDrawer = useCallback(() => setOpen(false), []);

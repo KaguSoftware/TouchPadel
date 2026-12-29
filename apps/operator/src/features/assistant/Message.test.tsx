@@ -5,6 +5,7 @@ import { catalogs } from '@touch/i18n';
 import { LocaleProvider } from '../../lib/i18n';
 import { Sources } from './Sources';
 import { Message, parseBlocks, plainInline } from './Message';
+import { OpensPageContext } from './opensPage';
 import { noteFor, type FeedbackView, type RateOutcome } from './feedbackLogic';
 import type { Rating } from '@touch/core/assistant/feedback';
 
@@ -156,6 +157,20 @@ describe('Message page links', () => {
     renderIn(<Message role="assistant" text="See /made/up, https://example.com/stock/waste, 2026/09/22 and /desk/customers/$id. The desk is /desk." />);
     const buttons = [...document.querySelectorAll('[data-page-links] button')];
     expect(buttons.map((b) => b.getAttribute('title'))).toEqual(['/desk']);
+  });
+
+  it('leaves out a page the reader may not open, in the text, the sources and the pin (0463)', () => {
+    mountRouter();
+    renderIn(
+      <OpensPageContext.Provider value={(path) => path === '/stock/waste'}>
+        <Message role="assistant" text="Close the day on /admin/day-close, waste at /stock/waste." messageId="m1" question="Where?" tools={[{ call_id: 't1', name: 'panel_headline', args: {}, row_count: 3, ms: 10, route: '/panel' }]} outcome={{ kind: 'ok' }} />
+        <Sources items={[{ call_id: 't1', name: 'panel_headline', args: {}, row_count: 3, ms: 10, route: '/panel' }]} />
+      </OpensPageContext.Provider>,
+    );
+    const buttons = [...document.querySelectorAll('[data-page-links] button')];
+    expect(buttons.map((b) => b.getAttribute('title'))).toEqual(['/stock/waste']);
+    expect(document.querySelector('a[href="/panel"]')).toBeNull();
+    expect(screen.queryByTestId('assistant-pin')).toBeNull();
   });
 
   it('shows no buttons while the answer streams or outside a router', () => {

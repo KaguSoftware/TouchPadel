@@ -172,7 +172,7 @@ describe('assistant actions: the pure helpers', () => {
     expect(steps.map((s) => s.rpc)).toEqual(['upsert_menu_item', 'upsert_variant']);
     expect(steps[1]!.params).toMatchObject({ p_item_id: { $ref: 0 }, p_name_en: 'Regular', p_name_ar: 'عادي', p_price_iqd: 6000, p_is_default: true });
     const cost = planSteps(logCost, { amount_iqd: 5, category: 'other', paid_from: 'bank' }, {}, 'k1');
-    expect(cost[0]!.params).toMatchObject({ p_note: 'Via the owner assistant', p_idempotency_key: 'assistant:k1:0' });
+    expect(cost[0]!.params).toMatchObject({ p_note: 'Via the assistant', p_idempotency_key: 'assistant:k1:0' });
     expect(cost[0]!.params).not.toHaveProperty('p_payee');
   });
 
@@ -265,7 +265,7 @@ describe('assistant actions: Confirm', () => {
     expect(calls).toEqual([
       {
         name: 'main_cash_pay',
-        params: { p_amount_iqd: 2_000_000, p_category: 'supplier', p_payee: 'Al-Noor', p_paid_from: 'safe', p_note: 'Via the owner assistant', p_idempotency_key: 'assistant:11111111-1111-4111-8111-111111111111:0' },
+        params: { p_amount_iqd: 2_000_000, p_category: 'supplier', p_payee: 'Al-Noor', p_paid_from: 'safe', p_note: 'Via the assistant', p_idempotency_key: 'assistant:11111111-1111-4111-8111-111111111111:0' },
       },
     ]);
   });
