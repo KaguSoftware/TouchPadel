@@ -336,6 +336,12 @@ export const ERROR_CODE_KEYS = {
   RECEIPT_NOT_FOUND: 'op.errors.RECEIPT_NOT_FOUND',
   RECEIPT_ALREADY_DONE: 'op.errors.RECEIPT_ALREADY_DONE',
   RECEIPT_BUSY: 'op.errors.RECEIPT_BUSY',
+  // 0460: the receipt's payment, and taking a receipt back.
+  RECEIPT_LINES_LEFT: 'op.errors.RECEIPT_LINES_LEFT',
+  RECEIPT_LOOKS_DOUBLE: 'op.errors.RECEIPT_LOOKS_DOUBLE',
+  RECEIPT_NOT_BOOKED: 'op.errors.RECEIPT_NOT_BOOKED',
+  RECEIPT_ALREADY_PAID: 'op.errors.RECEIPT_ALREADY_PAID',
+  RECEIPT_COUNTED_SINCE: 'op.errors.RECEIPT_COUNTED_SINCE',
   // 0239: the till's scanned orders.
   SLIP_NOT_FOUND: 'op.errors.SLIP_NOT_FOUND',
   SLIP_ALREADY_DONE: 'op.errors.SLIP_ALREADY_DONE',

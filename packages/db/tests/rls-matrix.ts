@@ -4291,6 +4291,25 @@ export const matrix: MatrixRule[] = [
     note: 'MGMT at the receipt\'s branch; an unknown receipt is RECEIPT_NOT_FOUND',
     drop: 20,
   },
+  // receipt_payment (0460): the receipt's money, and taking it back.
+  {
+    kind: 'rpc', schema: 'app', name: 'receipts_booked',
+    args: { p_venue_id: VENUE_A }, expect: { ...MANAGER_UP, branch_b_manager: 'guarded' },
+    note: 'MGMT at the branch: the receipts put into stock, and the ones still owed',
+    drop: 20,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'pay_receipt',
+    args: { p_id: NIL_UUID, p_paid_from: 'safe' }, expect: MANAGER_UP,
+    note: 'MGMT at the receipt\'s branch; an unknown receipt is RECEIPT_NOT_FOUND',
+    drop: 20,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'undo_receipt',
+    args: { p_id: NIL_UUID, p_reason: 'x' }, expect: MANAGER_UP,
+    note: 'MGMT at the receipt\'s branch; an unknown receipt is RECEIPT_NOT_FOUND',
+    drop: 20,
+  },
   // order_slip (0238/0239): waiters' photographed order slips, sent from the
   // till (the waiter and the driver: tests/order-slips.test.ts).
   {

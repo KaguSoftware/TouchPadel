@@ -1,5 +1,5 @@
 {
-  "generated_from": "d2cf9561f8a266de1ff3c2ee863deeb3facb99cc",
+  "generated_from": "ca755747bd3ff557ba1642e649fac6e49aaa8141",
   "chunks": [
     {
       "kind": "page",
@@ -4261,24 +4261,32 @@
       "kind": "action",
       "ref": "action:app.confirm_receipt",
       "lang": "en",
-      "title": "app.confirm_receipt (part 1 of 3)",
-      "body": "receipt_scan (0237), re-issued by scan_hardening (0240). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cost_iqd (per base unit), expiry_date?}] as ONE delivery (source receipt, into p_location, default cafe) through receive_delivery_internal, records each receipt line's accepted ingredient (manual when the manager changed it) and learns its normalised wording as an alias (per supplier when one is given; a re-pointed wording is audited as ingredient_alias.repoint). With no supplier and no name given, the supplier guessed from the reading is kept. Returns",
+      "title": "app.confirm_receipt (part 1 of 4)",
+      "body": "receipt_payment (0460; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cost_iqd (per base unit), expiry_date?}] as one delivery (source receipt, into p_location, default cafe; Touch Shop products as their own shop delivery), records each line's accepted ingredient and learns its wording as an alias, and writes the payment, all or nothing. p_paid_from: safe or bank (a safe ledger row, source receipt, p_paid_iqd or the paper's total; the safe may go below zero), later (owed; app.pay_receipt), already (paid elsewhere, nothing written). With",
       "route": "/stock"
     },
     {
       "kind": "action",
       "ref": "action:app.confirm_receipt~2",
       "lang": "en",
-      "title": "app.confirm_receipt (part 2 of 3)",
-      "body": "receipt_scan (0237), re-issued by scan_hardening (0240). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base u\n{receipt_id, delivery_id, batch_ids}. Idempotent by key. RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, RECEIPT_BUSY, SUPPLIER_NOT_FOUND, TEXT_TOO_LONG (hint supplier_name), EMPTY_DELIVERY, INVALID_ARGUMENT (hint lines), and receive_delivery_internal's STORE_BEING_COUNTED, INGREDIENT_NOT_FOUND, INVALID_LINE. Audit receipt.confirm.\nSignature: app.confirm_receipt(p_id uuid, p_lines jsonb, p_supplier_id uuid default null, p_supplier_name text default null, p_location text default null, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).",
+      "title": "app.confirm_receipt (part 2 of 4)",
+      "body": "receipt_payment (0460; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cos\np_paid_from every read line must be in p_lines or in p_not_stock (else RECEIPT_LINES_LEFT, hint how many), p_lines may be empty when all are not stock, and a receipt that looks booked already is RECEIPT_LOOKS_DOUBLE unless p_accept_double. Without it (an older station) stock is booked as before and no payment is written. Returns {receipt_id, delivery_id, batch_ids, paid_from, safe_balance_iqd}. Idempotent by key. RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, RECEIPT_BUSY, SUPPLIER_NOT_FOUND, TEXT_TOO_LONG (hint supplier_name), EMPTY_DELIVERY, INVALID_AMOUNT (hint paid), INVALID_ARGUMENT (hint lines, not_stock, paid_from), and",
       "route": "/stock"
     },
     {
       "kind": "action",
       "ref": "action:app.confirm_receipt~3",
       "lang": "en",
-      "title": "app.confirm_receipt (part 3 of 3)",
-      "body": "receipt_scan (0237), re-issued by scan_hardening (0240). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base u\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: ingredient_alias.repoint, receipt.confirm.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, RECEIPT_BUSY, TEXT_TOO_LONG, SUPPLIER_NOT_FOUND, EMPTY_DELIVERY, INVALID_ARGUMENT.\nCalled from: apps/operator/src/features/stock/receipts/ReceiptReview.tsx (pages /stock).\nDefined in migration 0240 (last definition). The assistant cannot call this; it only explains it.",
+      "title": "app.confirm_receipt (part 3 of 4)",
+      "body": "receipt_payment (0460; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cos\nreceive_delivery_internal's STORE_BEING_COUNTED, INGREDIENT_NOT_FOUND, INVALID_LINE. Audit receipt.confirm.\nSignature: app.confirm_receipt(p_id uuid, p_lines jsonb, p_supplier_id uuid default null, p_supplier_name text default null, p_location text default null, p_idempotency_key text default null, p_paid_from text default null, p_paid_iqd bigint default null, p_not_stock uuid[] default null, p_accept_double boolean default false) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: ingredient_alias.repoint, receipt.confirm.",
+      "route": "/stock"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.confirm_receipt~4",
+      "lang": "en",
+      "title": "app.confirm_receipt (part 4 of 4)",
+      "body": "receipt_payment (0460; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cos\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: ingredient_alias.repoint, receipt.confirm.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, RECEIPT_BUSY, TEXT_TOO_LONG, SUPPLIER_NOT_FOUND, INVALID_ARGUMENT, INVALID_AMOUNT, EMPTY_DELIVERY, RECEIPT_LINES_LEFT, RECEIPT_LOOKS_DOUBLE.\nCalled from: apps/operator/src/features/stock/receipts/ReceiptReview.tsx (pages /stock).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/stock"
     },
     {
@@ -7819,6 +7827,22 @@
     },
     {
       "kind": "action",
+      "ref": "action:app.pay_receipt",
+      "lang": "en",
+      "title": "app.pay_receipt (part 1 of 2)",
+      "body": "receipt_payment (0460). MGMT at the receipt's branch: pays a confirmed receipt that is still owed (paid_from later, or null from a station older than 0460): safe or bank writes the safe ledger row (source receipt, p_paid_iqd or what is owed), already only closes it. Returns {receipt_id, paid_from, safe_balance_iqd}. Idempotent by key. RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED (not confirmed), RECEIPT_ALREADY_PAID, INVALID_AMOUNT (hint paid), INVALID_ARGUMENT (hint paid_from). Audit receipt.pay.\nSignature: app.pay_receipt(p_id uuid, p_paid_from text, p_paid_iqd bigint default null, p_idempotency_key text default null) returns jsonb.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.pay_receipt~2",
+      "lang": "en",
+      "title": "app.pay_receipt (part 2 of 2)",
+      "body": "receipt_payment (0460). MGMT at the receipt's branch: pays a confirmed receipt that is still owed (paid_from later, or null from a station older than 0460): saf\nSignature: app.pay_receipt(p_id uuid, p_paid_from text, p_paid_iqd bigint default null, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.pay.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, RECEIPT_ALREADY_PAID, INVALID_ARGUMENT, INVALID_AMOUNT.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
       "ref": "action:app.pick_deal",
       "lang": "en",
       "title": "app.pick_deal (part 1 of 2)",
@@ -8269,16 +8293,32 @@
       "kind": "action",
       "ref": "action:app.receipt_detail",
       "lang": "en",
-      "title": "app.receipt_detail (part 1 of 2)",
-      "body": "receipt_scan (0237), re-issued by scan_hardening (0240). MGMT at the receipt's branch, or the staff member who filed it while still staff there: {id, venue_id, status, error_code, source, storage_path, created_at, read_at, reading_started_at, server_now (the database clock, for the three-minute reading deadline), model, supplier_name_read, supplier_id, receipt_date, total_iqd_read, delivery_id, lines: [{id, line_no, text_read, qty_read, unit_read, unit_price_iqd_read, line_total_iqd_read, expiry_read, flags, ingredient_id, match_source, confidence, name_en, name_ar, unit, pack_size, kind}]}. RECEIPT_NOT_FOUND for anyone else (and",
+      "title": "app.receipt_detail (part 1 of 3)",
+      "body": "receipt_scan (0237), re-issued by scan_hardening (0240) and receipt_payment (0460). MGMT at the receipt's branch, or the staff member who filed it while still staff there: {id, venue_id, status, error_code, source, storage_path, created_at, read_at, reading_started_at, server_now (the database clock, for the three-minute reading deadline), model, supplier_name_read, supplier_id, receipt_date, total_iqd_read, delivery_id, lines: [{id, line_no, text_read, qty_read, unit_read, unit_price_iqd_read, line_total_iqd_read, expiry_read, flags, ingredient_id, match_source, confidence, not_stock, name_en, name_ar, unit, pack_size, kind}]};",
       "route": null
     },
     {
       "kind": "action",
       "ref": "action:app.receipt_detail~2",
       "lang": "en",
-      "title": "app.receipt_detail (part 2 of 2)",
-      "body": "receipt_scan (0237), re-issued by scan_hardening (0240). MGMT at the receipt's branch, or the staff member who filed it while still staff there: {id, venue_id, \nfor an unknown id); FORBIDDEN for a caller who is not staff.\nSignature: app.receipt_detail(p_id uuid) returns jsonb.\nGranted to: authenticated. Guard: any active staff row.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0240 (last definition). The assistant cannot call this; it only explains it.",
+      "title": "app.receipt_detail (part 2 of 3)",
+      "body": "receipt_scan (0237), re-issued by scan_hardening (0240) and receipt_payment (0460). MGMT at the receipt's branch, or the staff member who filed it while still s\nfor MGMT also paid_from, paid_iqd, safe_balance_iqd, last_costs {ingredient_id: {cost (per base unit, the last delivery with a price), at}} and doubles (app.receipt_doubles). RECEIPT_NOT_FOUND for anyone else (and for an unknown id); FORBIDDEN for a caller who is not staff.\nSignature: app.receipt_detail(p_id uuid) returns jsonb.\nGranted to: authenticated. Guard: any active staff row.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.receipt_detail~3",
+      "lang": "en",
+      "title": "app.receipt_detail (part 3 of 3)",
+      "body": "receipt_scan (0237), re-issued by scan_hardening (0240) and receipt_payment (0460). MGMT at the receipt's branch, or the staff member who filed it while still s\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.receipts_booked",
+      "lang": "en",
+      "title": "app.receipts_booked",
+      "body": "receipt_payment (0460). MGMT at the branch: {receipts: [{id, supplier_name, confirmed_at, confirmed_by_name, total_iqd (paid, owed or printed), paid_from, owed (later, or no payment recorded), storage_path, line_count}]}: every receipt still owed first, then the ones confirmed in the last 30 days, newest first, at most 200.\nSignature: app.receipts_booked(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -10238,7 +10278,7 @@
       "ref": "action:app.stock_today",
       "lang": "en",
       "title": "app.stock_today (part 1 of 3)",
-      "body": "stock_store_reads (wave 5 §2.8.5). MOVE, LOG or COUNT at the venue, for the business day: {business_date, transfers (MOVE: [{transfer_id, from, to, moved_by_name, moved_at, lines: [{ingredient_id, name_en, name_ar, unit, qty}]}]), logs (LOG: every delivery of the day cut to the kinds the caller may log, [{delivery_id, location, source, received_by_name, received_at, lines: [{ingredient_id, name_en, name_ar, unit, qty, expiry_date}]}]), driver_deliveries_waiting (LOG: purchases delivered and still to receive), counts (COUNT: phone counts of the last 30 days at the stores the caller counts, [{count_id, location, status",
+      "body": "stock_store_reads (wave 5 §2.8.5), re-issued by receipt_payment (0460). MOVE, LOG or COUNT at the venue, for the business day: {business_date, transfers (MOVE: [{transfer_id, from, to, moved_by_name, moved_at, lines: [{ingredient_id, name_en, name_ar, unit, qty}]}]), logs (LOG: every delivery of the day not undone, cut to the kinds the caller may log, [{delivery_id, location, source, received_by_name, received_at, lines: [{ingredient_id, name_en, name_ar, unit, qty, expiry_date}]}]), driver_deliveries_waiting (LOG: purchases delivered and still to receive), counts (COUNT: phone counts of the last 30 days at the stores the caller",
       "route": null
     },
     {
@@ -10246,7 +10286,7 @@
       "ref": "action:app.stock_today~2",
       "lang": "en",
       "title": "app.stock_today (part 2 of 3)",
-      "body": "stock_store_reads (wave 5 §2.8.5). MOVE, LOG or COUNT at the venue, for the business day: {business_date, transfers (MOVE: [{transfer_id, from, to, moved_by_nam\nwaiting|applied, counted_by_name, submitted_at, applied_at, lines: [{ingredient_id, name_en, name_ar, unit, counted_qty}]}])}; a section outside the caller's roles is null. No cost, supplier, note, theoretical or variance. FORBIDDEN for anyone else.\nSignature: app.stock_today(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (head_barista,head_chef,chef,cashier,shop_staff,waiter,manager,owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).",
+      "body": "stock_store_reads (wave 5 §2.8.5), re-issued by receipt_payment (0460). MOVE, LOG or COUNT at the venue, for the business day: {business_date, transfers (MOVE: \ncounts, [{count_id, location, status waiting|applied, counted_by_name, submitted_at, applied_at, lines: [{ingredient_id, name_en, name_ar, unit, counted_qty}]}])}; a section outside the caller's roles is null. No cost, supplier, note, theoretical or variance. FORBIDDEN for anyone else.\nSignature: app.stock_today(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (head_barista,head_chef,chef,cashier,shop_staff,waiter,manager,owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.",
       "route": null
     },
     {
@@ -10254,7 +10294,7 @@
       "ref": "action:app.stock_today~3",
       "lang": "en",
       "title": "app.stock_today (part 3 of 3)",
-      "body": "stock_store_reads (wave 5 §2.8.5). MOVE, LOG or COUNT at the venue, for the business day: {business_date, transfers (MOVE: [{transfer_id, from, to, moved_by_nam\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0383 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "stock_store_reads (wave 5 §2.8.5), re-issued by receipt_payment (0460). MOVE, LOG or COUNT at the venue, for the business day: {business_date, transfers (MOVE: \nGranted to: authenticated. Guard: staff role in (head_barista,head_chef,chef,cashier,shop_staff,waiter,manager,owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -11024,6 +11064,30 @@
       "title": "app.transfer_stock (part 3 of 3)",
       "body": "stock_transfers (wave 5 §2.8.5, D6). The waiter and MGMT at the venue: moves p_lines [{ingredient_id, qty, unit?}] (1 to 50, each ingredient once; unit the base\nGranted to: authenticated. Guard: staff role in (waiter,manager,owner).\nAudit actions written: stock.transfer.\nError codes: FORBIDDEN, INVALID_ARGUMENT, INGREDIENT_NOT_FOUND, INVALID_QTY, STORE_BEING_COUNTED, TRANSFER_SHORT.\nCalled from: apps/operator/src/features/stock/MoveStock.tsx (pages /stock).\nDefined in migration 0245 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/stock"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.undo_receipt",
+      "lang": "en",
+      "title": "app.undo_receipt (part 1 of 3)",
+      "body": "receipt_payment (0460). MGMT at the receipt's branch: takes a confirmed receipt back, all or nothing: its stock leaves again (goods_in movements below zero, reason receipt_undo: what is left of its own batches, then the part already used from the item's other stock, else short with the negative_stock alert), its safe or bank payment is voided with the reason, its deliveries are marked undone, and it returns to be checked (p_then check, the default) or is set aside (aside). An item counted since keeps the counted stock, and then only aside is allowed (RECEIPT_COUNTED_SINCE, hint how many). Returns {receipt_id, status,",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.undo_receipt~2",
+      "lang": "en",
+      "title": "app.undo_receipt (part 2 of 3)",
+      "body": "receipt_payment (0460). MGMT at the receipt's branch: takes a confirmed receipt back, all or nothing: its stock leaves again (goods_in movements below zero, rea\nleft_as_counted, safe_balance_iqd}. Idempotent by key. RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, REASON_REQUIRED, TEXT_TOO_LONG (hint reason), STORE_BEING_COUNTED, INVALID_ARGUMENT (hint then). Audit receipt.undo.\nSignature: app.undo_receipt(p_id uuid, p_reason text, p_then text default 'check', p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.undo.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, INVALID_ARGUMENT, REASON_REQUIRED, TEXT_TOO_LONG, STORE_BEING_COUNTED, RECEIPT_COUNTED_SINCE.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.undo_receipt~3",
+      "lang": "en",
+      "title": "app.undo_receipt (part 3 of 3)",
+      "body": "receipt_payment (0460). MGMT at the receipt's branch: takes a confirmed receipt back, all or nothing: its stock leaves again (goods_in movements below zero, rea\nAudit actions written: receipt.undo.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, INVALID_ARGUMENT, REASON_REQUIRED, TEXT_TOO_LONG, STORE_BEING_COUNTED, RECEIPT_COUNTED_SINCE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
     },
     {
       "kind": "action",
@@ -12758,7 +12822,7 @@
       "ref": "table:deliveries",
       "lang": "en",
       "title": "table deliveries",
-      "body": "Created in migration 0017.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  received_at timestamptz not null default now()\n  received_by uuid not null references staff(id)\n  supplier_name text\n  notes text\n  venue_id uuid\n  supplier_id uuid references suppliers(id)\n  location stock_location not null default 'cafe' — stock_locations (D4): the store the delivery was booked into.\n  source text not null default 'goods_in' — stock_locations (D4): goods_in (a manager's Goods in or a received driver purchase) or staff_log (stock added by staff through app.log_stock, costed by estimate until a manager prices it).",
+      "body": "Created in migration 0017.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  received_at timestamptz not null default now()\n  received_by uuid not null references staff(id)\n  supplier_name text\n  notes text\n  venue_id uuid\n  supplier_id uuid references suppliers(id)\n  location stock_location not null default 'cafe' — stock_locations (D4): the store the delivery was booked into.\n  source text not null default 'goods_in' — stock_locations (D4): goods_in (a manager's Goods in or a received driver purchase) or staff_log (stock added by staff through app.log_stock, costed by estimate until a manager prices it).\n  undone_at timestamptz — When app.undo_receipt took this delivery back out of stock (0460). Its lines stay as the record; its cost is no longer the last price paid.",
       "route": null
     },
     {
@@ -15582,14 +15646,14 @@
       "ref": "table:supplier_receipt_lines~4",
       "lang": "en",
       "title": "table supplier_receipt_lines (part 4 of 4)",
-      "body": "receipt_scan (Milestone 4b): one line the model read off a receipt, with the stock ingredient app.match_receipt_lines matched it to. Replaced on every new readi\n  ingredient_id uuid references ingredients(id) — The stock ingredient it was matched (or confirmed) to.\n  match_source text not null default 'none' check (match_source in ('alias','trigram','manual','none')) — alias (a wording a manager confirmed before), trigram (name similarity), manual (the manager picked it), none.\n  confidence numeric(4,3) check (confidence is null or confidence between 0 and 1) — How sure the match is, 0 to 1 (1 for an alias).",
+      "body": "receipt_scan (Milestone 4b): one line the model read off a receipt, with the stock ingredient app.match_receipt_lines matched it to. Replaced on every new readi\n  ingredient_id uuid references ingredients(id) — The stock ingredient it was matched (or confirmed) to.\n  match_source text not null default 'none' check (match_source in ('alias','trigram','manual','none')) — alias (a wording a manager confirmed before), trigram (name similarity), manual (the manager picked it), none.\n  confidence numeric(4,3) check (confidence is null or confidence between 0 and 1) — How sure the match is, 0 to 1 (1 for an alias).\n  not_stock boolean not null default false — The manager said this line is not stock (a delivery fee, a tip): paid for with the receipt, never booked (0460).",
       "route": null
     },
     {
       "kind": "table",
       "ref": "table:supplier_receipts",
       "lang": "en",
-      "title": "table supplier_receipts (part 1 of 7)",
+      "title": "table supplier_receipts (part 1 of 9)",
       "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model behind _shared/receipts/connect.ts), confirmed into ONE delivery by app.confirm_receipt or rejected. Read by MGMT at the branch and by its uploader.\nCreated in migration 0236.\nColumns:\n  id uuid primary key default gen_random_uuid() — Receipt id.\n  venue_id uuid not null references venues(id) — The branch the receipt is for.",
       "route": null
     },
@@ -15597,7 +15661,7 @@
       "kind": "table",
       "ref": "table:supplier_receipts~2",
       "lang": "en",
-      "title": "table supplier_receipts (part 2 of 7)",
+      "title": "table supplier_receipts (part 2 of 9)",
       "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\nCreated in migration 0236.\nColumns:\n  id uuid primary key default gen_random_uuid() — Receipt id.\n  venue_id uuid not null references venues(id) — The branch the receipt is for.\n  storage_path text not null unique check (length(storage_path) <= 200) — The photo: a staff-media path in the receipts folder (claimed as receipt:<id>), read by its uploader and management only.\n  source text not null check (source in ('phone','operator')) — Where the photo came from: phone (the staff phone) or operator (a file on Goods in).\n  uploaded_by uuid not null references staff(id) — Who filed it.",
       "route": null
     },
@@ -15605,7 +15669,7 @@
       "kind": "table",
       "ref": "table:supplier_receipts~3",
       "lang": "en",
-      "title": "table supplier_receipts (part 3 of 7)",
+      "title": "table supplier_receipts (part 3 of 9)",
       "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  uploaded_by uuid not null references staff(id) — Who filed it.\n  status text not null default 'uploaded' check (status in ('uploaded','reading','read','failed','confirmed','rejected')) — uploaded (waiting for a reading, or no model connected), reading, read (lines waiting for review), failed (the model could not read it; error_code says why), confirmed (booked as delivery_id) or rejected.",
       "route": null
     },
@@ -15613,7 +15677,7 @@
       "kind": "table",
       "ref": "table:supplier_receipts~4",
       "lang": "en",
-      "title": "table supplier_receipts (part 4 of 7)",
+      "title": "table supplier_receipts (part 4 of 9)",
       "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  error_code text check (error_code is null or length(error_code) <= 60) — Why the last reading did not produce lines: READER_NOT_CONFIGURED, UNREADABLE, UPSTREAM, TIMEOUT, RATE_LIMITED, NOT_CONFIGURED, TRUNCATED, LLM_MONTHLY_CAP, LLM_DAILY_QUOTA, INVALID_READING, PHOTO_MISSING, STORE_FAILED, READ_ABANDONED (0240). On a read receipt: why the last re-read failed (its lines are the earlier reading).\n  reading_started_at timestamptz — When the current or last reading started; a reading older than three minutes may be taken over.\n  read_at timestamptz — When the last reading was stored.",
       "route": null
     },
@@ -15621,7 +15685,7 @@
       "kind": "table",
       "ref": "table:supplier_receipts~5",
       "lang": "en",
-      "title": "table supplier_receipts (part 5 of 7)",
+      "title": "table supplier_receipts (part 5 of 9)",
       "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  reading_started_at timestamptz — When the current or last reading started; a reading older than three minutes may be taken over.\n  read_at timestamptz — When the last reading was stored.\n  model text check (model is null or length(model) <= 100) — The model that produced the last reading.\n  supplier_name_read text check (supplier_name_read is null or length(supplier_name_read) <= 120) — The supplier name as the model read it off the receipt.\n  supplier_id uuid references suppliers(id) — The supplier: guessed from the name read, then the one the manager confirmed with.",
       "route": null
     },
@@ -15629,7 +15693,7 @@
       "kind": "table",
       "ref": "table:supplier_receipts~6",
       "lang": "en",
-      "title": "table supplier_receipts (part 6 of 7)",
+      "title": "table supplier_receipts (part 6 of 9)",
       "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  supplier_id uuid references suppliers(id) — The supplier: guessed from the name read, then the one the manager confirmed with.\n  receipt_date date — The date printed on the receipt, as read.\n  total_iqd_read iqd — The receipt total in IQD, as read.\n  delivery_id uuid references deliveries(id) — The delivery app.confirm_receipt booked (one receipt, one delivery).\n  confirmed_by uuid references staff(id) — The manager or owner who confirmed it.\n  confirmed_at timestamptz — When it was confirmed.\n  rejected_by uuid references staff(id) — The manager or owner who rejected it.\n  rejected_at timestamptz — When it was rejected.",
       "route": null
     },
@@ -15637,8 +15701,24 @@
       "kind": "table",
       "ref": "table:supplier_receipts~7",
       "lang": "en",
-      "title": "table supplier_receipts (part 7 of 7)",
+      "title": "table supplier_receipts (part 7 of 9)",
       "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  confirmed_at timestamptz — When it was confirmed.\n  rejected_by uuid references staff(id) — The manager or owner who rejected it.\n  rejected_at timestamptz — When it was rejected.\n  rejected_reason text check (rejected_reason is null or length(rejected_reason) <= 200) — Why it was rejected, as typed (at most 200 characters).\n  created_at timestamptz not null default now() — When it was filed.\n  reading_token uuid — scan_hardening (0240): the lease of the current or last reading (a scan_reads id); only it may store or end the reading.",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:supplier_receipts~8",
+      "lang": "en",
+      "title": "table supplier_receipts (part 8 of 9)",
+      "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  reading_token uuid — scan_hardening (0240): the lease of the current or last reading (a scan_reads id); only it may store or end the reading.\n  paid_from text — How the receipt was paid (0460): safe or bank (a main_cash_entries row, source receipt), later (still owed to the supplier: app.pay_receipt), already (paid or logged somewhere else: nothing is written). Null on an open receipt, and on one confirmed by a station older than 0460.\n  paid_iqd iqd — What was paid, or is owed for paid_from later: the paper's total, which includes the lines that are not stock.\n  paid_at timestamptz\n  paid_by uuid references staff(id)",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:supplier_receipts~9",
+      "lang": "en",
+      "title": "table supplier_receipts (part 9 of 9)",
+      "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  paid_iqd iqd — What was paid, or is owed for paid_from later: the paper's total, which includes the lines that are not stock.\n  paid_at timestamptz\n  paid_by uuid references staff(id)\n  shop_delivery_id uuid references deliveries(id) — The shop store's own delivery when a receipt mixed café and Touch Shop products (0460); delivery_id is the café's.\n  told_at timestamptz — When the managers were told this phone receipt is waiting (0461); once per receipt.",
       "route": null
     },
     {
@@ -18167,6 +18247,14 @@
       "lang": "en",
       "title": "deliveries.source",
       "body": "text not null default 'goods_in'\nstock_locations (D4): goods_in (a manager's Goods in or a received driver purchase) or staff_log (stock added by staff through app.log_stock, costed by estimate until a manager prices it).",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:deliveries.undone_at",
+      "lang": "en",
+      "title": "deliveries.undone_at",
+      "body": "timestamptz\nWhen app.undo_receipt took this delivery back out of stock (0460). Its lines stay as the record; its cost is no longer the last price paid.",
       "route": null
     },
     {
@@ -24011,6 +24099,14 @@
     },
     {
       "kind": "column",
+      "ref": "column:supplier_receipt_lines.not_stock",
+      "lang": "en",
+      "title": "supplier_receipt_lines.not_stock",
+      "body": "boolean not null default false\nThe manager said this line is not stock (a delivery fee, a tip): paid for with the receipt, never booked (0460).",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:supplier_receipt_lines.qty_read",
       "lang": "en",
       "title": "supplier_receipt_lines.qty_read",
@@ -24099,6 +24195,22 @@
     },
     {
       "kind": "column",
+      "ref": "column:supplier_receipts.paid_from",
+      "lang": "en",
+      "title": "supplier_receipts.paid_from",
+      "body": "text\nHow the receipt was paid (0460): safe or bank (a main_cash_entries row, source receipt), later (still owed to the supplier: app.pay_receipt), already (paid or logged somewhere else: nothing is written). Null on an open receipt, and on one confirmed by a station older than 0460.",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:supplier_receipts.paid_iqd",
+      "lang": "en",
+      "title": "supplier_receipts.paid_iqd",
+      "body": "iqd\nWhat was paid, or is owed for paid_from later: the paper's total, which includes the lines that are not stock.",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:supplier_receipts.read_at",
       "lang": "en",
       "title": "supplier_receipts.read_at",
@@ -24155,6 +24267,14 @@
     },
     {
       "kind": "column",
+      "ref": "column:supplier_receipts.shop_delivery_id",
+      "lang": "en",
+      "title": "supplier_receipts.shop_delivery_id",
+      "body": "uuid references deliveries(id)\nThe shop store's own delivery when a receipt mixed café and Touch Shop products (0460); delivery_id is the café's.",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:supplier_receipts.source",
       "lang": "en",
       "title": "supplier_receipts.source",
@@ -24191,6 +24311,14 @@
       "lang": "en",
       "title": "supplier_receipts.supplier_name_read",
       "body": "text check (supplier_name_read is null or length(supplier_name_read) <= 120)\nThe supplier name as the model read it off the receipt.",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:supplier_receipts.told_at",
+      "lang": "en",
+      "title": "supplier_receipts.told_at",
+      "body": "timestamptz\nWhen the managers were told this phone receipt is waiting (0461); once per receipt.",
       "route": null
     },
     {
@@ -41693,7 +41821,7 @@
       "kind": "label",
       "ref": "label:ws.receipts.error",
       "lang": "ar",
-      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 2)",
+      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 3)",
       "body": "READER_NOT_CONFIGURED: لا يوجد ذكاء اصطناعي مرتبط لقراءة الإيصالات بعد. اكتب الأسطر من الصورة.\nLLM_MONTHLY_CAP: نفدت ميزانية الذكاء الاصطناعي لهذا الشهر. اكتب الأسطر من الصورة.\nLLM_DAILY_QUOTA: بلغ استخدام الذكاء الاصطناعي حدّه اليومي. اكتب الأسطر أو أعد القراءة غدًا.\nRATE_LIMITED: خدمة الذكاء الاصطناعي مشغولة. جرّب «إعادة القراءة» بعد دقيقة.\nTIMEOUT: تأخّر الذكاء الاصطناعي في الرد. جرّب «إعادة القراءة».\nUPSTREAM: لم تردّ خدمة الذكاء الاصطناعي. جرّب «إعادة القراءة».\nUNREADABLE: تعذّر العثور على أي سطر في هذه الصورة. اكتب الأسطر أو امسح صورة أوضح.\nINVALID_READING: لم يكن ردّ الذكاء الاصطناعي إيصالًا. جرّب «إعادة القراءة» أو اكتب الأسطر.",
       "route": null
     },
@@ -41701,7 +41829,7 @@
       "kind": "label",
       "ref": "label:ws.receipts.error",
       "lang": "en",
-      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 2)",
+      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 3)",
       "body": "READER_NOT_CONFIGURED: No AI is connected to read receipts yet. Type the lines from the photo.\nLLM_MONTHLY_CAP: This month’s AI budget is spent. Type the lines from the photo.\nLLM_DAILY_QUOTA: Today’s AI limit is reached. Type the lines, or read it again tomorrow.\nRATE_LIMITED: The AI service is busy. Try Read again in a minute.\nTIMEOUT: The AI took too long to answer. Try Read again.\nUPSTREAM: The AI service did not answer. Try Read again.\nUNREADABLE: No lines were found on this photo. Type them, or scan a clearer photo.\nINVALID_READING: The AI’s answer was not a receipt. Try Read again, or type the lines.\nPHOTO_MISSING: The photo could not be opened. Set this receipt aside and scan it again.",
       "route": null
     },
@@ -41709,16 +41837,32 @@
       "kind": "label",
       "ref": "label:ws.receipts.error~2",
       "lang": "ar",
-      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 2)",
-      "body": "READER_NOT_CONFIGURED: لا يوجد ذكاء اصطناعي مرتبط لقراءة الإيصالات بعد. اكتب الأسطر من الصورة.\nUNREADABLE: تعذّر العثور على أي سطر في هذه الصورة. اكتب الأسطر أو امسح صورة أوضح.\nINVALID_READING: لم يكن ردّ الذكاء الاصطناعي إيصالًا. جرّب «إعادة القراءة» أو اكتب الأسطر.\nPHOTO_MISSING: تعذّر فتح الصورة. استبعد هذا الإيصال ثم امسحه مرة أخرى.\nNOT_CONFIGURED: رفضت خدمة الذكاء الاصطناعي المفتاح أو النموذج. اطلب من المالك مراجعة إعدادات الذكاء الاصطناعي، ثم اكتب الأسطر من الصورة.\nTRUNCATED: انقطع ردّ الذكاء الاصطناعي قبل أن يكتمل. قارن الأسطر بالصورة وأضف الناقص منها.\nSTORE_FAILED: تعذّر حفظ القراءة. جرّب «إعادة القراءة».\nREAD_ABANDONED: توقفت القراءة عن الاستجابة. جرّب «إعادة القراءة» أو اكتب الأسطر من الصورة.\nother: تعذّرت قراءة الإيصال. اكتب الأسطر من الصورة.",
+      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 3)",
+      "body": "READER_NOT_CONFIGURED: لا يوجد ذكاء اصطناعي مرتبط لقراءة الإيصالات بعد. اكتب الأسطر من الصورة.\nUNREADABLE: تعذّر العثور على أي سطر في هذه الصورة. اكتب الأسطر أو امسح صورة أوضح.\nINVALID_READING: لم يكن ردّ الذكاء الاصطناعي إيصالًا. جرّب «إعادة القراءة» أو اكتب الأسطر.\nPHOTO_MISSING: تعذّر فتح الصورة. استبعد هذا الإيصال ثم امسحه مرة أخرى.\nNOT_CONFIGURED: رفضت خدمة الذكاء الاصطناعي المفتاح أو النموذج. اطلب من المالك مراجعة إعدادات الذكاء الاصطناعي، ثم اكتب الأسطر من الصورة.\nNO_CREDIT: نفد رصيد حساب الذكاء الاصطناعي. اطلب من المالك شحنه ثم اضغط «إعادة القراءة». ويمكنك الآن كتابة الأسطر من الصورة.\nTRUNCATED: انقطع ردّ الذكاء الاصطناعي قبل أن يكتمل. قارن الأسطر بالصورة وأضف الناقص منها.\nSTORE_FAILED: تعذّر حفظ القراءة. جرّب «إعادة القراءة».",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.receipts.error~2",
       "lang": "en",
-      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 2 of 2)",
-      "body": "READER_NOT_CONFIGURED: No AI is connected to read receipts yet. Type the lines from the photo.\nINVALID_READING: The AI’s answer was not a receipt. Try Read again, or type the lines.\nPHOTO_MISSING: The photo could not be opened. Set this receipt aside and scan it again.\nNOT_CONFIGURED: The AI service refused its key or model. Ask the owner to check the AI settings, and type the lines from the photo.\nTRUNCATED: The AI’s answer was cut off. Check the lines against the photo and add the missing ones.\nSTORE_FAILED: The reading could not be saved. Try Read again.\nREAD_ABANDONED: The reading stopped answering. Try Read again, or type the lines from the photo.\nother: The receipt could not be read. Type the lines from the photo.",
+      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 2 of 3)",
+      "body": "READER_NOT_CONFIGURED: No AI is connected to read receipts yet. Type the lines from the photo.\nINVALID_READING: The AI’s answer was not a receipt. Try Read again, or type the lines.\nPHOTO_MISSING: The photo could not be opened. Set this receipt aside and scan it again.\nNOT_CONFIGURED: The AI service refused its key or model. Ask the owner to check the AI settings, and type the lines from the photo.\nNO_CREDIT: The AI account has no credit left. Ask the owner to top it up, then press Read again. You can type the lines from the photo now.\nTRUNCATED: The AI’s answer was cut off. Check the lines against the photo and add the missing ones.\nSTORE_FAILED: The reading could not be saved. Try Read again.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.error~3",
+      "lang": "ar",
+      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 3 of 3)",
+      "body": "READER_NOT_CONFIGURED: لا يوجد ذكاء اصطناعي مرتبط لقراءة الإيصالات بعد. اكتب الأسطر من الصورة.\nTRUNCATED: انقطع ردّ الذكاء الاصطناعي قبل أن يكتمل. قارن الأسطر بالصورة وأضف الناقص منها.\nSTORE_FAILED: تعذّر حفظ القراءة. جرّب «إعادة القراءة».\nREAD_ABANDONED: توقفت القراءة عن الاستجابة. جرّب «إعادة القراءة» أو اكتب الأسطر من الصورة.\nother: تعذّرت قراءة الإيصال. اكتب الأسطر من الصورة.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.error~3",
+      "lang": "en",
+      "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 3 of 3)",
+      "body": "READER_NOT_CONFIGURED: No AI is connected to read receipts yet. Type the lines from the photo.\nTRUNCATED: The AI’s answer was cut off. Check the lines against the photo and add the missing ones.\nSTORE_FAILED: The reading could not be saved. Try Read again.\nREAD_ABANDONED: The reading stopped answering. Try Read again, or type the lines from the photo.\nother: The receipt could not be read. Type the lines from the photo.",
       "route": null
     },
     {

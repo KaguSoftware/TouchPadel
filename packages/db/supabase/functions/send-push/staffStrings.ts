@@ -74,6 +74,11 @@ const EN = {
     title: 'Purchase to receive',
     body: () => 'Receive it in Stock ▸ Goods in on the operator.',
   },
+  // 0461: a receipt photographed on the phone. No supplier and no amount on a lock screen.
+  receipt_to_check: {
+    title: 'Receipt to check',
+    body: () => 'A supplier receipt is waiting in Stock ▸ Goods in on the operator.',
+  },
   // Role spec (2026-09-25, §2.21): eleven keys, no new kind or route. `title`
   // is the idea's name, the teaching's title or the request's title; `step`
   // is the item's or prepared ingredient's name on a recipe change.
@@ -208,6 +213,10 @@ const AR: Record<StaffTitleKey, StaffCopy> = {
   purchase_to_receive: {
     title: 'مشتريات بانتظار الاستلام',
     body: () => 'يمكنك استلامها من المخزون ← استلام البضائع في تطبيق التشغيل.',
+  },
+  receipt_to_check: {
+    title: 'إيصال بانتظار المراجعة',
+    body: () => 'إيصال مورّد ينتظر المراجعة في المخزون ← استلام البضائع في تطبيق التشغيل.',
   },
   idea_submitted: { title: 'فكرة صنف جديد', body: (v) => pair(v.name, v.title) },
   idea_started: {

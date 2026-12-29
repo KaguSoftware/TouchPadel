@@ -91,6 +91,12 @@ export const opErrorsProtocolsEn = {
   RECEIPT_NOT_FOUND: 'That receipt could not be found.',
   RECEIPT_ALREADY_DONE: 'This receipt was already put into stock or set aside.',
   RECEIPT_BUSY: 'This receipt is being read right now. Try again in a minute.',
+  // The receipt's payment, and taking a receipt back (0460).
+  RECEIPT_LINES_LEFT: 'Some lines of this receipt are not matched yet. Pick the item, add it as a new one, or mark the line as not stock.',
+  RECEIPT_LOOKS_DOUBLE: 'This receipt looks like one that is already entered. Check it, and say it is a different one to go on.',
+  RECEIPT_NOT_BOOKED: 'This receipt is not in stock, so there is nothing to pay or undo.',
+  RECEIPT_ALREADY_PAID: 'This receipt is already paid.',
+  RECEIPT_COUNTED_SINCE: 'Some of these items were counted after this receipt. Undo it and set it aside instead: the counted stock stays as it is.',
   // Order slips (0239): the till and the staff phone.
   SLIP_NOT_FOUND: 'That order slip could not be found.',
   SLIP_ALREADY_DONE: 'This order slip was already sent to the kitchen or set aside.',

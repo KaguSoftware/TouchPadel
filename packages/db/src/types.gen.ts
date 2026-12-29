@@ -1684,10 +1684,14 @@ export type Database = {
       }
       confirm_receipt: {
         Args: {
+          p_accept_double?: boolean
           p_id: string
           p_idempotency_key?: string
           p_lines: Json
           p_location?: string
+          p_not_stock?: string[]
+          p_paid_from?: string
+          p_paid_iqd?: number
           p_supplier_id?: string
           p_supplier_name?: string
         }
@@ -4051,6 +4055,15 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["stock_location"]
       }
+      pay_receipt: {
+        Args: {
+          p_id: string
+          p_idempotency_key?: string
+          p_paid_from: string
+          p_paid_iqd?: number
+        }
+        Returns: Json
+      }
       phone_canon: { Args: { p_phone: string }; Returns: string }
       phone_claim_internal: { Args: { p_user: string }; Returns: string }
       phone_digits: { Args: { p_phone: string }; Returns: string }
@@ -4720,6 +4733,14 @@ export type Database = {
         Returns: Json
       }
       receipt_detail: { Args: { p_id: string }; Returns: Json }
+      receipt_doubles: {
+        Args: {
+          p_receipt: string
+          p_supplier: string
+          p_total: number
+        }
+        Returns: Json
+      }
       receipt_fail_reading: {
         Args: {
           p_code: string
@@ -4738,6 +4759,18 @@ export type Database = {
         }
         Returns: Json
       }
+      receipt_tell_managers: { Args: { p_id: string }; Returns: undefined }
+      receipt_write_payment: {
+        Args: {
+          p_amount: number
+          p_paid_from: string
+          p_payee: string
+          p_receipt: string
+          p_venue: string
+        }
+        Returns: string
+      }
+      receipts_booked: { Args: { p_venue_id?: string }; Returns: Json }
       receipts_to_review: { Args: { p_venue_id?: string }; Returns: Json }
       receive_delivery: {
         Args: {
@@ -6309,6 +6342,15 @@ export type Database = {
       try_lock_match_venue: {
         Args: { p_courts?: boolean; p_venue: string }
         Returns: boolean
+      }
+      undo_receipt: {
+        Args: {
+          p_id: string
+          p_idempotency_key?: string
+          p_reason: string
+          p_then?: string
+        }
+        Returns: Json
       }
       undo_wage_advance: {
         Args: { p_id: string; p_reason: string }
@@ -9340,6 +9382,7 @@ export type Database = {
           source: string
           supplier_id: string | null
           supplier_name: string | null
+          undone_at: string | null
           venue_id: string
         }
         Insert: {
@@ -9351,6 +9394,7 @@ export type Database = {
           source?: string
           supplier_id?: string | null
           supplier_name?: string | null
+          undone_at?: string | null
           venue_id?: string
         }
         Update: {
@@ -9362,6 +9406,7 @@ export type Database = {
           source?: string
           supplier_id?: string | null
           supplier_name?: string | null
+          undone_at?: string | null
           venue_id?: string
         }
         Relationships: [
@@ -18737,6 +18782,7 @@ export type Database = {
           line_no: number
           line_total_iqd_read: number | null
           match_source: string
+          not_stock: boolean
           qty_read: number | null
           receipt_id: string
           text_read: string
@@ -18752,6 +18798,7 @@ export type Database = {
           line_no: number
           line_total_iqd_read?: number | null
           match_source?: string
+          not_stock?: boolean
           qty_read?: number | null
           receipt_id: string
           text_read: string
@@ -18767,6 +18814,7 @@ export type Database = {
           line_no?: number
           line_total_iqd_read?: number | null
           match_source?: string
+          not_stock?: boolean
           qty_read?: number | null
           receipt_id?: string
           text_read?: string
@@ -18813,6 +18861,10 @@ export type Database = {
           error_code: string | null
           id: string
           model: string | null
+          paid_at: string | null
+          paid_by: string | null
+          paid_from: string | null
+          paid_iqd: number | null
           read_at: string | null
           reading_started_at: string | null
           reading_token: string | null
@@ -18820,11 +18872,13 @@ export type Database = {
           rejected_at: string | null
           rejected_by: string | null
           rejected_reason: string | null
+          shop_delivery_id: string | null
           source: string
           status: string
           storage_path: string
           supplier_id: string | null
           supplier_name_read: string | null
+          told_at: string | null
           total_iqd_read: number | null
           uploaded_by: string
           venue_id: string
@@ -18837,6 +18891,10 @@ export type Database = {
           error_code?: string | null
           id?: string
           model?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_from?: string | null
+          paid_iqd?: number | null
           read_at?: string | null
           reading_started_at?: string | null
           reading_token?: string | null
@@ -18844,11 +18902,13 @@ export type Database = {
           rejected_at?: string | null
           rejected_by?: string | null
           rejected_reason?: string | null
+          shop_delivery_id?: string | null
           source: string
           status?: string
           storage_path: string
           supplier_id?: string | null
           supplier_name_read?: string | null
+          told_at?: string | null
           total_iqd_read?: number | null
           uploaded_by: string
           venue_id: string
@@ -18861,6 +18921,10 @@ export type Database = {
           error_code?: string | null
           id?: string
           model?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_from?: string | null
+          paid_iqd?: number | null
           read_at?: string | null
           reading_started_at?: string | null
           reading_token?: string | null
@@ -18868,11 +18932,13 @@ export type Database = {
           rejected_at?: string | null
           rejected_by?: string | null
           rejected_reason?: string | null
+          shop_delivery_id?: string | null
           source?: string
           status?: string
           storage_path?: string
           supplier_id?: string | null
           supplier_name_read?: string | null
+          told_at?: string | null
           total_iqd_read?: number | null
           uploaded_by?: string
           venue_id?: string
@@ -18893,10 +18959,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "supplier_receipts_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "supplier_receipts_rejected_by_fkey"
             columns: ["rejected_by"]
             isOneToOne: false
             referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_receipts_shop_delivery_id_fkey"
+            columns: ["shop_delivery_id"]
+            isOneToOne: false
+            referencedRelation: "deliveries"
             referencedColumns: ["id"]
           },
           {
