@@ -46,6 +46,7 @@ export const suppliesAr: DeepMessages<typeof suppliesEn> = {
     receiveDisabled: {
       switchedOff: 'علّم كل سطر موقوف كمتحقق منه أولًا.',
       invalid: 'صحّح الكميات المميّزة بالأحمر أولًا.',
+      double: 'حدّد أولًا إن كانت هي نفسها الإيصال الموجود في المخزون.',
     },
     receivedToast: 'استُلمت المشتريات وحُدِّث المخزون.',
     ingredientSwitchedOff: 'أُوقف أحد المكوّنات في هذه المشتريات. علّم سطره كمتحقق منه، ثم استلم الباقي.',
@@ -66,6 +67,10 @@ export const suppliesAr: DeepMessages<typeof suppliesEn> = {
     acknowledgedToast: 'عُلِّم السطر كمتحقق منه.',
     confirmSwitchedOffTitle: 'تعليم {name} كمتحقق منه؟',
     confirmSwitchedOffBody: 'لن يُضاف إلى المخزون. لا يمكن التراجع عن هذا.',
+    // 0462: a scanned receipt already put the same shopping into stock.
+    doubleDifferent: 'هذه مشتريات مختلفة',
+    doubleClose: 'هي نفسها: أغلقها دون إدخالها إلى المخزون',
+    doubleClosed: 'أُغلقت المشتريات. لم يُدخَل شيء إلى المخزون مرة ثانية.',
     doneTitle: 'ما أُنجز سابقًا',
   },
   madeToday: {

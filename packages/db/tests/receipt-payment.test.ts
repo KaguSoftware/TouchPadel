@@ -11,6 +11,7 @@
  *     which nothing is stock still pays;
  *   * the same paper again, the driver's typed purchase and a payment typed on
  *     the Safe page are each noticed, and only the manager's yes passes;
+ *   * and a purchase received after its receipt was scanned says so (0462);
  *   * the undo takes stock and money back together: what is left, what was
  *     used, and nothing of an item counted since;
  *   * a station older than 0460 (no p_paid_from) still books stock, and that
@@ -413,6 +414,35 @@ describe.skipIf(!docker)('a receipt and the safe (rolled-back transactions)', ()
     expect(refused(r, 'bought')).toBe('RECEIPT_LOOKS_DOUBLE');
     expect(refused(r, 'typed')).toBe('RECEIPT_LOOKS_DOUBLE');
     ok(r, 'typed_already');
+  });
+
+  it('a purchase whose receipt was scanned first says so, and closes without a second delivery (0462)', () => {
+    const LIST = `select app.purchases_to_receive()`;
+    // It returns nothing, so its answer is given a value.
+    const ACK = `select to_jsonb(app.acknowledge_purchase_line((select id from purchase_lines where qty = 12000 and price_iqd = 67000)) is not null)`;
+    const r = scenario([
+      ...PAPER('a', CAFE),
+      Q('purchase', `insert into purchases (venue_id, staff_id, bought_at, shop_name, total_iqd)
+                     values ({{venue}}::uuid, {{drv}}::uuid, now(), 'Xq Milk House', 67000) returning 'true'::jsonb`),
+      Q('pline', `insert into purchase_lines (purchase_id, ingredient_id, qty, price_iqd)
+                  select p.id, {{milk}}::uuid, 12000, 67000 from purchases p where p.shop_name = 'Xq Milk House' returning 'true'::jsonb`),
+      T('before', 'manager', LIST),
+      T('ack_early', 'manager', ACK),
+      T('confirm', 'manager', CONFIRM('a', `p_paid_from => 'safe', p_accept_double => true`)),
+      T('after', 'manager', LIST),
+      T('ack', 'manager', ACK),
+      ON_HAND('milk_after', 'milk'),
+      Q('status', `select to_jsonb(status) from purchases where shop_name = 'Xq Milk House'`),
+    ]);
+    const mine = (label: string) =>
+      ok<{ purchases: { shop_name: string; doubles: { kind: string; total_iqd: number }[] }[] }>(r, label).purchases.find((p) => p.shop_name === 'Xq Milk House');
+    expect(mine('before')?.doubles).toEqual([]);
+    expect(refused(r, 'ack_early')).toBe('INVALID_ARGUMENT:line');
+    ok(r, 'confirm');
+    expect(mine('after')?.doubles).toMatchObject([{ kind: 'receipt', total_iqd: 67000 }]);
+    ok(r, 'ack');
+    expect(ok(r, 'milk_after')).toMatchObject({ on_hand: 12000 });
+    expect(ok(r, 'status')).toBe('done');
   });
 
   it('an undo takes the stock and the money back together, and the receipt can be booked right', () => {

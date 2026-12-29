@@ -149,6 +149,7 @@ export const safeAr: DeepMessages<typeof safeEn> = {
       wage: 'الرواتب',
       wage_advance: 'الرواتب',
       coach_pay: 'أجور المدرّبين',
+      receipt: 'استلام البضائع، الإيصالات المنجزة',
     },
     void: {
       action: 'إلغاء القيد',

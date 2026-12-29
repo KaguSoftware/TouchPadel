@@ -7,6 +7,7 @@
  * cover every branch.
  */
 import { formatDate, formatDateTime, formatTime } from '@touch/i18n';
+import { readDoubles, type ReceiptDouble } from './receipts/receiptLogic';
 
 export interface PurchaseLine {
   id: string;
@@ -32,6 +33,8 @@ export interface DriverPurchase {
   /** When the buyer (or a manager) confirmed it reached the venue; null until then. */
   delivered_at: string | null;
   delivered_by_name: string | null;
+  /** Scanned receipts already in stock that look like this purchase (0462). */
+  doubles: ReceiptDouble[];
   lines: PurchaseLine[];
 }
 
@@ -53,6 +56,7 @@ export function readPurchases(payload: unknown): DriverPurchase[] {
       receipt_path: strOrNull(p.receipt_path),
       delivered_at: strOrNull(p.delivered_at),
       delivered_by_name: strOrNull(p.delivered_by_name),
+      doubles: readDoubles(p.doubles),
       lines: (Array.isArray(p.lines) ? p.lines : [])
         .filter((l): l is Record<string, unknown> => isObject(l) && typeof l.id === 'string')
         .map((l) => ({

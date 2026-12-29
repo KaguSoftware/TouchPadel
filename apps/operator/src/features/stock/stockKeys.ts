@@ -31,6 +31,8 @@ export const SK = {
   /** Goods in's scanned receipts still to check (0237), and one of them. */
   receipts: ['stock', 'receipts'] as const,
   receipt: (id: string) => ['stock', 'receipts', id] as const,
+  /** The receipts already in stock, and the ones still owed (0460). */
+  receiptsBooked: ['stock', 'receiptsBooked'] as const,
   variance: (countId: string) => ['stock', 'variance', countId] as const,
   margins: ['stock', 'margins'] as const,
   alerts: ['stock', 'alerts'] as const,

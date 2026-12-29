@@ -17,6 +17,28 @@ is a line in that file.
 
 ## Migrations
 
+- **0460–0462 (2026-12-29, the scanned receipt and the safe; Majed: "it automatically adds and
+  deducts the price from the safe ... this feature must be very solid"):** `connect.ts` sends no
+  `temperature` (Haiku 5.5 answers 400 to any sampling setting, so no paper was ever read), leaves
+  16,000 output tokens (thinking counts toward them) and maps an account out of credit to
+  `NO_CREDIT`; `NO_CREDIT` and `NOT_CONFIGURED` give the paper back so its three readings are kept.
+  **0460 holds `confirm_receipt`** (0240 no longer; ten arguments, the six-argument one is dropped),
+  `receipt_detail` (0240 no longer), **`receive_delivery_internal`** (0389 no longer: source
+  `receipt` splits shop lines too) and **`stock_today`**. A caller that names `p_paid_from` (safe,
+  bank, later, already) accounts for every read line (`p_lines` or `p_not_stock`, else
+  `RECEIPT_LINES_LEFT`), books stock and one `main_cash_entries` row (source `receipt`, category
+  supplier) in one transaction, and is refused `RECEIPT_LOOKS_DOUBLE` without `p_accept_double`; a
+  caller that does not (an older station) books stock only and the receipt waits as owed. The safe
+  may go below zero here, as in `main_cash_pay` and unlike `main_cash_record_payment`. New
+  `pay_receipt`, `undo_receipt` (stock and payment back together: goods_in movements below zero,
+  reason `receipt_undo`, `deliveries.undone_at`; a report of deliveries must leave undone ones out)
+  and `receipts_booked`. **0461 holds `notify_staff`** (0363 no longer; key `receipt_to_check`),
+  `receipt_store_reading` and `receipt_fail_reading` (0240 no longer): the managers are told once
+  that a phone receipt waits. Deploy send-push before 0461. **0462
+  holds `purchases_to_receive` and `acknowledge_purchase_line`** (0186 and 0166 no longer): a
+  driver's purchase whose receipt was scanned first carries `doubles`, and its lines may be
+  acknowledged so the same goods are not received twice. `tests/receipt-payment.test.ts`,
+  `apps/operator/src/features/stock/receipts/receiptLogic.test.ts`.
 - **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
   matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
   now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model

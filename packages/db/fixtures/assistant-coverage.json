@@ -1139,6 +1139,7 @@
     "protocol_tick_nudge": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "protocols_overview": "map:action",
     "protocols_waiting_count": "map:action",
+    "purchase_receipts": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "purchases_to_receive": "map:action",
     "push_nudge": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "raise_waiter_call": "map:action",

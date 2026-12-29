@@ -130,6 +130,8 @@ export function LedgerDrawer({
             </Button>
           );
         }
+        // A receipt taken back (0460): goods in below zero, said in words.
+        if (m.reason_code === 'receipt_undo') return <span>{tr('ws.receipts.booked.undo.ledger')}</span>;
         return m.reason_code ? <bdi>{m.reason_code}</bdi> : <span style={{ color: 'var(--tp-muted-fg)' }}>—</span>;
       },
     },

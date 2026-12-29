@@ -11,8 +11,9 @@
  *      sends it: one order on T11's tab with a kitchen ticket, the waiter's
  *      note on the latte, and the slip marked sent.
  *  (b) @ar Goods in — a supplier receipt read as milk, sugar and a delivery
- *      fee; the manager, in Arabic, removes the fee and puts it into stock:
- *      one delivery (source receipt) and the milk on hand goes up by 12 L.
+ *      fee; the manager, in Arabic, marks the fee as not stock and puts it
+ *      into stock: one delivery (source receipt), the milk on hand goes up
+ *      by 12 L, and the whole paper is paid from the safe, the fee with it.
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -169,7 +170,7 @@ test.describe('operator scanned paper', () => {
     ]);
     await storeReading(svc, 'receipt', receiptId, {
       supplier_name: 'E2E Dairy',
-      total_iqd: 30000,
+      total_iqd: 20000,
       lines: [
         { text: 'Whole milk 1L', qty: 12, unit: 'L', unit_price_iqd: 1500, line_total_iqd: 18000, flags: [] },
         { text: 'Delivery fee', qty: 1, line_total_iqd: 2000, flags: [] },
@@ -183,14 +184,25 @@ test.describe('operator scanned paper', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     const review = page.getByTestId('receipt-review');
     await expect(review.getByTestId('receipt.read-line')).toHaveCount(2);
-    // The delivery fee is not stock: remove its line (the second).
-    await review.getByRole('button', { name: /السطر ٢|السطر 2/ }).click();
+    // The delivery fee is nothing in stock: the receipt waits until that is said.
+    await expect(review.getByTestId('receipt.confirm')).toBeDisabled();
+    await review.getByTestId('receipt.not-stock').nth(1).click();
     await expect(review.getByTestId('receipt.read-line')).toHaveCount(1);
+    await expect(review.getByTestId('receipt.not-stock-line')).toHaveCount(1);
+    await expect(review.getByTestId('receipt.pay.amount')).toHaveValue('20000');
+    // A run before this one left the same paper behind: say it is another one.
+    const doubles = review.getByTestId('receipt.doubles').getByRole('switch');
+    if (await doubles.count()) await doubles.click();
+    // The seed's price for milk may be far from this paper's.
+    const price = review.getByTestId('receipt.cost-note').getByRole('switch');
+    if (await price.count()) await price.click();
     await review.getByTestId('receipt.confirm').click();
     await expect(page).toHaveURL(/\/stock\/receive$/);
 
     const receipt = await svc.from('supplier_receipts').select('status, delivery_id').eq('id', receiptId).single();
     expect((receipt.data as { status: string }).status).toBe('confirmed');
+    const paid = await svc.from('main_cash_entries').select('amount_iqd, delta_iqd, paid_from, category').eq('source_id', receiptId);
+    expect(paid.data).toEqual([{ amount_iqd: 20000, delta_iqd: -20000, paid_from: 'safe', category: 'supplier' }]);
     const delivery = await svc.from('deliveries').select('source').eq('id', (receipt.data as { delivery_id: string }).delivery_id).single();
     expect(delivery.data).toMatchObject({ source: 'receipt' });
     const after = await svc.from('stock_batches').select('qty_remaining').eq('ingredient_id', WHOLE_MILK);

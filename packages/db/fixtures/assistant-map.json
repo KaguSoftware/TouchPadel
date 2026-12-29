@@ -1,5 +1,5 @@
 {
-  "generated_from": "ca755747bd3ff557ba1642e649fac6e49aaa8141",
+  "generated_from": "3d329f608b3b078b56845870fadb8f452e0538b0",
   "chunks": [
     {
       "kind": "page",
@@ -2846,7 +2846,7 @@
       "ref": "action:app.acknowledge_purchase_line",
       "lang": "en",
       "title": "app.acknowledge_purchase_line (part 1 of 2)",
-      "body": "shopping_purchases (§2.15). MGMT at the purchase's venue: acknowledges a purchase line that is not stock, or a stock line whose ingredient was switched off since it was bought (its shopping-list line becomes acknowledged); the purchase is done once no line is left to receive. PURCHASE_NOT_FOUND, PURCHASE_ALREADY_RECEIVED, INVALID_ARGUMENT (hint line: a stock line of an active ingredient is received, not acknowledged). Audit purchase.acknowledge.\nSignature: app.acknowledge_purchase_line(p_line_id uuid) returns void.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nAudit actions written: purchase.acknowledge.",
+      "body": "shopping_purchases (§2.15), re-issued by receipt_purchase (0462). MGMT at the purchase's venue: acknowledges a purchase line that is not stock, or a stock line whose ingredient was switched off since it was bought or whose purchase a confirmed receipt already covers (app.purchase_receipts) (its shopping-list line becomes acknowledged); the purchase is done once no line is left to receive. PURCHASE_NOT_FOUND, PURCHASE_ALREADY_RECEIVED, INVALID_ARGUMENT (hint line: a stock line of an active ingredient, with no such receipt, is received, not acknowledged). Audit purchase.acknowledge.",
       "route": "/stock"
     },
     {
@@ -2854,7 +2854,7 @@
       "ref": "action:app.acknowledge_purchase_line~2",
       "lang": "en",
       "title": "app.acknowledge_purchase_line (part 2 of 2)",
-      "body": "shopping_purchases (§2.15). MGMT at the purchase's venue: acknowledges a purchase line that is not stock, or a stock line whose ingredient was switched off sinc\nSignature: app.acknowledge_purchase_line(p_line_id uuid) returns void.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nAudit actions written: purchase.acknowledge.\nError codes: FORBIDDEN, PURCHASE_NOT_FOUND, INVALID_ARGUMENT, PURCHASE_ALREADY_RECEIVED.\nCalled from: apps/operator/src/features/stock/DriverPurchases.tsx (pages /stock).\nDefined in migration 0166 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "shopping_purchases (§2.15), re-issued by receipt_purchase (0462). MGMT at the purchase's venue: acknowledges a purchase line that is not stock, or a stock line \nSignature: app.acknowledge_purchase_line(p_line_id uuid) returns void.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nAudit actions written: purchase.acknowledge.\nError codes: FORBIDDEN, PURCHASE_NOT_FOUND, INVALID_ARGUMENT, PURCHASE_ALREADY_RECEIVED.\nCalled from: apps/operator/src/features/stock/DriverPurchases.tsx (pages /stock).\nDefined in migration 0462 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/stock"
     },
     {
@@ -7831,15 +7831,15 @@
       "lang": "en",
       "title": "app.pay_receipt (part 1 of 2)",
       "body": "receipt_payment (0460). MGMT at the receipt's branch: pays a confirmed receipt that is still owed (paid_from later, or null from a station older than 0460): safe or bank writes the safe ledger row (source receipt, p_paid_iqd or what is owed), already only closes it. Returns {receipt_id, paid_from, safe_balance_iqd}. Idempotent by key. RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED (not confirmed), RECEIPT_ALREADY_PAID, INVALID_AMOUNT (hint paid), INVALID_ARGUMENT (hint paid_from). Audit receipt.pay.\nSignature: app.pay_receipt(p_id uuid, p_paid_from text, p_paid_iqd bigint default null, p_idempotency_key text default null) returns jsonb.",
-      "route": null
+      "route": "/stock"
     },
     {
       "kind": "action",
       "ref": "action:app.pay_receipt~2",
       "lang": "en",
       "title": "app.pay_receipt (part 2 of 2)",
-      "body": "receipt_payment (0460). MGMT at the receipt's branch: pays a confirmed receipt that is still owed (paid_from later, or null from a station older than 0460): saf\nSignature: app.pay_receipt(p_id uuid, p_paid_from text, p_paid_iqd bigint default null, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.pay.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, RECEIPT_ALREADY_PAID, INVALID_ARGUMENT, INVALID_AMOUNT.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
-      "route": null
+      "body": "receipt_payment (0460). MGMT at the receipt's branch: pays a confirmed receipt that is still owed (paid_from later, or null from a station older than 0460): saf\nSignature: app.pay_receipt(p_id uuid, p_paid_from text, p_paid_iqd bigint default null, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.pay.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, RECEIPT_ALREADY_PAID, INVALID_ARGUMENT, INVALID_AMOUNT.\nCalled from: apps/operator/src/features/stock/receipts/BookedReceipts.tsx (pages /stock).\nDefined in migration 0460 (last definition). The assistant cannot call this; it only explains it.",
+      "route": "/stock"
     },
     {
       "kind": "action",
@@ -8086,7 +8086,7 @@
       "ref": "action:app.purchases_to_receive",
       "lang": "en",
       "title": "app.purchases_to_receive (part 1 of 2)",
-      "body": "shopping_purchases (§2.15), re-issued by purchase_delivery_confirm (§2.24.10). MGMT at the venue: {count, purchases: [{id, staff_name, bought_at, shop_name, total_iqd, receipt_path, delivered_at, delivered_by_name, lines: [{id, ingredient_id, ingredient_active, name_en, name_ar, unit, pack_size, label, qty, price_iqd, status}]}]}, the purchases still to receive, oldest first; ingredient_active false marks a stock line whose ingredient was switched off since (acknowledged, not received); delivered_at NULL means the buyer has not confirmed the delivery yet. FORBIDDEN for anyone else.",
+      "body": "shopping_purchases (§2.15), re-issued by purchase_delivery_confirm (§2.24.10) and receipt_purchase (0462). MGMT at the venue: {count, purchases: [{id, staff_name, bought_at, shop_name, total_iqd, receipt_path, delivered_at, delivered_by_name, doubles (app.purchase_receipts), lines: [{id, ingredient_id, ingredient_active, name_en, name_ar, unit, pack_size, label, qty, price_iqd, status}]}]}, the purchases still to receive, oldest first; ingredient_active false marks a stock line whose ingredient was switched off since (acknowledged, not received); delivered_at NULL means the buyer has not confirmed the delivery yet. FORBIDDEN for",
       "route": null
     },
     {
@@ -8094,7 +8094,7 @@
       "ref": "action:app.purchases_to_receive~2",
       "lang": "en",
       "title": "app.purchases_to_receive (part 2 of 2)",
-      "body": "shopping_purchases (§2.15), re-issued by purchase_delivery_confirm (§2.24.10). MGMT at the venue: {count, purchases: [{id, staff_name, bought_at, shop_name, tot\nSignature: app.purchases_to_receive(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0186 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "shopping_purchases (§2.15), re-issued by purchase_delivery_confirm (§2.24.10) and receipt_purchase (0462). MGMT at the venue: {count, purchases: [{id, staff_nam\nanyone else.\nSignature: app.purchases_to_receive(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0462 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -41819,6 +41819,38 @@
     },
     {
       "kind": "label",
+      "ref": "label:ws.receipts.booked",
+      "lang": "ar",
+      "title": "ws.receipts.booked (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 2)",
+      "body": "title: الإيصالات المنجزة\nlead: آخر 30 يومًا، وكل إيصال لم يُدفع بعد.\nempty: لم يُدخل أي إيصال إلى المخزون في آخر 30 يومًا.\nowedBadge: {count} غير مدفوع\nby: {name} · {time}\nlines: الأصناف: {count}\nnoSupplier: المورّد غير مذكور\npaid.safe: دُفع من القاصة\npaid.bank: دُفع من البنك\npaid.later: لم يُدفع بعد\npaid.already: الدفع مسجَّل في مكان آخر\npaid.none: لا دفعة مسجَّلة\npay.action: دفع\npay.title: دفع هذا الإيصال\npay.done: سُجّل الدفع\nundo.action: تراجع\nundo.title: التراجع عن هذا الإيصال؟\nundo.body: تخرج أصنافه من المخزون ويُلغى دفعه معًا.\nundo.then: وبعد ذلك\nundo.check: مراجعته من جديد\nundo.checkHint: يعود إلى القائمة لتصحّحه.\nundo.aside: استبعاده\nundo.asideHint: لإيصال ما كان يجب إدخاله.\nundo.reason: السبب\nundo.reasonPlaceholder: مثلًا: كمية خاطئة",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.booked",
+      "lang": "en",
+      "title": "ws.receipts.booked (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 2)",
+      "body": "title: Done receipts\nlead: The last 30 days, and every receipt still owed.\nempty: No receipts put into stock in the last 30 days.\nowedBadge: {count} not paid\nby: {name} · {time}\nlines: Items: {count}\nnoSupplier: Supplier not named\npaid.safe: Paid from the safe\npaid.bank: Paid from the bank\npaid.later: Not paid yet\npaid.already: Payment recorded elsewhere\npaid.none: No payment recorded\npay.action: Pay\npay.title: Pay this receipt\npay.done: Payment recorded\nundo.action: Undo\nundo.title: Undo this receipt?\nundo.body: Its items leave the stock and its payment goes back, together.\nundo.then: And then\nundo.check: Check it again\nundo.checkHint: It returns to the list so you can correct it.\nundo.aside: Set it aside",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.booked~2",
+      "lang": "ar",
+      "title": "ws.receipts.booked (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 2)",
+      "body": "title: الإيصالات المنجزة\nundo.check: مراجعته من جديد\nundo.checkHint: يعود إلى القائمة لتصحّحه.\nundo.aside: استبعاده\nundo.asideHint: لإيصال ما كان يجب إدخاله.\nundo.reason: السبب\nundo.reasonPlaceholder: مثلًا: كمية خاطئة\nundo.confirm: التراجع عن الإيصال\nundo.keep: إبقاؤه\nundo.done: تم التراجع عن الإيصال\nundo.doneCounted: تم التراجع عن الإيصال. أصناف جُردت بعده وبقيت كما جُردت: {count}\nundo.ledger: تراجع عن إيصال",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.booked~2",
+      "lang": "en",
+      "title": "ws.receipts.booked (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 2 of 2)",
+      "body": "title: Done receipts\nundo.then: And then\nundo.check: Check it again\nundo.checkHint: It returns to the list so you can correct it.\nundo.aside: Set it aside\nundo.asideHint: For a receipt that should not have been entered.\nundo.reason: Reason\nundo.reasonPlaceholder: For example: wrong quantity\nundo.confirm: Undo receipt\nundo.keep: Keep it\nundo.done: Receipt undone\nundo.doneCounted: Receipt undone. Items counted since, left as counted: {count}\nundo.ledger: Receipt undone",
+      "route": null
+    },
+    {
+      "kind": "label",
       "ref": "label:ws.receipts.error",
       "lang": "ar",
       "title": "ws.receipts.error (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 3)",
@@ -41870,7 +41902,7 @@
       "ref": "label:ws.receipts.panel",
       "lang": "ar",
       "title": "ws.receipts.panel (packages/i18n/src/catalogs/ws/receipts.ar.ts)",
-      "body": "title: الإيصالات الممسوحة\nlead: صوّر إيصال المورّد وقارن ما قُرئ منه بالصورة، ثم أدخله إلى المخزون.\nempty: لا إيصالات بانتظار المراجعة. امسح إيصالًا من هنا أو من هاتف الموظفين.\nscan: مسح إيصال\nuploading: جارٍ الرفع…\nbadge: {count} للمراجعة\nfrom: {name} · {time}\nlines: الأسطر المطابَقة: {matched} من {count}\ncheck: مراجعة\nwrongType: هذا الملف ليس صورة. استخدم صورة JPEG أو PNG أو WebP.\ntooBig: حجم الصورة أكبر من 5 ميغابايت.\nsaved: حُفظ الإيصال",
+      "body": "title: الإيصالات الممسوحة\nlead: صوّر إيصال المورّد وقارن ما قُرئ منه بالصورة، ثم أدخله إلى المخزون وسجّل دفعه.\nempty: لا إيصالات بانتظار المراجعة. امسح إيصالًا من هنا أو من هاتف الموظفين.\nscan: مسح إيصال\nuploading: جارٍ الرفع…\nbadge: {count} للمراجعة\nfrom: {name} · {time}\nlines: الأسطر المطابَقة: {matched} من {count}\ncheck: مراجعة\nwrongType: هذا الملف ليس صورة. استخدم صورة JPEG أو PNG أو WebP.\ntooBig: حجم الصورة أكبر من 5 ميغابايت.\nsaved: حُفظ الإيصال",
       "route": "/panel"
     },
     {
@@ -41878,7 +41910,7 @@
       "ref": "label:ws.receipts.panel",
       "lang": "en",
       "title": "ws.receipts.panel (packages/i18n/src/catalogs/ws/receipts.en.ts)",
-      "body": "title: Scanned receipts\nlead: Photograph a supplier’s receipt, check what was read against the photo, then put it into stock.\nempty: No receipts waiting. Scan one here, or from the staff phone.\nscan: Scan a receipt\nuploading: Uploading…\nbadge: {count} to check\nfrom: {name} · {time}\nlines: Lines matched: {matched} of {count}\ncheck: Check\nwrongType: That file is not a photo. Use a JPEG, PNG or WebP picture.\ntooBig: That photo is over 5 MB.\nsaved: Receipt saved",
+      "body": "title: Scanned receipts\nlead: Photograph a supplier’s receipt, check what was read against the photo, then put it into stock and pay it.\nempty: No receipts waiting. Scan one here, or from the staff phone.\nscan: Scan a receipt\nuploading: Uploading…\nbadge: {count} to check\nfrom: {name} · {time}\nlines: Lines matched: {matched} of {count}\ncheck: Check\nwrongType: That file is not a photo. Use a JPEG, PNG or WebP picture.\ntooBig: That photo is over 5 MB.\nsaved: Receipt saved",
       "route": "/panel"
     },
     {
@@ -41886,7 +41918,7 @@
       "ref": "label:ws.receipts.review",
       "lang": "ar",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 4)",
-      "body": "title: مراجعة إيصال ممسوح\nback: العودة إلى استلام البضائع\nphoto: صورة الإيصال\nopenPhoto: فتح الصورة\nreading: جارٍ قراءة الإيصال. قد يستغرق ذلك حتى دقيقة.\nlead: قارن كل سطر بالصورة. الكميات بوحدة المخزون والكلفة لكل وحدة منها. احذف الأسطر التي ليست من المخزون، مثل أجرة التوصيل.\nmanualLead: اكتب من الصورة كل سطر يخص المخزون.\nonReceipt: في الإيصال\nqty: الكمية {qty}\nqtyUnit: الكمية {qty} {unit}\nlineTotal: المجموع {amount}\nmatch.sure: مطابَق\nmatch.alias: مطابَق من إيصال سابق\nmatch.check: تحقّق من هذه المطابقة\nmatch.none: لا مطابقة: اختر المكوّن أو احذف السطر\nmatch.manual: اختير يدويًّا\nflag.ARITHMETIC: الكمية × السعر لا تساوي مجموع السطر\nflag.NO_PRICE: لم يُقرأ أي سعر\nflag.TOTAL_MISMATCH: مجموع الأسطر لا يساوي مجموع الإيصال\nflag.UNCLEAR: صعب القراءة: قارنه بالصورة",
+      "body": "title: مراجعة إيصال ممسوح\nback: العودة إلى استلام البضائع\nphoto: صورة الإيصال\nopenPhoto: فتح الصورة\nreading: جارٍ قراءة الإيصال. قد يستغرق ذلك حتى دقيقة.\nlead: قارن كل سطر بالصورة. الكميات بوحدة المخزون والكلفة لكل وحدة منها. السطر الذي ليس من المخزون، مثل أجرة التوصيل، يبقى في الإيصال: حدّده «ليس من المخزون».\nmanualLead: اكتب من الصورة كل سطر يخص المخزون.\nonReceipt: في الإيصال\nqty: الكمية {qty}\nqtyUnit: الكمية {qty} {unit}\nlineTotal: المجموع {amount}\nmatch.sure: مطابَق\nmatch.alias: مطابَق من إيصال سابق\nmatch.check: تحقّق من هذه المطابقة\nmatch.none: لا مطابقة: اختر الصنف، أو أضفه صنفًا جديدًا، أو حدّد أنه ليس من المخزون\nmatch.manual: اختير يدويًّا\nflag.ARITHMETIC: الكمية × السعر لا تساوي مجموع السطر\nflag.NO_PRICE: لم يُقرأ أي سعر",
       "route": null
     },
     {
@@ -41894,15 +41926,87 @@
       "ref": "label:ws.receipts.review",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 4)",
-      "body": "title: Check a scanned receipt\nback: Back to Goods in\nphoto: Receipt photo\nopenPhoto: Open the photo\nreading: Reading the receipt. This can take up to a minute.\nlead: Check each line against the photo. Quantities are in the stock unit and the cost is per that unit. Remove lines that are not stock, such as a delivery fee.\nmanualLead: Type each stock line from the photo.\nonReceipt: On the receipt\nqty: Qty {qty}\nqtyUnit: Qty {qty} {unit}\nlineTotal: Total {amount}\nmatch.sure: Matched\nmatch.alias: Matched from an earlier receipt\nmatch.check: Check this match\nmatch.none: No match: pick the ingredient, or remove the line\nmatch.manual: Picked by hand\nflag.ARITHMETIC: Quantity × price is not the line total\nflag.NO_PRICE: No price was read",
+      "body": "title: Check a scanned receipt\nback: Back to Goods in\nphoto: Receipt photo\nopenPhoto: Open the photo\nreading: Reading the receipt. This can take up to a minute.\nlead: Check each line against the photo. Quantities are in the stock unit and the cost is per that unit. A line that is not stock, such as a delivery fee, stays on the receipt: mark it “Not stock”.\nmanualLead: Type each stock line from the photo.\nonReceipt: On the receipt\nqty: Qty {qty}\nqtyUnit: Qty {qty} {unit}\nlineTotal: Total {amount}\nmatch.sure: Matched\nmatch.alias: Matched from an earlier receipt\nmatch.check: Check this match\nmatch.none: No match: pick the item, add it as new, or mark it not stock\nmatch.manual: Picked by hand\nflag.ARITHMETIC: Quantity × price is not the line total",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#2",
+      "lang": "ar",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 4)",
+      "body": "packPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\ngone: سبقت معالجة هذا الإيصال\ngoneBody: سبق إدخاله إلى المخزون أو استبعاده.\nnotStock.mark: ليس من المخزون\nnotStock.badge: ليس من المخزون\nnotStock.body: يُدفع مع الإيصال ولا يدخل المخزون.\nnotStock.back: هو من المخزون\ncost.upLast: الكلفة هنا {cost} لكل {unit}. كانت آخر مرة {usual}، أي بزيادة {percent}%.\ncost.downLast: الكلفة هنا {cost} لكل {unit}. كانت آخر مرة {usual}، أي أقل بنسبة {percent}%.\ncost.upPack: الكلفة هنا {cost} لكل {unit}. السعر المحدد للصنف {usual}، أي بزيادة {percent}%.\ncost.downPack: الكلفة هنا {cost} لكل {unit}. السعر المحدد للصنف {usual}، أي أقل بنسبة {percent}%.\ncost.check: قارن الكمية والسعر بالصورة.",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.receipts.review#2",
       "lang": "en",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 4)",
+      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\npackPrinted: One {unitRead} counted as {size} {unit}, as the receipt says: check it\ngone: This receipt is done\ngoneBody: It was put into stock or set aside already.\nnotStock.mark: Not stock\nnotStock.badge: Not stock\nnotStock.body: Paid with the receipt, not put into stock.\nnotStock.back: It is stock\ncost.upLast: This comes to {cost} per {unit}. Last time it was {usual}, so it is {percent}% more.\ncost.downLast: This comes to {cost} per {unit}. Last time it was {usual}, so it is {percent}% less.\ncost.upPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% more.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#2~2",
+      "lang": "ar",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 4)",
+      "body": "packPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\ncost.downPack: الكلفة هنا {cost} لكل {unit}. السعر المحدد للصنف {usual}، أي أقل بنسبة {percent}%.\ncost.check: قارن الكمية والسعر بالصورة.\ncost.ok: الكمية والسعر صحيحان\nnewItem.add: إضافة كصنف جديد\nnewItem.title: إضافة صنف جديد\nnewItem.lead: من الإيصال: {text}\nnewItem.nameEn: الاسم بالإنجليزية\nnewItem.nameAr: الاسم بالعربية\nnewItem.nameHint: يكفي اسم واحد. يمكن إضافة الآخر لاحقًا من صفحة المكوّنات.\nnewItem.unit: وحدة العدّ\nnewItem.pack: محتوى العبوة الواحدة ({unit})\nnewItem.packHint: مثلًا 25000 لكيس 25 كيلو، أو 24 لكرتون فيه 24 علبة.\nnewItem.packBad: اكتب رقمًا أكبر من 0.\nnewItem.exists: «{name}» موجود في المخزون.\nnewItem.useIt: استخدامه لهذا السطر\nnewItem.save: إضافة ومطابقة\nnewItem.saved: أُضيف الصنف",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#2~2",
+      "lang": "en",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 2 of 4)",
+      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\ncost.upPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% more.\ncost.downPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% less.\ncost.check: Check the quantity and the price against the photo.\ncost.ok: The quantity and price are right\nnewItem.add: Add as a new item\nnewItem.title: Add a new item\nnewItem.lead: From the receipt: {text}\nnewItem.nameEn: English name\nnewItem.nameAr: Arabic name\nnewItem.nameHint: One name is enough. The other can be added later on the Ingredients page.\nnewItem.unit: Counted in\nnewItem.pack: One pack holds ({unit})\nnewItem.packHint: For example 25000 for a 25 kg sack, or 24 for a carton of 24 cans.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#2~3",
+      "lang": "ar",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 3 of 4)",
+      "body": "packPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\nnewItem.packBad: اكتب رقمًا أكبر من 0.\nnewItem.exists: «{name}» موجود في المخزون.\nnewItem.useIt: استخدامه لهذا السطر\nnewItem.save: إضافة ومطابقة\nnewItem.saved: أُضيف الصنف\ndoubles.title: قد يكون هذا الإيصال مُدخلًا من قبل\ndoubles.waiting: هناك إيصال آخر مشابه بانتظار المراجعة\ndoubles.receiptBooked: إيصال من {name} بمبلغ {amount}، أُدخل إلى المخزون {at}.\ndoubles.receiptWaiting: إيصال من {name} بمبلغ {amount}، مُسح {at} ولم يُراجَع بعد.\ndoubles.purchase: مشتريات السائق من {name} بمبلغ {amount}، {at}.\ndoubles.safe: دفعة بمبلغ {amount} إلى {name}، سُجّلت في صفحة القاصة {at}.\ndoubles.noName: بلا اسم\ndoubles.noAmount: بلا مجموع\ndoubles.different: هذا إيصال مختلف\npay.title: الدفع\npay.from: دُفع من\npay.safe: القاصة",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#2~3",
+      "lang": "en",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 3 of 4)",
+      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\nnewItem.unit: Counted in\nnewItem.pack: One pack holds ({unit})\nnewItem.packHint: For example 25000 for a 25 kg sack, or 24 for a carton of 24 cans.\nnewItem.packBad: Type a number above 0.\nnewItem.exists: “{name}” is already in stock.\nnewItem.useIt: Use it for this line\nnewItem.save: Add and match\nnewItem.saved: Item added\ndoubles.title: This may already be entered\ndoubles.waiting: Another receipt like this one is waiting\ndoubles.receiptBooked: A receipt from {name} for {amount}, put into stock {at}.\ndoubles.receiptWaiting: A receipt from {name} for {amount}, scanned {at} and not checked yet.\ndoubles.purchase: The driver’s purchase from {name} for {amount}, {at}.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#2~4",
+      "lang": "ar",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 4 of 4)",
+      "body": "packPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\ndoubles.noName: بلا اسم\ndoubles.noAmount: بلا مجموع\ndoubles.different: هذا إيصال مختلف\npay.title: الدفع\npay.from: دُفع من\npay.safe: القاصة\npay.bank: البنك\npay.later: لم يُدفع بعد\npay.already: مسجَّل من قبل\npay.amount: المبلغ المدفوع (د.ع)\npay.owed: المبلغ المستحق (د.ع)",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#2~4",
+      "lang": "en",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 4 of 4)",
+      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\ndoubles.receiptWaiting: A receipt from {name} for {amount}, scanned {at} and not checked yet.\ndoubles.purchase: The driver’s purchase from {name} for {amount}, {at}.\ndoubles.safe: A payment of {amount} to {name}, written on the Safe page {at}.\ndoubles.noName: no name\ndoubles.noAmount: no total\ndoubles.different: This is a different receipt\npay.title: Payment",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#3",
+      "lang": "ar",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts)",
+      "body": "pay.amountBad: اكتب المبلغ بالدينار من دون كسور.\npay.printed: المكتوب في الإيصال {amount}.\npay.safeAfter: في القاصة {balance} وسيبقى فيها {after}.\npay.safeBelow: في القاصة {balance} فقط. ستظهر {after} حتى يُضاف إليها نقد أو تُجرد.\npay.laterHint: يبقى ضمن «الإيصالات المنجزة» مستحقًّا حتى تدفعه.\npay.alreadyHint: لن يُخصم شيء من القاصة أو البنك. استخدم هذا الخيار إذا كان الدفع مسجَّلًا من قبل.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#3",
+      "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts)",
-      "body": "unitCheck: Check the unit: this comes to {cost} per {unit}, but it usually costs {usual}\ngone: This receipt is done\ngoneBody: It was put into stock or set aside already.",
+      "body": "pay.from: Paid from\npay.safe: The safe\npay.bank: The bank\npay.later: Not paid yet\npay.already: Already recorded\npay.amount: Amount paid (IQD)\npay.owed: Amount owed (IQD)\npay.amountBad: Type the amount in whole dinars.\npay.printed: The receipt says {amount}.\npay.safeAfter: The safe has {balance} and will have {after}.\npay.safeBelow: The safe has only {balance}. It will show {after} until money is added or the safe is counted.\npay.laterHint: It stays under “Done receipts” as owed until you pay it.\npay.alreadyHint: Nothing is taken from the safe or the bank. Use this when the payment is already written down.",
       "route": null
     },
     {
@@ -41910,7 +42014,7 @@
       "ref": "label:ws.receipts.review~2",
       "lang": "ar",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 4)",
-      "body": "title: مراجعة إيصال ممسوح\nflag.ARITHMETIC: الكمية × السعر لا تساوي مجموع السطر\nflag.NO_PRICE: لم يُقرأ أي سعر\nflag.TOTAL_MISMATCH: مجموع الأسطر لا يساوي مجموع الإيصال\nflag.UNCLEAR: صعب القراءة: قارنه بالصورة\nflag.SMALL_AMOUNT: مبلغ صغير جدًا: غالبًا مكتوب بالآلاف (15 تعني 15,000). قارنه بالصورة\nflag.TRUNCATED: في الإيصال أسطر أكثر مما يمكن قراءته دفعة واحدة: أضف الباقي من الصورة\nsupplierRead: اسم المورّد في الإيصال: {name}\ndated: بتاريخ {date}\ntotal: مجموع هذه الأسطر {drafted}.\ntotalOff: مجموع هذه الأسطر {drafted}، والمكتوب في الإيصال {printed}.\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmed: أُدخل الإيصال إلى المخزون\nnoLines: أضف أولًا سطرًا واحدًا على الأقل من المخزون.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟",
+      "body": "title: مراجعة إيصال ممسوح\nmatch.none: لا مطابقة: اختر الصنف، أو أضفه صنفًا جديدًا، أو حدّد أنه ليس من المخزون\nmatch.manual: اختير يدويًّا\nflag.ARITHMETIC: الكمية × السعر لا تساوي مجموع السطر\nflag.NO_PRICE: لم يُقرأ أي سعر\nflag.TOTAL_MISMATCH: مجموع الأسطر لا يساوي مجموع الإيصال\nflag.UNCLEAR: صعب القراءة: قارنه بالصورة\nflag.SMALL_AMOUNT: مبلغ صغير جدًا: غالبًا مكتوب بالآلاف (15 تعني 15,000). قارنه بالصورة\nflag.TRUNCATED: في الإيصال أسطر أكثر مما يمكن قراءته دفعة واحدة: أضف الباقي من الصورة\nsupplierRead: اسم المورّد في الإيصال: {name}\ndated: بتاريخ {date}\ntotal: مجموع هذه الأسطر {drafted}.\ntotalOff: مجموع هذه الأسطر {drafted}، والمكتوب في الإيصال {printed}.\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmPay: إدخال إلى المخزون ودفع\nconfirmOnlyPay: حفظ ودفع",
       "route": null
     },
     {
@@ -41918,7 +42022,7 @@
       "ref": "label:ws.receipts.review~2",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 2 of 4)",
-      "body": "title: Check a scanned receipt\nmatch.none: No match: pick the ingredient, or remove the line\nmatch.manual: Picked by hand\nflag.ARITHMETIC: Quantity × price is not the line total\nflag.NO_PRICE: No price was read\nflag.TOTAL_MISMATCH: The lines do not add up to the receipt total\nflag.UNCLEAR: Hard to read: check it against the photo\nflag.SMALL_AMOUNT: A very small amount: probably written in thousands (15 for 15,000). Check the photo\nflag.TRUNCATED: The receipt had more lines than can be read at once: add the rest from the photo\nsupplierRead: The receipt names: {name}\ndated: Dated {date}\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock\nconfirmed: Receipt put into stock",
+      "body": "title: Check a scanned receipt\nmatch.check: Check this match\nmatch.none: No match: pick the item, add it as new, or mark it not stock\nmatch.manual: Picked by hand\nflag.ARITHMETIC: Quantity × price is not the line total\nflag.NO_PRICE: No price was read\nflag.TOTAL_MISMATCH: The lines do not add up to the receipt total\nflag.UNCLEAR: Hard to read: check it against the photo\nflag.SMALL_AMOUNT: A very small amount: probably written in thousands (15 for 15,000). Check the photo\nflag.TRUNCATED: The receipt had more lines than can be read at once: add the rest from the photo\nsupplierRead: The receipt names: {name}\ndated: Dated {date}\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock",
       "route": null
     },
     {
@@ -41926,7 +42030,7 @@
       "ref": "label:ws.receipts.review~3",
       "lang": "ar",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 3 of 4)",
-      "body": "title: مراجعة إيصال ممسوح\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmed: أُدخل الإيصال إلى المخزون\nnoLines: أضف أولًا سطرًا واحدًا على الأقل من المخزون.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟\nrejectBody: لن يدخل أي شيء إلى المخزون. استخدم هذا الخيار لصورة ليست إيصال مورّد أو لإيصال سبق إدخاله.\nrejected: استُبعد الإيصال\nreadAgain: إعادة القراءة\nstale: توقفت القراءة عن الاستجابة. أعد القراءة أو استبعد الإيصال أو اكتب الأسطر من الصورة.\nnewReading: وصلت قراءة جديدة أثناء تعديلك.\nuseNewReading: استخدام القراءة الجديدة\nkeepMine: إبقاء تعديلاتي\npackAssumed: حُسبت الكمية بالعبوات (في كل عبوة {size} {unit}): تحقق منها\npackPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\nunitCheck: تحقق من الوحدة: الكلفة هنا {cost} لكل {unit}، والمعتاد {usual}",
+      "body": "title: مراجعة إيصال ممسوح\ntotalOff: مجموع هذه الأسطر {drafted}، والمكتوب في الإيصال {printed}.\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmPay: إدخال إلى المخزون ودفع\nconfirmOnlyPay: حفظ ودفع\nconfirmed: أُدخل الإيصال إلى المخزون\nconfirmedPaidSafe: أُدخل إلى المخزون وخُصم {amount} من القاصة\nleft: أسطر لم تُحسم بعد: {count}\nnoLines: أضف أولًا سطرًا واحدًا على الأقل.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟\nrejectBody: لن يدخل أي شيء إلى المخزون. استخدم هذا الخيار لصورة ليست إيصال مورّد أو لإيصال سبق إدخاله.\nrejected: استُبعد الإيصال\nreadAgain: إعادة القراءة\nstale: توقفت القراءة عن الاستجابة. أعد القراءة أو استبعد الإيصال أو اكتب الأسطر من الصورة.\nnewReading: وصلت قراءة جديدة أثناء تعديلك.\nuseNewReading: استخدام القراءة الجديدة\nkeepMine: إبقاء تعديلاتي",
       "route": null
     },
     {
@@ -41934,7 +42038,7 @@
       "ref": "label:ws.receipts.review~3",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 3 of 4)",
-      "body": "title: Check a scanned receipt\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock\nconfirmed: Receipt put into stock\nnoLines: Add at least one stock line first.\nreject: Set aside\nrejectTitle: Set this receipt aside?\nrejectBody: Nothing goes into stock. Use this for a photo that is not a supplier receipt, or one that was already entered.\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading\nkeepMine: Keep my edits\npackAssumed: Counted as packs of {size} {unit}: check the quantity",
+      "body": "title: Check a scanned receipt\ndated: Dated {date}\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock\nconfirmPay: Put into stock and pay\nconfirmOnlyPay: Save and pay\nconfirmed: Receipt put into stock\nconfirmedPaidSafe: In stock, and {amount} taken from the safe\nleft: Lines still to settle: {count}\nnoLines: Add at least one line first.\nreject: Set aside\nrejectTitle: Set this receipt aside?\nrejectBody: Nothing goes into stock. Use this for a photo that is not a supplier receipt, or one that was already entered.\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.",
       "route": null
     },
     {
@@ -41942,7 +42046,7 @@
       "ref": "label:ws.receipts.review~4",
       "lang": "ar",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 4 of 4)",
-      "body": "title: مراجعة إيصال ممسوح\npackPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\nunitCheck: تحقق من الوحدة: الكلفة هنا {cost} لكل {unit}، والمعتاد {usual}\ngone: سبقت معالجة هذا الإيصال\ngoneBody: سبق إدخاله إلى المخزون أو استبعاده.",
+      "body": "title: مراجعة إيصال ممسوح\nstale: توقفت القراءة عن الاستجابة. أعد القراءة أو استبعد الإيصال أو اكتب الأسطر من الصورة.\nnewReading: وصلت قراءة جديدة أثناء تعديلك.\nuseNewReading: استخدام القراءة الجديدة\nkeepMine: إبقاء تعديلاتي\npackAssumed: حُسبت الكمية بالعبوات (في كل عبوة {size} {unit}): تحقق منها",
       "route": null
     },
     {
@@ -41950,7 +42054,7 @@
       "ref": "label:ws.receipts.review~4",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 4 of 4)",
-      "body": "title: Check a scanned receipt\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading\nkeepMine: Keep my edits\npackAssumed: Counted as packs of {size} {unit}: check the quantity\npackPrinted: One {unitRead} counted as {size} {unit}, as the receipt says: check it",
+      "body": "title: Check a scanned receipt\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading\nkeepMine: Keep my edits",
       "route": null
     },
     {
@@ -42926,7 +43030,7 @@
       "ref": "label:ws.safe.ledger~2",
       "lang": "ar",
       "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 2 of 2)",
-      "body": "title: كل الحركات\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}\nlinkedHint: ألغِه من صفحة {page} وستتبعه القاصة.\npages.wage: الرواتب\npages.wage_advance: الرواتب\npages.coach_pay: أجور المدرّبين\nvoid.action: إلغاء القيد\nvoid.actionFor: إلغاء {what}\nvoid.title: إلغاء هذا القيد؟\nvoid.body: يبقى في القائمة مشطوبًا، ولا يُحسب بعد الآن في الرصيد.\nvoid.reason: السبب\nvoid.reasonPlaceholder: مثلًا: سُجّل مرتين\nvoid.confirm: ألغِ القيد\nvoid.keep: أبقِه\nvoid.done: أُلغي القيد.",
+      "body": "title: كل الحركات\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}\nlinkedHint: ألغِه من صفحة {page} وستتبعه القاصة.\npages.wage: الرواتب\npages.wage_advance: الرواتب\npages.coach_pay: أجور المدرّبين\npages.receipt: استلام البضائع، الإيصالات المنجزة\nvoid.action: إلغاء القيد\nvoid.actionFor: إلغاء {what}\nvoid.title: إلغاء هذا القيد؟\nvoid.body: يبقى في القائمة مشطوبًا، ولا يُحسب بعد الآن في الرصيد.\nvoid.reason: السبب\nvoid.reasonPlaceholder: مثلًا: سُجّل مرتين\nvoid.confirm: ألغِ القيد\nvoid.keep: أبقِه\nvoid.done: أُلغي القيد.",
       "route": null
     },
     {
@@ -42934,7 +43038,7 @@
       "ref": "label:ws.safe.ledger~2",
       "lang": "en",
       "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 2 of 2)",
-      "body": "title: Every movement\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk\nboxes.shop: shop desk\nvoided: Taken back by {name}: {reason}\nlinkedHint: Undo it on the {page} page and the safe follows.\npages.wage: Wages\npages.wage_advance: Wages\npages.coach_pay: Coach pay\nvoid.action: Take back\nvoid.actionFor: Take back {what}\nvoid.title: Take back this entry?\nvoid.body: It stays in the list, crossed out, and stops counting toward the balance.\nvoid.reason: Why\nvoid.reasonPlaceholder: For example: logged twice\nvoid.confirm: Take back\nvoid.keep: Keep it\nvoid.done: Taken back.",
+      "body": "title: Every movement\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk\nboxes.shop: shop desk\nvoided: Taken back by {name}: {reason}\nlinkedHint: Undo it on the {page} page and the safe follows.\npages.wage: Wages\npages.wage_advance: Wages\npages.coach_pay: Coach pay\npages.receipt: Goods in, Done receipts\nvoid.action: Take back\nvoid.actionFor: Take back {what}\nvoid.title: Take back this entry?\nvoid.body: It stays in the list, crossed out, and stops counting toward the balance.\nvoid.reason: Why\nvoid.reasonPlaceholder: For example: logged twice\nvoid.confirm: Take back\nvoid.keep: Keep it\nvoid.done: Taken back.",
       "route": null
     },
     {
@@ -44214,7 +44318,7 @@
       "ref": "label:ws.supplies.purchase#2",
       "lang": "ar",
       "title": "ws.supplies.purchase (packages/i18n/src/catalogs/ws/supplies.ar.ts)",
-      "body": "acknowledgedToast: عُلِّم السطر كمتحقق منه.\nconfirmSwitchedOffTitle: تعليم {name} كمتحقق منه؟\nconfirmSwitchedOffBody: لن يُضاف إلى المخزون. لا يمكن التراجع عن هذا.\ndoneTitle: ما أُنجز سابقًا",
+      "body": "newProductDone: أصبح {name} منتجًا في المتجر، ومخزونه في مخزن المتجر.\nacknowledgedToast: عُلِّم السطر كمتحقق منه.\nconfirmSwitchedOffTitle: تعليم {name} كمتحقق منه؟\nconfirmSwitchedOffBody: لن يُضاف إلى المخزون. لا يمكن التراجع عن هذا.\ndoubleDifferent: هذه مشتريات مختلفة\ndoubleClose: هي نفسها: أغلقها دون إدخالها إلى المخزون\ndoubleClosed: أُغلقت المشتريات. لم يُدخَل شيء إلى المخزون مرة ثانية.\ndoneTitle: ما أُنجز سابقًا",
       "route": null
     },
     {
@@ -44222,7 +44326,7 @@
       "ref": "label:ws.supplies.purchase#2",
       "lang": "en",
       "title": "ws.supplies.purchase (packages/i18n/src/catalogs/ws/supplies.en.ts)",
-      "body": "newProductApprove: Approve and add\nnewProductDone: {name} is now a shop product and its stock is in the shop store.\nacknowledgedToast: Marked checked.\nconfirmSwitchedOffTitle: Mark {name} checked?\nconfirmSwitchedOffBody: It will not go into stock, and this cannot be undone.\ndoneTitle: Already done",
+      "body": "newProductNoSection: Make a shop section in Products first.\nnewProductPrice: Selling price (IQD)\nnewProductApprove: Approve and add\nnewProductDone: {name} is now a shop product and its stock is in the shop store.\nacknowledgedToast: Marked checked.\ndoubleDifferent: This is different shopping\ndoubleClose: It is the same: close it, add nothing to stock\ndoubleClosed: Purchase closed. Nothing went into stock a second time.\nconfirmSwitchedOffTitle: Mark {name} checked?\nconfirmSwitchedOffBody: It will not go into stock, and this cannot be undone.\ndoneTitle: Already done",
       "route": null
     },
     {
@@ -44230,7 +44334,7 @@
       "ref": "label:ws.supplies.purchase~2",
       "lang": "ar",
       "title": "ws.supplies.purchase (packages/i18n/src/catalogs/ws/supplies.ar.ts) (part 2 of 4)",
-      "body": "title: استلام ما اشتراه السائق\nbought: اشتُري {qty}\ncostEach: دُفع {amount}، أي {cost} لكل {unit}\nreceived: المستلم ({unit})\nreceivedInvalid: أدخل رقمًا لا يقل عن صفر.\nshort: ناقص {qty}\nover: أكثر مما اشتُري\nsupplierBlank: إذا تُرك فارغًا، يُسجَّل باسم المحل: {shop}.\nreceiveBtn: إدخال إلى المخزون\nreceiveDisabled.switchedOff: علّم كل سطر موقوف كمتحقق منه أولًا.\nreceiveDisabled.invalid: صحّح الكميات المميّزة بالأحمر أولًا.\nreceivedToast: استُلمت المشتريات وحُدِّث المخزون.\ningredientSwitchedOff: أُوقف أحد المكوّنات في هذه المشتريات. علّم سطره كمتحقق منه، ثم استلم الباقي.\nnotStockTitle: ليست للمخزون\nnotStockLead: أشياء لا يحتفظ بها المكان في المخزون، مثل مستلزمات التنظيف: علّم كل واحد منها كمتحقق منه بعد أن تراه. وإن كان منتجًا جديدًا للمتجر، فاعتمده من «منتج جديد للمتجر».",
+      "body": "title: استلام ما اشتراه السائق\nbought: اشتُري {qty}\ncostEach: دُفع {amount}، أي {cost} لكل {unit}\nreceived: المستلم ({unit})\nreceivedInvalid: أدخل رقمًا لا يقل عن صفر.\nshort: ناقص {qty}\nover: أكثر مما اشتُري\nsupplierBlank: إذا تُرك فارغًا، يُسجَّل باسم المحل: {shop}.\nreceiveBtn: إدخال إلى المخزون\nreceiveDisabled.switchedOff: علّم كل سطر موقوف كمتحقق منه أولًا.\nreceiveDisabled.invalid: صحّح الكميات المميّزة بالأحمر أولًا.\nreceiveDisabled.double: حدّد أولًا إن كانت هي نفسها الإيصال الموجود في المخزون.\nreceivedToast: استُلمت المشتريات وحُدِّث المخزون.\ningredientSwitchedOff: أُوقف أحد المكوّنات في هذه المشتريات. علّم سطره كمتحقق منه، ثم استلم الباقي.\nnotStockTitle: ليست للمخزون",
       "route": null
     },
     {
@@ -44238,7 +44342,7 @@
       "ref": "label:ws.supplies.purchase~2",
       "lang": "en",
       "title": "ws.supplies.purchase (packages/i18n/src/catalogs/ws/supplies.en.ts) (part 2 of 4)",
-      "body": "title: Receive what the driver bought\nbought: Bought {qty}\ncostEach: Paid {amount}, {cost} per {unit}\nreceived: Received ({unit})\nreceivedInvalid: Enter a number, 0 or more.\nshort: Short by {qty}\nover: More than was bought\nsupplierBlank: Blank: filed under the shop, {shop}.\nreceiveBtn: Receive into stock\nreceiveDisabled.switchedOff: Mark the switched-off lines checked first.\nreceiveDisabled.invalid: Fix the amounts marked in red first.\nreceivedToast: Received. Stock is updated.\ningredientSwitchedOff: An ingredient on this purchase was switched off. Mark that line checked, then receive the rest.\nnotStockTitle: Not for stock",
+      "body": "title: Receive what the driver bought\nbought: Bought {qty}\ncostEach: Paid {amount}, {cost} per {unit}\nreceived: Received ({unit})\nreceivedInvalid: Enter a number, 0 or more.\nshort: Short by {qty}\nover: More than was bought\nsupplierBlank: Blank: filed under the shop, {shop}.\nreceiveBtn: Receive into stock\nreceiveDisabled.switchedOff: Mark the switched-off lines checked first.\nreceiveDisabled.invalid: Fix the amounts marked in red first.\nreceiveDisabled.double: Say first whether it is the receipt that is already in stock.\nreceivedToast: Received. Stock is updated.\ningredientSwitchedOff: An ingredient on this purchase was switched off. Mark that line checked, then receive the rest.\nnotStockTitle: Not for stock",
       "route": null
     },
     {
@@ -44246,7 +44350,7 @@
       "ref": "label:ws.supplies.purchase~3",
       "lang": "ar",
       "title": "ws.supplies.purchase (packages/i18n/src/catalogs/ws/supplies.ar.ts) (part 3 of 4)",
-      "body": "title: استلام ما اشتراه السائق\nnotStockLead: أشياء لا يحتفظ بها المكان في المخزون، مثل مستلزمات التنظيف: علّم كل واحد منها كمتحقق منه بعد أن تراه. وإن كان منتجًا جديدًا للمتجر، فاعتمده من «منتج جديد للمتجر».\nswitchedOff: أُوقف هذا المكوّن بعد شرائه، لذا لا يمكن إدخاله إلى المخزون. علّمه كمتحقق منه، أو أعد تشغيله من صفحة المكوّنات.\nacknowledge: تعليم كمتحقق منه\nnewProduct: منتج جديد للمتجر\nnewProductTitle: اعتماد {name} منتجًا جديدًا في المتجر\nnewProductLead: يُضاف إلى منتجات المتجر، وتدخل الكمية المشتراة ({qty}) مخزن المتجر بسعر الشراء. لرفضه، علّمه كمتحقق منه بدلًا من ذلك.\nnewProductHidden: يُحفظ مخفيًا: اطرحه للبيع من «تغيير السعر» كأي منتج جديد.\nnewProductSection: قسم المتجر\nnewProductNoSection: أنشئ قسمًا للمتجر في المنتجات أولًا.\nnewProductPrice: سعر البيع (د.ع)",
+      "body": "title: استلام ما اشتراه السائق\nreceivedToast: استُلمت المشتريات وحُدِّث المخزون.\ningredientSwitchedOff: أُوقف أحد المكوّنات في هذه المشتريات. علّم سطره كمتحقق منه، ثم استلم الباقي.\nnotStockTitle: ليست للمخزون\nnotStockLead: أشياء لا يحتفظ بها المكان في المخزون، مثل مستلزمات التنظيف: علّم كل واحد منها كمتحقق منه بعد أن تراه. وإن كان منتجًا جديدًا للمتجر، فاعتمده من «منتج جديد للمتجر».\nswitchedOff: أُوقف هذا المكوّن بعد شرائه، لذا لا يمكن إدخاله إلى المخزون. علّمه كمتحقق منه، أو أعد تشغيله من صفحة المكوّنات.\nacknowledge: تعليم كمتحقق منه\nnewProduct: منتج جديد للمتجر\nnewProductTitle: اعتماد {name} منتجًا جديدًا في المتجر\nnewProductLead: يُضاف إلى منتجات المتجر، وتدخل الكمية المشتراة ({qty}) مخزن المتجر بسعر الشراء. لرفضه، علّمه كمتحقق منه بدلًا من ذلك.",
       "route": null
     },
     {
@@ -44262,7 +44366,7 @@
       "ref": "label:ws.supplies.purchase~4",
       "lang": "ar",
       "title": "ws.supplies.purchase (packages/i18n/src/catalogs/ws/supplies.ar.ts) (part 4 of 4)",
-      "body": "title: استلام ما اشتراه السائق\nnewProductHidden: يُحفظ مخفيًا: اطرحه للبيع من «تغيير السعر» كأي منتج جديد.\nnewProductSection: قسم المتجر\nnewProductNoSection: أنشئ قسمًا للمتجر في المنتجات أولًا.\nnewProductPrice: سعر البيع (د.ع)\nnewProductApprove: اعتماد وإضافة\nnewProductDone: أصبح {name} منتجًا في المتجر، ومخزونه في مخزن المتجر.",
+      "body": "title: استلام ما اشتراه السائق\nnewProductTitle: اعتماد {name} منتجًا جديدًا في المتجر\nnewProductLead: يُضاف إلى منتجات المتجر، وتدخل الكمية المشتراة ({qty}) مخزن المتجر بسعر الشراء. لرفضه، علّمه كمتحقق منه بدلًا من ذلك.\nnewProductHidden: يُحفظ مخفيًا: اطرحه للبيع من «تغيير السعر» كأي منتج جديد.\nnewProductSection: قسم المتجر\nnewProductNoSection: أنشئ قسمًا للمتجر في المنتجات أولًا.\nnewProductPrice: سعر البيع (د.ع)\nnewProductApprove: اعتماد وإضافة",
       "route": null
     },
     {
@@ -44270,7 +44374,7 @@
       "ref": "label:ws.supplies.purchase~4",
       "lang": "en",
       "title": "ws.supplies.purchase (packages/i18n/src/catalogs/ws/supplies.en.ts) (part 4 of 4)",
-      "body": "title: Receive what the driver bought\nacknowledge: Mark checked\nnewProduct: New shop product\nnewProductTitle: Approve {name} as a new shop product\nnewProductLead: It joins the shop’s products and the {qty} bought go into the shop store at the price paid. To refuse it, mark it checked instead.\nnewProductHidden: Saved hidden: put it on sale through Change the price, as any new product.\nnewProductSection: Shop section\nnewProductNoSection: Make a shop section in Products first.\nnewProductPrice: Selling price (IQD)",
+      "body": "title: Receive what the driver bought\nacknowledge: Mark checked\nnewProduct: New shop product\nnewProductTitle: Approve {name} as a new shop product\nnewProductLead: It joins the shop’s products and the {qty} bought go into the shop store at the price paid. To refuse it, mark it checked instead.\nnewProductHidden: Saved hidden: put it on sale through Change the price, as any new product.\nnewProductSection: Shop section",
       "route": null
     },
     {

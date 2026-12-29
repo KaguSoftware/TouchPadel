@@ -64,7 +64,8 @@ import { SK, fetchIngredients, fetchStaffLogs, fetchSuppliers, fetchUnfinishedCo
 import { DriverPurchaseReceive, DriverPurchasesPanel, fetchPurchasesToReceive } from './DriverPurchases';
 import { readPurchases } from './driverPurchasesLogic';
 import { ReceiptsPanel, ScanReceiptButton, fetchReceipts } from './receipts/ReceiptsPanel';
-import { readReceipts } from './receipts/receiptLogic';
+import { readBooked, readReceipts } from './receipts/receiptLogic';
+import { BookedReceipts, fetchBooked } from './receipts/BookedReceipts';
 import { ReceiptReview } from './receipts/ReceiptReview';
 import { StaffLogs } from './StaffLogs';
 import { beingCounted, linesNeedingCost, readStaffLogs, storesForScope, type StockLocation } from './storeLogic';
@@ -127,7 +128,7 @@ export function ReceiveDelivery() {
 }
 
 /** Something waiting to be received that is not typed in here. */
-type Waiting = 'receipts' | 'driver' | 'staff';
+type Waiting = 'receipts' | 'driver' | 'staff' | 'booked';
 
 /**
  * What is waiting to be received, as one row of counts above the form: the
@@ -143,6 +144,9 @@ function WaitingWork() {
   const driverQ = useQuery({ queryKey: QK.purchasesToReceive, queryFn: fetchPurchasesToReceive, refetchInterval: 60_000 });
   const staffQ = useQuery({ queryKey: SK.staffLogs, queryFn: fetchStaffLogs, refetchInterval: 60_000 });
   const staffLogs = readStaffLogs(staffQ.data ?? []);
+  // Done receipts (0460): the count is what is still owed to a supplier.
+  const bookedQ = useQuery({ queryKey: SK.receiptsBooked, queryFn: fetchBooked, refetchInterval: 60_000 });
+  const booked = readBooked(bookedQ.data);
 
   const items: { key: Waiting; label: string; count: number; show: boolean; tone: string }[] = [
     { key: 'receipts', label: tr('ws.receipts.panel.title'), count: readReceipts(receiptsQ.data).length, show: false, tone: 'var(--tp-info-fg)' },
@@ -150,6 +154,7 @@ function WaitingWork() {
     // Staff logs stay reachable while any exist, costed or not: the panel is
     // also where a cost already set gets corrected.
     { key: 'staff', label: tr('ws.manager.stock.goodsIn.waiting.staff'), count: linesNeedingCost(staffLogs), show: staffLogs.length > 0 || staffQ.isError, tone: 'var(--tp-warn-mark)' },
+    { key: 'booked', label: tr('ws.receipts.booked.title'), count: booked.filter((r) => r.owed).length, show: booked.length > 0 || bookedQ.isError, tone: 'var(--tp-muted-fg)' },
   ];
   items[0]!.show = items[0]!.count > 0 || receiptsQ.isError;
   items[1]!.show = items[1]!.show || items[1]!.count > 0;
@@ -198,6 +203,7 @@ function WaitingWork() {
           {open === 'receipts' && <ReceiptsPanel scan={false} />}
           {open === 'driver' && <DriverPurchasesPanel />}
           {open === 'staff' && <StaffLogs />}
+          {open === 'booked' && <BookedReceipts />}
         </div>
       )}
     </div>
@@ -771,9 +777,15 @@ export function LineEditor({
   onPatch,
   onRemove,
   header,
+  footer,
+  hideRemove,
 }: LineProps & {
   /** Above the ingredient: what the receipt said for this line. */
   header?: ReactNode;
+  /** Under the boxes: what the receipt's review has to say about them. */
+  footer?: ReactNode;
+  /** A line of the paper has no X: it is settled, not removed. */
+  hideRemove?: boolean;
 }) {
   const { tr } = useLocale();
   const words = useStockWords();
@@ -812,16 +824,18 @@ export function LineEditor({
         <Field label={words.item} style={{ marginBlockEnd: 0, flex: 1, minInlineSize: 0 }} error={problem === 'ingredient' ? words.choose : undefined}>
           <Select value={line.ingredientId} disabled={busy} onChange={onChoose} options={options} />
         </Field>
-        <Button
-          kind="ghost"
-          size="sm"
-          icon="x"
-          disabled={busy || !removable}
-          aria-label={tr('ws.manager.stock.goodsIn.removeLine', { n: fmt.num(index + 1) })}
-          title={tr('ws.manager.stock.goodsIn.removeLine', { n: fmt.num(index + 1) })}
-          onClick={onRemove}
-          style={{ marginBlockEnd: 'var(--tp-sp-1)' }}
-        />
+        {!hideRemove && (
+          <Button
+            kind="ghost"
+            size="sm"
+            icon="x"
+            disabled={busy || !removable}
+            aria-label={tr('ws.manager.stock.goodsIn.removeLine', { n: fmt.num(index + 1) })}
+            title={tr('ws.manager.stock.goodsIn.removeLine', { n: fmt.num(index + 1) })}
+            onClick={onRemove}
+            style={{ marginBlockEnd: 'var(--tp-sp-1)' }}
+          />
+        )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(9.5rem, 1fr))', gap: 'var(--tp-sp-2)', alignItems: 'start' }}>
         <Field label={withUnit(tr('ws.manager.stock.goodsIn.received'))} required style={{ marginBlockEnd: 0 }} error={problem === 'received' ? tr('ws.manager.stock.goodsIn.problem.received') : undefined}>
@@ -878,6 +892,7 @@ export function LineEditor({
           />
         </Field>
       </div>
+      {footer}
     </li>
   );
 }

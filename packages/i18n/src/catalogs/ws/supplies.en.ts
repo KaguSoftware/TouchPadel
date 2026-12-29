@@ -59,6 +59,7 @@ export const suppliesEn = {
     receiveDisabled: {
       switchedOff: 'Mark the switched-off lines checked first.',
       invalid: 'Fix the amounts marked in red first.',
+      double: 'Say first whether it is the receipt that is already in stock.',
     },
     receivedToast: 'Received. Stock is updated.',
     ingredientSwitchedOff: 'An ingredient on this purchase was switched off. Mark that line checked, then receive the rest.',
@@ -77,6 +78,10 @@ export const suppliesEn = {
     newProductApprove: 'Approve and add',
     newProductDone: '{name} is now a shop product and its stock is in the shop store.',
     acknowledgedToast: 'Marked checked.',
+    // 0462: a scanned receipt already put the same shopping into stock.
+    doubleDifferent: 'This is different shopping',
+    doubleClose: 'It is the same: close it, add nothing to stock',
+    doubleClosed: 'Purchase closed. Nothing went into stock a second time.',
     confirmSwitchedOffTitle: 'Mark {name} checked?',
     confirmSwitchedOffBody: 'It will not go into stock, and this cannot be undone.',
     doneTitle: 'Already done',

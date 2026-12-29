@@ -4,7 +4,16 @@ import {
   conversion,
   conversionOf,
   printedPack,
-  unitLooksWrong,
+  costCheck,
+  itemName,
+  newItemFrom,
+  notStockLines,
+  notStockTotal,
+  parsePaid,
+  readBooked,
+  reviewProblem,
+  sameNamed,
+  stockDrafts,
   confirmLines,
   draftFromLine,
   draftsTotal,
@@ -15,6 +24,7 @@ import {
   readUnit,
   totalOff,
   type ReceiptLine,
+  type ReviewDraft,
   type StockIngredient,
 } from './receiptLogic';
 
@@ -38,6 +48,7 @@ const line = (over: Partial<ReceiptLine>): ReceiptLine => ({
   ingredient_id: 'milk',
   match_source: 'trigram',
   confidence: 0.8,
+  not_stock: false,
   ...over,
 });
 
@@ -145,15 +156,61 @@ describe('a read line into a draft', () => {
     expect(printedPack('wax 3')).toEqual({ measure: null, count: null });
   });
 
-  it('flags a cost that looks like a unit mix-up', () => {
-    // Sugar usually 2 IQD a gram: 2,000 a gram means a kg was read as a gram.
-    expect(unitLooksWrong(2000, sugar)).toBe(true);
-    expect(unitLooksWrong(0.002, sugar)).toBe(true);
-    expect(unitLooksWrong(2.4, sugar)).toBe(false);
-    // An egg usually 200: 6,000 an egg means a box was read as one egg.
-    expect(unitLooksWrong(6000, eggs)).toBe(true);
-    expect(unitLooksWrong(null, sugar)).toBe(false);
-    expect(unitLooksWrong(5, syrup)).toBe(false); // no usual price to compare with
+  it('a sack of 25 kg is 25 kg, not 25 sacks of it', () => {
+    const flour: StockIngredient = { id: 'flour', unit: 'g', pack_size: 1000, pack_cost_iqd: 1500 };
+    const oil: StockIngredient = { id: 'oil', unit: 'ml', pack_size: null, pack_cost_iqd: null };
+    // Each of these came to twelve to twenty-five times too much before (found 2026-12-29).
+    expect(baseQty(1, 'كيس', sugar, 'سكر كيس 25 كيلو')).toBe(25_000);
+    expect(baseQty(2, 'bag', flour, 'Flour bag 25 kg')).toBe(50_000);
+    expect(baseQty(1, 'كرتون', milk, 'حليب كرتون 12 لتر')).toBe(12_000);
+    expect(baseQty(1, 'تنكة', oil, 'زيت تنكة 16 لتر')).toBe(16_000);
+    // A carton that says both how many and how big still multiplies them.
+    expect(baseQty(2, 'كرتون', milk, 'حليب كرتون 12 × 1 لتر')).toBe(24_000);
+    expect(baseQty(1, 'كرتون', syrup, 'سيروب كرتون 6 × 750 مل')).toBe(4500);
+    expect(printedPack('سكر كيس 25 كيلو')).toEqual({ measure: { kind: 'g', size: 25_000 }, count: null });
+    expect(printedPack('بيض طبقة 30')).toEqual({ measure: null, count: 30 });
+  });
+
+  it('the reader puts the weight\'s unit beside the number of sacks: still sacks', () => {
+    const flour: StockIngredient = { id: 'flour', unit: 'g', pack_size: 1000, pack_cost_iqd: 1500 };
+    expect(baseQty(2, 'كيلو', flour, 'كيس طحين 25 كيلو')).toBe(50_000);
+    expect(conversionOf('كيلو', flour, 'كيس طحين 25 كيلو', 2)).toEqual({ how: 'packs', factor: 25_000, printed: true });
+    // The weight itself, one sack's or two's, is the weight.
+    expect(baseQty(25, 'كيلو', flour, 'كيس طحين 25 كيلو')).toBe(25_000);
+    expect(baseQty(50, 'كيلو', flour, 'كيس طحين 25 كيلو')).toBe(50_000);
+    expect(baseQty(1, 'لتر', milk, 'حليب 1 لتر × 12')).toBe(12_000);
+    expect(baseQty(12, 'لتر', milk, 'حليب 1 لتر × 12')).toBe(12_000);
+    expect(baseQty(12, 'L', milk, 'Milk 1L')).toBe(12_000);
+  });
+
+  it('knows how Iraqi suppliers write cartons, cans, sacks and jerrycans', () => {
+    for (const w of ['كارتون', 'کارتون', 'كارتونة', 'كاتون', 'گونية', 'كونية', 'بوكس', 'باكت', 'پاكيت', 'دبة', 'جليكان', 'گالون', 'bucket']) {
+      expect(readUnit(w), w).toBe('pack');
+    }
+    for (const w of ['قوطية', 'قواطي', 'شيشة', 'رول', 'jar', 'tin']) expect(readUnit(w), w).toBe('count');
+    const pepsi: StockIngredient = { id: 'pepsi', unit: 'pc', pack_size: 24, pack_cost_iqd: null };
+    expect(baseQty(3, 'كارتون', pepsi, 'بيبسي')).toBe(72);
+    expect(baseQty(24, 'قوطية', pepsi, 'بيبسي')).toBe(24);
+    // Counted by the tin itself, as its name says; another item's tin is not guessed.
+    const cream: StockIngredient = { id: 'cream', unit: 'pc', pack_size: null, pack_cost_iqd: null, name_en: 'Liquid cream (pack)', name_ar: 'كريمة سائلة (علبة)' };
+    expect(baseQty(6, 'علبة', cream, 'كريمة سائلة')).toBe(6);
+    expect(baseQty(6, 'علبة', { ...cream, name_ar: 'كريمة سائلة', name_en: 'Liquid cream' }, 'كريمة سائلة')).toBeNull();
+  });
+
+  it('compares a cost with the last one paid, else the pack price', () => {
+    const last = new Map([['sugar', 2]]);
+    // A kg read as a gram, an egg priced as its box: far off, the manager has to say so.
+    expect(costCheck(2000, sugar, last)).toMatchObject({ usual: 2, from: 'last', ratio: 1000, mustConfirm: true });
+    expect(costCheck(6000, eggs)).toMatchObject({ usual: 200, from: 'pack', mustConfirm: true });
+    expect(costCheck(1, sugar, last)).toMatchObject({ ratio: 0.5, mustConfirm: true });
+    // A real rise is shown, not held.
+    expect(costCheck(2.5, sugar, last)).toMatchObject({ ratio: 1.25, mustConfirm: false });
+    expect(costCheck(2.2, sugar, last)).toBeNull();
+    // The last price wins over the pack price; with neither there is nothing to say.
+    expect(costCheck(1500, eggs, new Map([['eggs', 1400]]))).toBeNull();
+    expect(costCheck(5, syrup)).toBeNull();
+    expect(costCheck(null, sugar, last)).toBeNull();
+    expect(costCheck(0, sugar, last)).toBeNull();
   });
 
   it('costs per base unit from the printed total, else the pack price, else blank', () => {
@@ -173,14 +230,23 @@ describe('a read line into a draft', () => {
     expect(matchTone(line({ confidence: 0.72 }))).toBe('sure');
     expect(matchTone(line({ confidence: 0.5 }))).toBe('check');
     expect(matchTone(line({ ingredient_id: null, match_source: 'none' }))).toBe('none');
+    // A word the item's name does not have is the one to look at, however well the rest scores.
+    const at = (text_read: string, name_en: string, name_ar: string) => matchTone(line({ text_read, confidence: 0.9 }), { name_en, name_ar });
+    expect(at('سيروب فانيلا', 'Vanilla', 'فانيلا')).toBe('check');
+    expect(at('سيروب فانيلا 1 لتر', 'vanilla syrup', 'سيروب فانلا')).toBe('sure');
+    expect(at('طحين كيس 25 كيلو', 'Flour', 'طحين')).toBe('sure');
+    expect(at('Whole milk 1L', 'milk', 'حليب كامل الدسم')).toBe('check');
+    expect(at('السكر الابيض', 'White sugar', 'سكر أبيض')).toBe('sure');
+    expect(at('ريد بول 24 قوطية', 'Red Bull (can)', 'ريد بول (قوطية)')).toBe('sure');
   });
 });
 
 describe('totals and the confirm payload', () => {
+  const base = { notStock: false, costOkFor: null };
   const drafts = [
-    { key: 'a', lineId: 'l1', ingredientId: 'milk', qtyExpected: '', qtyReceived: '12000', unitCostIqd: '1.5', expiryDate: '' },
-    { key: 'b', lineId: null, ingredientId: 'sugar', qtyExpected: '', qtyReceived: '5000', unitCostIqd: '2', expiryDate: '2027-01-01' },
-    { key: 'c', lineId: null, ingredientId: '', qtyExpected: '', qtyReceived: 'x', unitCostIqd: '', expiryDate: '' },
+    { ...base, key: 'a', lineId: 'l1', ingredientId: 'milk', qtyExpected: '', qtyReceived: '12000', unitCostIqd: '1.5', expiryDate: '' },
+    { ...base, key: 'b', lineId: null, ingredientId: 'sugar', qtyExpected: '', qtyReceived: '5000', unitCostIqd: '2', expiryDate: '2027-01-01' },
+    { ...base, key: 'c', lineId: null, ingredientId: '', qtyExpected: '', qtyReceived: 'x', unitCostIqd: '', expiryDate: '' },
   ];
   it('adds up the drafts and compares them with the receipt', () => {
     expect(draftsTotal(drafts)).toBe(28000);
@@ -192,6 +258,87 @@ describe('totals and the confirm payload', () => {
     expect(confirmLines(drafts.slice(0, 2))).toEqual([
       { line_id: 'l1', ingredient_id: 'milk', qty_received: 12000, unit_cost_iqd: 1.5, expiry_date: null },
       { line_id: null, ingredient_id: 'sugar', qty_received: 5000, unit_cost_iqd: 2, expiry_date: '2027-01-01' },
+    ]);
+  });
+});
+
+describe('nothing on the paper is lost', () => {
+  const today = '2026-12-29';
+  const draft = (over: Partial<ReviewDraft>): ReviewDraft => ({
+    key: 'k', lineId: 'l1', ingredientId: '', qtyExpected: '', qtyReceived: '', unitCostIqd: '', expiryDate: '', notStock: false, costOkFor: null, ...over,
+  });
+  it('a read line that matched nothing holds the receipt until it is matched or said not to be stock', () => {
+    expect(reviewProblem(draft({}), today, null)).toBe('unmatched');
+    expect(reviewProblem(draft({ notStock: true }), today, null)).toBeNull();
+    // A line the manager added and left empty is only empty.
+    expect(reviewProblem(draft({ lineId: null }), today, null)).toBeNull();
+    expect(reviewProblem(draft({ ingredientId: 'sugar' }), today, sugar)).toBe('received');
+    expect(reviewProblem(draft({ ingredientId: 'sugar', qtyReceived: '5' }), today, sugar)).toBe('cost');
+  });
+  it('a cost far from the last one holds it until the manager says that very cost is right', () => {
+    const last = new Map([['sugar', 2]]);
+    const d = draft({ ingredientId: 'sugar', qtyReceived: '5', unitCostIqd: '2000' });
+    expect(reviewProblem(d, today, sugar, last)).toBe('price');
+    expect(reviewProblem({ ...d, costOkFor: '2000' }, today, sugar, last)).toBeNull();
+    expect(reviewProblem({ ...d, costOkFor: '2000', unitCostIqd: '3000' }, today, sugar, last)).toBe('price');
+  });
+  it('splits the drafts into stock and not stock, and counts both against the paper', () => {
+    const ds = [
+      draft({ key: 'a', lineId: 'a', ingredientId: 'sugar', qtyReceived: '1', unitCostIqd: '2' }),
+      draft({ key: 'b', lineId: 'b', notStock: true }),
+      draft({ key: 'c', lineId: null }),
+    ];
+    expect(stockDrafts(ds).map((d) => d.key)).toEqual(['a']);
+    expect(notStockLines(ds)).toEqual(['b']);
+    expect(notStockTotal(ds, [line({ id: 'a' }), line({ id: 'b', line_total_iqd_read: 3000 })])).toBe(3000);
+  });
+});
+
+describe('a new item from a line', () => {
+  it('takes the name out of the wording, and the pack and its price from the line', () => {
+    expect(itemName('سكر كيس 25 كيلو')).toBe('سكر');
+    expect(itemName('Paper cups 8oz x50')).toBe('Paper cups oz');
+    expect(itemName('24')).toBe('24');
+    expect(newItemFrom(line({ text_read: 'سيروب بندق 750 مل', unit_read: 'شيشة', qty_read: 6, line_total_iqd_read: 90_000 }))).toEqual({
+      nameEn: '', nameAr: 'سيروب بندق', unit: 'ml', packSize: '750', packCost: 15_000,
+    });
+    expect(newItemFrom(line({ text_read: 'Croissant box x12', unit_read: 'box', qty_read: 2, line_total_iqd_read: 24_000 }))).toEqual({
+      nameEn: 'Croissant', nameAr: '', unit: 'pc', packSize: '12', packCost: 12_000,
+    });
+    // Bought by weight: no pack, so no pack price.
+    expect(newItemFrom(line({ text_read: 'لوز', unit_read: 'كيلو', qty_read: 3, line_total_iqd_read: 45_000 }))).toEqual({
+      nameEn: '', nameAr: 'لوز', unit: 'g', packSize: '', packCost: null,
+    });
+  });
+  it('finds an item that already has the name', () => {
+    const items = [{ name_en: 'Sugar', name_ar: 'سكّر' }];
+    expect(sameNamed(items, '', 'سكر')).toBe(items[0]);
+    expect(sameNamed(items, 'sugar ', '')).toBe(items[0]);
+    expect(sameNamed(items, 'Brown sugar', '')).toBeNull();
+    expect(sameNamed(items, '', '')).toBeNull();
+  });
+});
+
+describe('the payment', () => {
+  it('takes whole dinars only', () => {
+    expect(parsePaid('67000')).toBe(67_000);
+    expect(parsePaid('67,000')).toBe(67_000);
+    for (const bad of ['', '0', '-5', '1.5', 'abc', '1000000001']) expect(parsePaid(bad), bad).toBeNull();
+  });
+  it('reads what the server says about money, doubles and booked receipts', () => {
+    const d = readReceiptDetail({
+      id: 'r1', status: 'read', safe_balance_iqd: 5000, last_costs: { sugar: { cost: '2.5' }, x: { cost: 0 }, y: 3 },
+      doubles: [{ kind: 'purchase', id: 'p1', booked: true, at: 'T', name: 'Shop', total_iqd: 9 }, { nope: 1 }], paid_from: 'pocket', lines: [],
+    });
+    expect(d?.safe_balance_iqd).toBe(5000);
+    expect([...d!.last_costs]).toEqual([['sugar', 2.5]]);
+    expect(d?.doubles).toEqual([{ kind: 'purchase', id: 'p1', booked: true, at: 'T', name: 'Shop', total_iqd: 9 }]);
+    expect(d?.paid_from).toBeNull();
+    // A server older than 0460 says none of it.
+    expect(readReceiptDetail({ id: 'r1', status: 'read', lines: [] })).toMatchObject({ safe_balance_iqd: null, doubles: [] });
+    expect(readBooked(null)).toEqual([]);
+    expect(readBooked({ receipts: [{ id: 'r', owed: true, paid_from: 'later', total_iqd: '100', line_count: 2, confirmed_at: 'T' }, {}] })).toEqual([
+      { id: 'r', supplier_name: null, confirmed_at: 'T', confirmed_by_name: null, total_iqd: 100, paid_from: 'later', owed: true, line_count: 2 },
     ]);
   });
 });

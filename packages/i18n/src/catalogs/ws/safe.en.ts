@@ -156,6 +156,7 @@ export const safeEn = {
       wage: 'Wages',
       wage_advance: 'Wages',
       coach_pay: 'Coach pay',
+      receipt: 'Goods in, Done receipts',
     },
     void: {
       action: 'Take back',
