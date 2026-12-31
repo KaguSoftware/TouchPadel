@@ -1,4 +1,4 @@
-name: DB backup
+name: DB backup (weekly)
 
 # A full copy of the hosted Supabase database: structure, data, logins, access
 # rules and scheduled jobs. It only reads. Not in it: uploaded files (Storage),
@@ -15,11 +15,14 @@ name: DB backup
 # It connects with PROJECT_REF and SUPABASE_DB_PASSWORD alone, so an expired
 # SUPABASE_ACCESS_TOKEN does not stop it.
 
+# When a run fails, GitHub emails whoever last changed the schedule below.
+
 on:
+  schedule:
+    # Mondays 00:17 UTC = 03:17 in Istanbul and Baghdad. Off the full hour, when
+    # GitHub delays or drops scheduled runs most.
+    - cron: '17 0 * * 1'
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-vtr53w]
-    paths: ['.github/workflows/db-backup.yml', 'packages/db/scripts/backup/**']
 
 concurrency:
   group: db-backup
@@ -90,7 +93,7 @@ jobs:
           name: ${{ env.NAME }}
           path: ${{ runner.temp }}/sealed/*.age
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90 # the most GitHub allows here: about 13 weekly copies
           compression-level: 0
 
       # Into an empty database on this machine, which is thrown away afterwards.

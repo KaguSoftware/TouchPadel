@@ -21,6 +21,12 @@ sed 's/"//g' "$dir/tables.txt" | sort > "$work/expected.txt"
 missing="$(comm -13 "$work/names.txt" "$work/expected.txt")"
 [ -z "$missing" ] || { echo "::error::Tables missing from the backup: $(echo $missing)"; exit 1; }
 
+# The money records by name: renaming one must not drop it from the backup unseen.
+for t in payments refunds audit_log stock_movements sync_replays; do
+  grep -qx "public.$t" "$work/names.txt" || { echo "::error::public.$t is not in the backup"; exit 1; }
+done
+echo "Payments, refunds, audit log, stock movements and sync replays are in the backup"
+
 while read -r t; do echo "select '$t|' || count(*) from \"${t%%.*}\".\"${t#*.}\";"; done < "$work/names.txt" > "$work/count.sql"
 q -f "$work/count.sql" | sort > "$work/restored.txt"
 if ! diff "$work/saved.txt" "$work/restored.txt" > "$work/diff.txt"; then
