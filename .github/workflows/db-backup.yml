@@ -96,6 +96,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/copy/supabase"
           printf 'project_id = "restore"\n[db]\nport = 54322\nmajor_version = 17\n' > "$RUNNER_TEMP/copy/supabase/config.toml"
           supabase --workdir "$RUNNER_TEMP/copy" db start > /dev/null 2>&1
+          DB_URL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres \
+            bash packages/db/scripts/backup/fit-platform.sh "$RUNNER_TEMP/plain/$NAME"
           export DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
           bash packages/db/scripts/backup/restore.sh "$RUNNER_TEMP/plain/$NAME"
           bash packages/db/scripts/backup/verify.sh "$RUNNER_TEMP/plain/$NAME" | tee -a "$GITHUB_STEP_SUMMARY"
