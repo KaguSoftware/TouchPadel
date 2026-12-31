@@ -496,6 +496,7 @@
     "coach_slug_free": "excluded: service_role only — the first free share-link name for a coach (coach_slugs migration), called by the coaches_slug trigger, never by a client",
     "coach_slug_ok": "excluded: service_role only — the coach share-link name rule behind the coaches_slug_chk CHECK (coach_slugs migration), never called by a client",
     "coach_staff_scope": "excluded: service_role only — whether a manager works at one of a coach’s branches (coaching_admin migration), never called by a client",
+    "coach_stamp_sign_in": "excluded: service_role only — the trigger that marks a coach’s sign-in so the phone opens the coach’s app (0460), never called by a client",
     "coach_statement_approve": "excluded: a coach’s pay, money about a named person (C-28, R42): kept away from the owner assistant and every LLM, like salary_deductions; a manager approves it in Coach pay",
     "coach_statement_build": "excluded: service_role only — the monthly coach statement builder (coach_statements migration), run by tp_coach_statements and the approve path",
     "coach_statement_detail": "excluded: a coach’s pay, money about a named person (C-28, R42): kept away from the owner assistant and every LLM, like salary_deductions; one statement and its lines, read in Coach pay",

@@ -24,8 +24,8 @@ is a line in that file.
     `set_my_coach_lesson_types`); **`app.coach_profile_missing` is the one list of what a profile
     lacks**, for the phone and the operator alike. 0460 **holds `coach_me` and
     `coach_accept_public`** (0282, 0283 no longer) and adds the storage policy
-    `menu_media_coach_insert`. It stamps `app_metadata.coach` on the coaches there already: the stamp
-    only tells the phone to read `coach_me` and show the coach's tabs, never a right.
+    `menu_media_coach_insert`. The trigger `coaches_stamp_sign_in` puts `app_metadata.coach` on every
+    coach's sign-in, however the coach was made: the stamp only tells the phone to read `coach_me` and show the coach's tabs, never a right.
   - 0461: `coach_students` (a coach's typed list; it names no account on purpose, R54) and
     `lesson_link_waiting`, called at the end of `phone_claim_internal`: a number confirmed by code
     collects every place typed with it, except those answered "Not me"

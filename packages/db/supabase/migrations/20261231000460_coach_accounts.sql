@@ -656,19 +656,35 @@ begin
 end $menu_media_coach_0460$;
 
 -- ===========================================================================
--- 7. The coaches made before this carry the stamp too
+-- 7. Every coach's sign-in carries the stamp
 -- ===========================================================================
 -- app_metadata.coach is how the phone knows, from the session alone, to open
--- the coach's app and to ask coach_me; coach-admin sets it on every coach it
--- makes. It opens nothing on the server: every coach RPC reads coaches.
+-- the coach's app and to ask coach_me. It opens nothing on the server: every
+-- coach RPC reads coaches. coach-admin sets it on the sign-in it makes; the
+-- trigger covers the other ways in (coach_promote, an account merge that moves
+-- the coach). It is never taken off: a retired coach's coach_me answers so, and
+-- a coach who comes back has it already.
+create or replace function app.coach_stamp_sign_in() returns trigger
+language plpgsql security definer set search_path = public as $coach_stamp_sign_in_0460$
+begin
+  update auth.users u
+     set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb) || '{"coach": true}'::jsonb
+   where u.id = new.profile_id
+     and coalesce(u.raw_app_meta_data->>'coach', '') <> 'true';
+  return null;
+end $coach_stamp_sign_in_0460$;
+revoke all on function app.coach_stamp_sign_in() from public, anon, authenticated;
+
+drop trigger if exists coaches_stamp_sign_in on coaches;
+create trigger coaches_stamp_sign_in
+  after insert or update of profile_id on coaches
+  for each row execute function app.coach_stamp_sign_in();
+
+-- The coaches made before this, the retired ones too.
 do $stamp_coaches_0460$
 begin
   update auth.users u
-     set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb) || '{"coach": true}'::jsonb,
-         updated_at = now()
-   where u.id in (select c.profile_id from coaches c
-                   where c.profile_id is not null and c.status <> 'retired')
+     set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb) || '{"coach": true}'::jsonb
+   where u.id in (select c.profile_id from coaches c where c.profile_id is not null)
      and coalesce(u.raw_app_meta_data->>'coach', '') <> 'true';
-exception when insufficient_privilege then
-  raise notice 'cannot stamp app_metadata.coach as %', current_user;
 end $stamp_coaches_0460$;

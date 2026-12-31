@@ -19,6 +19,9 @@ type Json = Record<string, unknown>;
 const REG = (label: string, profile: string, actor: string, venue = 'v') =>
   `select pg_temp.e('${label}', null, $q$select app.coach_register({{${profile}}}::uuid, {{${venue}}}::uuid, {{${actor}}}::uuid)$q$);`;
 
+const STAMP = (label: string, who: string) =>
+  R(label, `select coalesce(u.raw_app_meta_data->'coach', 'null'::jsonb) from auth.users u where u.id = {{${who}}}`);
+
 const PHOTO = "'coaches/' || {{folder}} || '/me.jpg'";
 
 const BODY: string[] = [
@@ -28,6 +31,7 @@ const BODY: string[] = [
   `select pg_temp.guest('gc', '{"phone": null}');`,
   `select pg_temp.guest('gd');`,
   `select pg_temp.guest('plain');`,
+  `select pg_temp.guest('moved');`,
   `select pg_temp.lt('p1', 'private');`,
   `select pg_temp.lt('p2', 'group');`,
   `select pg_temp.lt('off', 'private', 'v', '{"is_active": false}');`,
@@ -86,6 +90,15 @@ const BODY: string[] = [
   X(`update coaches set status = 'retired', retired_at = now() where id = {{coach}}::uuid`),
   REG('revived', 'gc', 'owner'),
   E('me_back', 'gc', `select app.coach_me()`),
+
+  // ── the sign-in's stamp, whatever made the coach ────────────────────────
+  STAMP('stamp_made', 'gc'),
+  STAMP('stamp_before', 'plain'),
+  E('promoted', 'manager', `select app.coach_promote({{plain}}::uuid, 'Lina', 'لينا', '', '', null, array[{{v}}]::uuid[])`),
+  STAMP('stamp_promoted', 'plain'),
+  // What an account merge does: the coach moves to the account that stays.
+  X(`update coaches set profile_id = {{moved}} where profile_id = {{plain}}`),
+  STAMP('stamp_moved', 'moved'),
 ];
 
 describe.skipIf(!docker)('0460 coach accounts, one transaction', () => {
@@ -105,6 +118,14 @@ describe.skipIf(!docker)('0460 coach accounts, one transaction', () => {
     expect(data(r, 'made')).toMatchObject({ status: 'active', revived: false });
     expect(code(r, 'again')).toBe(`ALREADY_COACH:${data<Json>(r, 'made').coach_id}`);
     expect(data(r, 'by_owner')).toMatchObject({ status: 'active' });
+  });
+
+  it('stamps the sign-in of every coach, so the phone opens the coach’s app', () => {
+    expect(data(r, 'stamp_made')).toBe(true);
+    expect(data(r, 'stamp_before')).toBeNull();
+    expect(data(r, 'promoted')).toMatchObject({ status: 'active' });
+    expect(data(r, 'stamp_promoted')).toBe(true);
+    expect(data(r, 'stamp_moved')).toBe(true);
   });
 
   it('starts empty, hidden from guests, and says everything that is missing', () => {
