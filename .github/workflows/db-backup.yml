@@ -1,0 +1,105 @@
+name: DB backup
+
+# A full copy of the hosted Supabase database: structure, data, logins, access
+# rules and scheduled jobs. It only reads. Not in it: uploaded files (Storage),
+# vault secrets (names only) and edge functions (they are in this repository).
+#
+# This repository is public, and so are its artifacts and logs. The copy is
+# therefore encrypted before upload, to a key whose private half is NOT in
+# GitHub (the owner holds it; without it a backup cannot be opened), and the
+# steps print totals and error codes, never contents.
+#
+# To open one: age -d -i <key file> -o backup.tar.gz <file>.age
+# To restore:  packages/db/scripts/backup/restore.sh, into a new, empty project.
+#
+# It connects with PROJECT_REF and SUPABASE_DB_PASSWORD alone, so an expired
+# SUPABASE_ACCESS_TOKEN does not stop it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-vtr53w]
+    paths: ['.github/workflows/db-backup.yml', 'packages/db/scripts/backup/**']
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AGE_RECIPIENT: age1w6zst5teqqu3slmscx5ktdlcnhce9ng8zy6ddx6l9n7nzhg33egq0vh826
+
+jobs:
+  backup:
+    name: Copy, encrypt, prove it restores
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@v1
+        with:
+          # Keep equal to the other workflows (audit S9 pin).
+          version: 2.116.0
+
+      - name: Install age
+        run: sudo apt-get install -y -qq age > /dev/null
+
+      - name: Find the database
+        env:
+          PROJECT_REF: ${{ secrets.PROJECT_REF }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$PROJECT_REF" ] && [ -n "$PGPASSWORD" ] || { echo "::error::PROJECT_REF or SUPABASE_DB_PASSWORD is not set"; exit 1; }
+          encoded="$(jq -rn 'env.PGPASSWORD | @uri')"
+          echo "::add-mask::$encoded"
+          # The session pooler: GitHub's machines cannot reach the direct host (IPv6 only).
+          for n in 0 1; do
+            host="aws-$n-eu-central-1.pooler.supabase.com"
+            if answer="$(PGCONNECT_TIMEOUT=15 psql "postgresql://postgres.$PROJECT_REF@$host:5432/postgres?sslmode=require" -X -qAtw -c 'show server_version' 2>&1)"; then
+              echo "Connected through $host, Postgres $answer"
+              echo "DB_URL=postgresql://postgres.$PROJECT_REF:$encoded@$host:5432/postgres" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "$host: $answer"
+          done
+          echo "::error::Could not connect to the hosted database"; exit 1
+
+      - name: Copy the database
+        run: |
+          set -euo pipefail
+          name="touchpadel-$(date -u +%Y-%m-%dT%H%MZ)"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/plain"
+          bash packages/db/scripts/backup/dump.sh "$RUNNER_TEMP/plain/$name" 2>&1 | grep -vE 'detail:|hint:|warning:'
+          mkdir "$RUNNER_TEMP/sealed"
+          tar -C "$RUNNER_TEMP/plain" -cz "$name" | age -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/sealed/$name.tar.gz.age"
+          ls -lh "$RUNNER_TEMP/sealed"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ runner.temp }}/sealed/*.age
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      # Into an empty database on this machine, which is thrown away afterwards.
+      - name: Restore it and compare
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/copy/supabase"
+          printf 'project_id = "restore"\n[db]\nport = 54322\nmajor_version = 17\n' > "$RUNNER_TEMP/copy/supabase/config.toml"
+          supabase --workdir "$RUNNER_TEMP/copy" db start > /dev/null 2>&1
+          export DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          bash packages/db/scripts/backup/restore.sh "$RUNNER_TEMP/plain/$NAME"
+          bash packages/db/scripts/backup/verify.sh "$RUNNER_TEMP/plain/$NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the unencrypted copy
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/plain"
