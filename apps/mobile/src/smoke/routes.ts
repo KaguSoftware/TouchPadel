@@ -62,6 +62,11 @@ export const SMOKE_ROUTES: readonly SmokeRoute[] = [
   // The Club tab (2026-10-19): member card or café menu, cased by cafe.smoke.test.tsx. Its
   // primary is the switch between them.
   { file: '(tabs)/club.tsx', route: 'club', primary: 'club.view' },
+  // The coach's own tabs (Kemal, 2026-12-31), cased by coachApp.smoke.test.tsx. The
+  // first two hold a coach-mode page (its ids and actions are cased there).
+  { file: '(tabs)/coach-students.tsx', route: 'coach-students', primary: 'coach-students.title' },
+  { file: '(tabs)/coach-times.tsx', route: 'coach-times', primary: 'coach-times.title' },
+  { file: '(tabs)/coach-account.tsx', route: 'coach-account', primary: 'coach-account.play' },
   { file: 'ranks-report.tsx', route: 'ranks-report', primary: 'ranks-report.submit' },
   // ── booking ───────────────────────────────────────────────────────────────
   // My reservations, a page off Profile since 2026-11-12 (it was the bar's first tab).
@@ -384,6 +389,21 @@ export const SMOKE_ROUTES: readonly SmokeRoute[] = [
     todo: 'an expo-router Stack layout renders only inside a live router, which Node has not got',
   },
   { file: '(coach-mode)/coach-mode.tsx', route: 'coach-mode', primary: 'coach-mode.schedule' },
+  {
+    file: '(coach-mode)/coach-mode-profile.tsx',
+    route: 'coach-mode-profile',
+    primary: 'coach-mode-profile.save',
+  },
+  {
+    file: '(coach-mode)/coach-mode-requests.tsx',
+    route: 'coach-mode-requests',
+    primary: 'coach-mode-requests.list',
+  },
+  {
+    file: '(coach-mode)/coach-mode-students.tsx',
+    route: 'coach-mode-students',
+    primary: 'coach-mode-students.add',
+  },
   {
     file: '(coach-mode)/coach-mode-hours.tsx',
     route: 'coach-mode-hours',

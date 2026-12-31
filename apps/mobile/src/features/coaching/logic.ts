@@ -1069,16 +1069,6 @@ export function effectiveChoice(mode: LessonPaymentMode, picked: PaymentChoice):
 
 // ── Intents (guest.md §4.7.4) ───────────────────────────────────────────────
 
-export function privateIntent(args: {
-  coachId: string;
-  lessonTypeId: string;
-  startAt: string;
-  partySize: number;
-  mode: PaymentChoice;
-}): string {
-  return `private:${args.coachId}|${args.lessonTypeId}|${args.startAt}|${args.partySize}|${args.mode}`;
-}
-
 export function joinIntent(lessonId: string, mode: PaymentChoice): string {
   return `join:${lessonId}|${mode}`;
 }
@@ -1263,6 +1253,47 @@ export function lowestOfferPrice(
     if (low === null || offer.priceIqd < low) low = offer.priceIqd;
   }
   return low;
+}
+
+/** One lesson of a coach at a branch, with what a student pays for it. */
+export interface CoachPriceRow {
+  type: PublicLessonType;
+  priceIqd: number | null;
+}
+
+/**
+ * Every lesson a coach offers at a branch, private first, with this coach's own
+ * price (the one coaching_public already shows every player), for the coach's
+ * app. A lesson of a kind this build does not know is left out.
+ */
+export function coachPriceRows(
+  coach: Pick<PublicCoach, 'offers'>,
+  types: readonly PublicLessonType[],
+  venueId: string,
+): CoachPriceRow[] {
+  return coach.offers
+    .flatMap((o) => {
+      const type = o.venueId === venueId ? types.find((x) => x.id === o.lessonTypeId) : undefined;
+      return type?.kind ? [{ type, priceIqd: o.priceIqd }] : [];
+    })
+    .sort(
+      (a, b) =>
+        LESSON_KINDS.indexOf(a.type.kind!) - LESSON_KINDS.indexOf(b.type.kind!) ||
+        a.type.sortOrder - b.type.sortOrder,
+    );
+}
+
+/** By name, so no coach is ranked, with the reader's own card last. */
+export function coachesByName(
+  coaches: readonly PublicCoach[],
+  ownId: string | null,
+  locale: Locale,
+): PublicCoach[] {
+  return [...coaches].sort(
+    (a, b) =>
+      Number(a.id === ownId) - Number(b.id === ownId) ||
+      displayCoachName(a, locale).localeCompare(displayCoachName(b, locale), locale),
+  );
 }
 
 /** The coaches teaching at a branch, in the venue's order. */

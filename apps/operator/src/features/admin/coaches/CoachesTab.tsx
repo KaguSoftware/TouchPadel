@@ -5,36 +5,46 @@
  * A row: the photo, the display name in the screen's language, the status
  * (Active / Paused / Retired), "Waiting for the coach to accept" while the
  * coach has not accepted a public profile (C-22, R61), "Account deleted"
- * (R63), branches, lesson types here, upcoming lessons, and "No hours yet".
+ * (R63), branches, lesson types here, upcoming lessons, "No hours yet", how
+ * many students they have and what their profile still lacks (0462:
+ * app.coach_directory). Above the list, how many coaches there are.
  * Retired coaches fold behind "Show retired coaches".
  */
 import { useState } from 'react';
-import { formatNumber, isolateLtr } from '@touch/i18n';
+import { countPhrase, formatNumber, isolateLtr } from '@touch/i18n';
 import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../components/ui';
 import { DataTable, EmptyState, StatusBadge, type Column } from '../../../components/kit';
-import type { AdminCoach, CoachesAdmin as CoachesAdminData } from '../../coaching/lessonPayloads';
+import { CoachMissingBadge, useCoachLabel } from '../../coaching/CoachProfileParts';
+import type {
+  AdminCoach,
+  CoachDirectory,
+  CoachesAdmin as CoachesAdminData,
+} from '../../coaching/lessonPayloads';
 import { useCoachingCaps } from '../../coaching/useCoaching';
 import { CoachBadges, CoachEditor, CoachPhoto, type TypesRefusal } from './CoachEditor';
-import { coachName, splitRetired } from './coachesLogic';
+import { splitRetired } from './coachesLogic';
 
 const K = 'ws.coaching.coachesAdmin';
 
 export function CoachesTab({
   data,
+  directory,
   selectedId,
   reachable,
   typesRefusal,
   onSelect,
-  onPromote,
+  onAdd,
   onMakeAgain,
 }: {
   data: CoachesAdminData;
+  /** Student counts and missing fields; null until read, or on a server without 0462. */
+  directory: CoachDirectory | null;
   selectedId: string | null;
   reachable: boolean;
   typesRefusal: TypesRefusal | null;
   onSelect: (coachId: string | null) => void;
-  onPromote: () => void;
+  onAdd: () => void;
   onMakeAgain: (c: AdminCoach) => void;
 }) {
   const { tr, locale } = useLocale();
@@ -44,6 +54,9 @@ export function CoachesTab({
   const [startEditing, setStartEditing] = useState(false);
   const { current, retired } = splitRetired(data.coaches);
   const selected = data.coaches.find((c) => c.coach_id === selectedId) ?? null;
+  const label = useCoachLabel();
+  const more = new Map((directory?.coaches ?? []).map((c) => [c.coach_id, c]));
+  const nameOf = (c: AdminCoach) => label(c, more.get(c.coach_id)?.email);
   // The coach being edited stays listed even when retired and folded.
   const rows = showRetired
     ? [...current, ...retired]
@@ -55,7 +68,7 @@ export function CoachesTab({
       key: 'photo',
       header: <span className="tp-sr-only">{tr(`${K}.columns.photo`)}</span>,
       width: '3.5rem',
-      render: (c) => <CoachPhoto path={c.photo_path} name={coachName(c, locale)} />,
+      render: (c) => <CoachPhoto path={c.photo_path} name={nameOf(c)} />,
     },
     {
       key: 'coach',
@@ -68,8 +81,9 @@ export function CoachesTab({
               color: c.status === 'retired' ? 'var(--tp-muted-fg)' : undefined,
             }}
           >
-            {coachName(c, locale)}
+            {nameOf(c)}
           </bdi>
+          <CoachMissingBadge missing={more.get(c.coach_id)?.missing ?? []} />
         </span>
       ),
     },
@@ -97,6 +111,18 @@ export function CoachesTab({
         render: (c) => (
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>{n(c.lesson_type_ids.length)}</span>
         ),
+      },
+      {
+        key: 'students',
+        header: tr(`${K}.columns.students`),
+        align: 'center',
+        width: '6.5rem',
+        render: (c) => {
+          const row = more.get(c.coach_id);
+          return (
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{row ? n(row.students) : '—'}</span>
+          );
+        },
       },
       {
         key: 'upcoming',
@@ -130,7 +156,7 @@ export function CoachesTab({
           <Button
             size="sm"
             icon="note"
-            aria-label={`${tr(`${K}.editor.edit`)}: ${coachName(c, locale)}`}
+            aria-label={`${tr(`${K}.editor.edit`)}: ${nameOf(c)}`}
             disabled={c.status === 'retired' || !caps.manageCoaches}
             onClick={(e) => {
               e.stopPropagation();
@@ -162,14 +188,28 @@ export function CoachesTab({
             body={tr(`${K}.emptyBody`)}
             action={
               caps.manageCoaches ? (
-                <Button kind="primary" icon="plus" onClick={onPromote}>
-                  {tr(`${K}.makeCoach`)}
+                <Button kind="primary" icon="plus" onClick={onAdd}>
+                  {tr(`${K}.addCoach`)}
                 </Button>
               ) : undefined
             }
           />
         ) : (
           <>
+            <p
+              data-testid="coaches.count"
+              style={{ margin: 0, fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}
+            >
+              <strong style={{ color: 'var(--tp-fg)' }}>
+                {countPhrase(`${K}.count`, directory?.coach_count ?? current.length, locale)}
+              </strong>
+              {directory && directory.incomplete_count > 0 && (
+                <>
+                  {' · '}
+                  {countPhrase(`${K}.incomplete`, directory.incomplete_count, locale)}
+                </>
+              )}
+            </p>
             <DataTable
               columns={columns}
               rows={rows}
@@ -202,6 +242,7 @@ export function CoachesTab({
         <CoachEditor
           key={selected.coach_id}
           coach={selected}
+          more={more.get(selected.coach_id) ?? null}
           data={data}
           reachable={reachable}
           typesRefusal={typesRefusal?.coachId === selected.coach_id ? typesRefusal : null}

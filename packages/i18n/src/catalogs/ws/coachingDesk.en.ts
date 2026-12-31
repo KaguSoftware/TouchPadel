@@ -311,6 +311,7 @@ export const coachingDeskEn = {
   // The court desk's Coaches tab (CoachesBoard.tsx, 0356): each coach's day and their free times.
   deskCoaches: {
     title: 'Coaches',
+    profile: 'Profile',
     lead: "Each coach's day: when they work, the lessons they already have and when they're free. Press a free time to book a lesson.",
     lessonType: 'Lesson type',
     legend: {
@@ -328,7 +329,7 @@ export const coachingDeskEn = {
     noPrivate: "Doesn't teach private lessons here.",
     newLesson: 'New lesson',
     none: 'No coaches at this branch yet.',
-    noneBody: 'Coaches are added under Courts › Coaches.',
+    noneBody: 'A manager adds coaches under Courts › Coaches.',
     closed: 'The club is closed this day.',
     off: "Lessons are switched off here. The desk can still book them, but guests can't see them yet.",
   },

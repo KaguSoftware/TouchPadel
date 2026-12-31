@@ -39,6 +39,7 @@ import {
   setOnlyPendingLesson,
   setOnlyPendingSlot,
 } from '../features/booking/pendingIntent';
+import { coachMeRaw, coachMeRetiredRaw } from '../test/coachFixtures';
 import { onlinePaymentsOnForFile } from '../test/onlinePaymentsEnv';
 
 onlinePaymentsOnForFile();
@@ -253,6 +254,101 @@ describe('the continuation after sign-in or a verified code', () => {
       expect(getPendingSlot()).toBeNull();
       expect(getPendingJoin()).toBeNull();
       expect(getPendingLesson()).toBeNull();
+    } finally {
+      screen.unmount();
+    }
+  });
+});
+
+/**
+ * A coach's first sign-in (0460): the office makes the account with an email
+ * and a password only. The `app_metadata.coach` stamp on the session is what
+ * decides whether anything is read at all.
+ */
+describe('the continuation for an account that coaches', () => {
+  const TABS = { method: 'dismissTo', arg: '/(tabs)' };
+
+  function signedIn(appMetadata: Record<string, unknown>, me: unknown, error: unknown = null) {
+    jest.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: { user: { id: UID, app_metadata: appMetadata } } },
+      error: null,
+    } as never);
+    const rpc = jest.fn((_name: string) => Promise.resolve({ data: me, error }));
+    Object.assign(supabase, { schema: () => ({ rpc }) });
+    return rpc;
+  }
+  const moves = () => routerState.calls;
+
+  it('opens the coach’s own profile over the tabs while something is missing', async () => {
+    account(VERIFIED);
+    const rpc = signedIn({ coach: true }, coachMeRaw({ missing: ['photo', 'consent'] }));
+    const screen = run();
+    try {
+      await waitFor(() =>
+        expect(moves()).toEqual([TABS, { method: 'push', arg: '/coach-mode-profile' }]),
+      );
+      expect(rpc.mock.calls.map((c) => c[0])).toEqual(['coach_me']);
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('asks for the phone, name and gender first when the account has none', async () => {
+    account(UNVERIFIED, profileFixture({ phone: null }));
+    signedIn({ coach: true }, coachMeRaw({ missing: ['phone', 'photo'] }));
+    const screen = run();
+    try {
+      await waitFor(() =>
+        expect(moves()).toEqual([
+          TABS,
+          { method: 'push', arg: { pathname: '/complete-profile', params: { returnTo: 'continue' } } },
+        ]),
+      );
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it.each([
+    ['nothing missing', coachMeRaw(), null],
+    ['a retired coach', coachMeRetiredRaw(), null],
+    ['a stamp left on an account that no longer coaches', { coach: null }, null],
+    ['a read that fails', null, { code: 'P0001', message: 'BOOM', details: '' }],
+  ])('goes to the tabs: %s', async (_name, me, error) => {
+    account(VERIFIED);
+    signedIn({ coach: true }, me, error);
+    const screen = run();
+    try {
+      await waitFor(() => expect(moves()).toEqual([TABS]));
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('reads nothing more for an ordinary guest', async () => {
+    const getUser = account(VERIFIED);
+    const from = jest.spyOn(supabase, 'from');
+    from.mockClear();
+    const rpc = signedIn({}, coachMeRaw({ missing: ['photo'] }));
+    const screen = run();
+    try {
+      await waitFor(() => expect(moves()).toEqual([TABS]));
+      expect(rpc).not.toHaveBeenCalled();
+      expect(getUser).not.toHaveBeenCalled();
+      expect(from).not.toHaveBeenCalled();
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('a slot tapped before signing in still comes first', async () => {
+    account(VERIFIED);
+    const rpc = signedIn({ coach: true }, { reservation_id: 'r1', price_iqd: 40000 });
+    setPendingSlot(SLOT);
+    const screen = run();
+    try {
+      await waitFor(() => expect(replaces()).toHaveLength(1));
+      expect(rpc.mock.calls.map((c) => c[0])).not.toContain('coach_me');
     } finally {
       screen.unmount();
     }

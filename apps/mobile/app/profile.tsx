@@ -19,6 +19,7 @@ import { venuePhoneOf } from '../src/features/availability/assemble';
 import { mapErrorToKey } from '../src/features/booking/errors';
 import { callPhone } from '../src/lib/phone';
 import { radius, space, useTheme } from '../src/theme';
+import { setCoachPlaying } from '../src/features/coach/coachApp';
 import { useIconChip } from '../src/components/iconChip';
 import { Button, Card, ErrorText, Screen, SectionLabel } from '../src/components/ui';
 import { MenuRow } from '../src/components/booking';
@@ -544,7 +545,15 @@ export default function ProfileScreen() {
                     ? 'profile.coachStatements'
                     : 'profile.coachMode',
                 )}
-                onPress={() => router.push(coachEntry)}
+                onPress={() => {
+                  // Staff who coach open it as a page (C-27); a coach goes back to their own app.
+                  if (staff || coachEntry !== '/coach-mode') {
+                    router.push(coachEntry);
+                    return;
+                  }
+                  setCoachPlaying(false);
+                  resetTo('/(tabs)');
+                }}
               />
             ) : null}
             {coaching ? (

@@ -4,6 +4,8 @@ import { useAccountPush } from '../../src/features/auth/useAccountPush';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatIQD, isolate } from '@touch/i18n';
 import { useLocale } from '../../src/i18n/LocaleProvider';
+import { useCoachApp } from '../../src/features/coach/coachApp';
+import { CoachesForCoach } from '../../src/features/coach/screens/CoachesForCoach';
 import { BranchPicker } from '../../src/features/availability/BranchPicker';
 import { branchName } from '../../src/features/availability/branch';
 import { venuePhoneOf } from '../../src/features/availability/assemble';
@@ -76,7 +78,7 @@ const COURT_AIR = 10;
  * the finger (`TiltPress`), and their photos drift against the frame as they
  * cross the screen. All of it holds still under Reduce Motion.
  */
-export default function CoachesScreen() {
+function CoachesScreen() {
   const { t, locale } = useLocale();
   const { colors } = useTheme();
   const accountPush = useAccountPush();
@@ -432,4 +434,9 @@ refreshControl={ball.refreshControl}
       </View>
     </Screen>
   );
+}
+
+/** In the coach's app: the other coaches with their prices, and a way to book one. */
+export default function CoachesTab() {
+  return useCoachApp() === 'coach' ? <CoachesForCoach /> : <CoachesScreen />;
 }

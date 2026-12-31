@@ -10,6 +10,7 @@
     "assistant-free": true,
     "assistant-index": true,
     "assistant-job": true,
+    "coach-admin": true,
     "deposit-begin": true,
     "deposit-reconcile": true,
     "deposit-status": true,

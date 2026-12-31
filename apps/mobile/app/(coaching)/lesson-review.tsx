@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRouter } from '../../src/navigation/useRouter';
@@ -25,8 +25,7 @@ import { useOwnConsent, useOwnProfile } from '../../src/features/profile/hooks';
 import { useIsDegraded, useVenueSettings } from '../../src/features/availability/hooks';
 import { venuePhoneOf } from '../../src/features/availability/assemble';
 import { rpcErrorDetail } from '../../src/features/booking/errors';
-import { coachingKeys, useBookPrivate, useCoachProfile } from '../../src/features/coaching/hooks';
-import { useStartLessonPayment } from '../../src/features/coaching/payment';
+import { coachingKeys, useCoachProfile, useRequestLesson } from '../../src/features/coaching/hooks';
 import {
   bookRefusalOf,
   lessonErrorCode,
@@ -36,13 +35,10 @@ import { isTransportError } from '../../src/lib/network';
 import { parsePriceChanged } from '../../src/features/matches/errors';
 import {
   displayCoachName,
-  effectiveChoice,
   friendNamesFor,
-  paymentChoices,
   pick,
-  type LessonWrite,
-  type PaymentChoice,
 } from '../../src/features/coaching/logic';
+import { myRequestStatusKey, type RequestWrite } from '../../src/features/coaching/requests';
 import { useBack } from '../../src/navigation/back';
 import { brand, radius, shadows, space, useTheme } from '../../src/theme';
 import { Button, ErrorText, Field, FormScreen, Hint, Screen } from '../../src/components/ui';
@@ -63,21 +59,27 @@ const BOOK_BAR_SPACE = 92;
 /**
  * The private lesson's review (docs/design/coaching/guest.md §4.8.6, §4.9.1):
  * the coach, the lesson, the time, the party (1..the type's largest), the
- * friends' names, the payment choice and Book.
+ * friends' names, and Send the request.
+ *
+ * A PRIVATE LESSON IS ASKED FOR (0463). Nothing is booked here: the coach gets
+ * a push with the date and time, has up to 24 hours, and their yes holds the
+ * court. So there is no payment choice either: it is paid at the desk. The
+ * answer comes as a push, and My lessons shows the request meanwhile. Group and
+ * course places are still taken at once, on their own page (class/[id]).
  *
  * Layout is the "Pick a time" page's (lesson-times): the brand-blue header
  * (the coach's avatar and name, the lesson, its chips) under a transparent
  * native bar, a light sheet over it with the picked time, the people (count
- * and friends' names in one card) and the payment switch, and the floating
- * navy book bar.
+ * and friends' names in one card) and what happens next, and the floating
+ * navy bar.
  *
  * The profile read decides the price (the `priceIqd` param is a hint); the
  * phone sends it as `p_expected_price_iqd` and the server answers
  * PRICE_CHANGED when it moved. The booking gate stands first (a private
  * lesson takes a court): no phone → /complete-profile, a phone nobody
  * verified → /phone-sign-in, both in back mode. The key is the intent's
- * (`lessonIntentKey(privateIntent(…))`), kept across the refusals the guest
- * fixes. Desk: booked, the lesson opens. Qi: held, the payment opens.
+ * (`lessonIntentKey(requestIntent(…))`), kept across the refusals the guest
+ * fixes. Sent: My lessons opens.
  */
 function LessonReviewScreen() {
   const { t, locale, dir } = useLocale();
@@ -113,12 +115,12 @@ function LessonReviewScreen() {
   const consent = useOwnConsent(uid);
   // Unread consent sends TERMS_REQUIRED to /accept-terms, which reads it itself.
   const needsTerms = consent.data === undefined || needsTermsAcceptance(consent.data);
-  const book = useBookPrivate();
-  const payment = useStartLessonPayment();
+  const request = useRequestLesson();
+  // A second tap in the same frame, before the button reads busy.
+  const sending = useRef(false);
 
   const [party, setParty] = useState(1);
   const [friends, setFriends] = useState<string[]>(['', '', '']);
-  const [picked, setPicked] = useState<PaymentChoice>('desk');
   const [error, setError] = useState<string | null>(null);
   const [partyError, setPartyError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
@@ -130,13 +132,12 @@ function LessonReviewScreen() {
   const venue = data?.venue ?? null;
   const tz = venue?.timezone ?? settings.data?.timezone ?? 'Asia/Baghdad';
   const phone = venue?.phone ?? venuePhoneOf(settings.data);
-  const mode = effectiveChoice(venue?.paymentMode ?? 'desk', picked);
   const maxParty = offer?.maxPlaces ?? 1;
   const partySize = Math.min(party, maxParty);
   const money = (n: number | null | undefined) =>
     typeof n === 'number' ? isolate(formatIQD(n, locale)) : '';
   const errorCtx = { locale, phone, termsCurrent: !needsTerms };
-  const busy = book.isPending || payment.busy;
+  const busy = request.isPending;
 
   // The root layout makes this route's bar transparent from the first frame
   // (the blue header runs under it); the states without it take a plain bar.
@@ -181,18 +182,18 @@ function LessonReviewScreen() {
     );
   }
 
-  const opened = (result: LessonWrite) => {
-    if (result.status === 'held') {
-      payment.start(result.enrolmentId, {
-        onError: (err) => {
-          toast(lessonErrorText(err, t, errorCtx), 'error');
-          router.replace({ pathname: '/lesson/[id]', params: { id: result.enrolmentId } });
-        },
-      });
-      return;
-    }
-    toast(t('coaching.guest.review.booked'), 'success');
-    router.replace({ pathname: '/lesson/[id]', params: { id: result.enrolmentId } });
+  // Sent, or already sent and answered since (the same tap repeated): My
+  // lessons shows the request as it stands either way.
+  const sent = (result: RequestWrite) => {
+    toast(
+      t(
+        result.status === 'pending'
+          ? 'coaching.guest.review.sent'
+          : myRequestStatusKey(result.status),
+      ),
+      result.status === 'pending' || result.status === 'accepted' ? 'success' : 'info',
+    );
+    router.replace('/my-lessons');
   };
 
   const onError = (err: Error) => {
@@ -246,7 +247,7 @@ function LessonReviewScreen() {
   };
 
   const onBook = () => {
-    if (!offer || offer.priceIqd === null || !session) return;
+    if (!offer || offer.priceIqd === null || !session || sending.current) return;
     setError(null);
     setPartyError(null);
     setPriceNote(null);
@@ -262,17 +263,23 @@ function LessonReviewScreen() {
       });
       return;
     }
-    book.mutate(
+    sending.current = true;
+    request.mutate(
       {
         coachId,
         lessonTypeId,
         startAt,
         partySize,
         friendNames: friendNamesFor(friends, partySize),
-        mode,
         expectedPriceIqd: offer.priceIqd,
       },
-      { onSuccess: opened, onError },
+      {
+        onSuccess: sent,
+        onError,
+        onSettled: () => {
+          sending.current = false;
+        },
+      },
     );
   };
 
@@ -563,29 +570,17 @@ function LessonReviewScreen() {
       </View>
     ) : null;
 
-  const paymentSection = (
-    <View style={{ gap: space.s }}>
+  const termsSection = (
+    <View testID="lesson-review.terms" style={{ gap: space.s }}>
       <Text
         style={{ fontFamily: fonts.display800, fontSize: 15, color: colors.ink, paddingStart: 4 }}
       >
-        {t('coaching.guest.review.payment')}
+        {t('coaching.guest.review.requestTitle')}
       </Text>
-      <PaySwitch
-        testID="lesson-review.mode"
-        choices={paymentChoices(venue?.paymentMode ?? 'desk')}
-        value={mode}
-        onChange={setPicked}
-        labels={{
-          desk: t('coaching.guest.review.payDesk'),
-          online: t('coaching.guest.review.payOnline'),
-        }}
-      />
       <Text
         style={{ fontFamily: fonts.body400, fontSize: 12.5, color: colors.mut, paddingStart: 4 }}
       >
-        {`${t(
-          mode === 'online' ? 'coaching.guest.review.onlineLine' : 'coaching.guest.review.deskLine',
-        )} ${t('coaching.guest.class.cancelGroup', {
+        {`${t('coaching.guest.review.requestLine')} ${t('coaching.guest.class.cancelGroup', {
           hours: countPhrase('coaching.common.count.hours', hours, locale),
         })}`}
       </Text>
@@ -641,28 +636,13 @@ function LessonReviewScreen() {
             ) : null}
             {timeCard}
             {peopleCard}
-            {paymentSection}
+            {termsSection}
             {banner ? (
               <View testID="lesson-review.refusal">
                 <MatchNotice text={banner} />
               </View>
             ) : null}
             <ErrorText>{error}</ErrorText>
-            {error &&
-            !banner &&
-            !needsTerms &&
-            venue?.paymentMode === 'online_optional' &&
-            mode === 'online' ? (
-              <Button
-                testID="lesson-review.pay-desk-instead"
-                label={t('coaching.guest.review.payDeskInstead')}
-                variant="ghost"
-                onPress={() => {
-                  setPicked('desk');
-                  setError(null);
-                }}
-              />
-            ) : null}
           </FormScreen>
         </View>
       </View>
@@ -704,9 +684,7 @@ function LessonReviewScreen() {
           </View>
           <Button
             testID="lesson-review.book"
-            label={t(
-              mode === 'online' ? 'coaching.guest.review.bookAndPay' : 'coaching.guest.review.book',
-            )}
+            label={t('coaching.guest.review.send')}
             variant="cta"
             size="compact"
             busy={busy}
@@ -717,84 +695,6 @@ function LessonReviewScreen() {
         </View>
       )}
     </Screen>
-  );
-}
-
-/**
- * Desk or Qi Card: a pill track with the picked one lifted white when the
- * branch offers both (`online_optional`), else the one mode as a line. The
- * track is `testID`; each segment `${testID}.desk` / `${testID}.online`.
- */
-function PaySwitch({
-  testID,
-  choices,
-  value,
-  onChange,
-  labels,
-}: {
-  testID: string;
-  choices: readonly PaymentChoice[];
-  value: PaymentChoice;
-  onChange: (next: PaymentChoice) => void;
-  labels: Record<PaymentChoice, string>;
-}) {
-  const { colors, fonts } = useTheme();
-  if (choices.length < 2) {
-    return (
-      <View testID={testID} style={{ paddingStart: 4 }}>
-        <Text style={{ fontFamily: fonts.body700, fontSize: 13.5, color: colors.ink }}>
-          {labels[value]}
-        </Text>
-      </View>
-    );
-  }
-  return (
-    <View
-      testID={testID}
-      accessibilityRole="radiogroup"
-      style={{
-        flexDirection: 'row',
-        gap: 4,
-        padding: 4,
-        borderRadius: radius.pill,
-        backgroundColor: colors.seg,
-      }}
-    >
-      {choices.map((c) => {
-        const on = c === value;
-        return (
-          <Pressable
-            key={c}
-            testID={`${testID}.${c}`}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(c)}
-            style={{
-              flex: 1,
-              height: 40,
-              borderRadius: radius.pill,
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingStart: space.xs,
-              paddingEnd: space.xs,
-              backgroundColor: on ? colors.card : 'transparent',
-              boxShadow: on ? shadows.thumb : undefined,
-            }}
-          >
-            <Text
-              numberOfLines={1}
-              style={{
-                fontFamily: on ? fonts.body700 : fonts.body600,
-                fontSize: 13.5,
-                color: on ? colors.ink : colors.mut,
-              }}
-            >
-              {labels[c]}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }
 

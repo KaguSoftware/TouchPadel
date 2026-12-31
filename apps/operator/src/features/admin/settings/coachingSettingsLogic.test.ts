@@ -23,6 +23,7 @@ const SAVED: CoachingSettings = {
   coach_share_bp: 6000,
   lesson_prices_public: false,
   coach_max_open_private: 10,
+  lesson_requests_only: false,
   online_payments_available: false,
 };
 
@@ -79,6 +80,7 @@ describe('draft, errors and patch', () => {
       sharePercent: '60',
       pricesPublic: false,
       maxOpenPrivate: '10',
+      requestsOnly: false,
     });
     expect(coachingSettingsErrors(d)).toEqual({});
     expect(coachingSettingsPatch(SAVED, d)).toEqual({});
@@ -96,6 +98,13 @@ describe('draft, errors and patch', () => {
       coach_share_bp: 6250,
       coach_max_open_private: 12,
     });
+  });
+
+  it('the request switch is sent only when it changes, and its refusal lands on it (0463)', () => {
+    const base = draftFromCoachingSettings(SAVED);
+    expect(coachingSettingsPatch(SAVED, base)).toEqual({});
+    expect(coachingSettingsPatch(SAVED, { ...base, requestsOnly: true })).toEqual({ lesson_requests_only: true });
+    expect(serverFieldOf('lesson_requests_only')).toBe('requestsOnly');
   });
 
   it('coach_max_open_private holds to 1..100 (R56)', () => {

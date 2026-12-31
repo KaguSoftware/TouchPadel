@@ -3,12 +3,18 @@ import { FlatList, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useRouter } from '../../src/navigation/useRouter';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatDateTime } from '@touch/i18n';
+import { countPhrase, formatDateTime, isolate } from '@touch/i18n';
+import { Text } from '../../src/i18n/text';
 import { useLocale } from '../../src/i18n/LocaleProvider';
 import { RequireSession } from '../../src/features/auth/RequireSession';
 import { useBranches } from '../../src/features/availability/hooks';
 import { branchName } from '../../src/features/availability/branch';
-import { useConfirmLessonLink, useMyLessons } from '../../src/features/coaching/hooks';
+import {
+  useConfirmLessonLink,
+  useMyLessonRequests,
+  useMyLessons,
+  useWithdrawRequest,
+} from '../../src/features/coaching/hooks';
 import { lessonErrorCode, lessonErrorText } from '../../src/features/coaching/errors';
 import { lessonStateOf, moneyLineOf, stateLine } from '../../src/features/coaching/state';
 import {
@@ -16,13 +22,28 @@ import {
   displayCoachName,
   holdLive,
   lessonTitle,
+  pick,
   type MyLessonRow,
 } from '../../src/features/coaching/logic';
+import {
+  myRequestStatusKey,
+  requestStatusNow,
+  requestTitle,
+  requestWhen,
+  type MyLessonRequest,
+} from '../../src/features/coaching/requests';
 import type { LessonScope } from '../../src/features/coaching/keys';
 import { useDownToTab } from '../../src/navigation/back';
 import { usePullRefresh } from '../../src/lib/usePullRefresh';
 import { space, useTheme } from '../../src/theme';
-import { Screen, SegmentedControl } from '../../src/components/ui';
+import {
+  Card,
+  Hint,
+  LinkText,
+  Screen,
+  SectionLabel,
+  SegmentedControl,
+} from '../../src/components/ui';
 import { EmptyState, ErrorState, SkeletonList } from '../../src/components/states';
 import { LessonRow, LinkConfirmCard } from '../../src/components/coaching';
 import { ConfirmAlert, useToast } from '../../src/components/overlays';
@@ -35,6 +56,11 @@ import { usePullBall } from '../../src/components/PullBall';
  * the place C-21's question is asked: on Upcoming, every lesson a coach or the
  * desk linked by a typed phone is an "Is this you?" card above the list,
  * never a plain row (R44).
+ *
+ * Above those on Upcoming, the private lessons the guest asked a coach for
+ * (0463): waiting, with Take it back, and the last week's answers. An accepted
+ * one leads to its lesson, which is a plain row below as well. The requests are
+ * their own read: when it fails, the lessons still show, with a line about it.
  */
 function MyLessonsScreen() {
   const { t, locale } = useLocale();
@@ -45,7 +71,10 @@ function MyLessonsScreen() {
   const insets = useSafeAreaInsets();
   const [scope, setScope] = useState<LessonScope>('upcoming');
   const mine = useMyLessons(scope);
-  const pull = usePullRefresh(mine.refetch);
+  const asked = useMyLessonRequests({ enabled: scope === 'upcoming' });
+  const pull = usePullRefresh(() =>
+    Promise.all([mine.refetch(), scope === 'upcoming' ? asked.refetch() : null]),
+  );
   const ball = usePullBall(pull);
   const branches = useBranches();
   const confirm = useConfirmLessonLink();
@@ -127,6 +156,20 @@ function MyLessonsScreen() {
     />
   ));
 
+  const requests = scope === 'upcoming' ? (asked.data ?? []) : [];
+  const requestsFailed = scope === 'upcoming' && !asked.data && asked.isError;
+  const requestCards =
+    requests.length > 0 || requestsFailed ? (
+      <View key="requests" testID="my-lessons.requests" style={{ gap: space.s }}>
+        <SectionLabel>{t('coaching.guest.request.section')}</SectionLabel>
+        {requestsFailed ? <Hint>{t('coaching.guest.request.error')}</Hint> : null}
+        {requests.map((r) => (
+          <RequestCard key={r.requestId} request={r} now={now} />
+        ))}
+      </View>
+    ) : null;
+  const topCards = requestCards ? [requestCards, ...confirmCards] : confirmCards;
+
   const emptyLine =
     scope === 'past'
       ? t('coaching.guest.mine.emptyPast')
@@ -175,12 +218,12 @@ function MyLessonsScreen() {
         data={list}
         keyExtractor={(r) => r.enrolmentId}
         ListHeaderComponent={
-          confirmCards.length > 0 ? (
-            <View style={{ gap: space.s, marginBottom: space.sm }}>{confirmCards}</View>
+          topCards.length > 0 ? (
+            <View style={{ gap: space.s, marginBottom: space.sm }}>{topCards}</View>
           ) : undefined
         }
         ListEmptyComponent={
-          confirmCards.length > 0 ? undefined : (
+          topCards.length > 0 ? undefined : (
             <EmptyState
               testID="my-lessons.empty"
               actionTestID="my-lessons.find"
@@ -224,6 +267,98 @@ refreshControl={ball.refreshControl}
         onDismiss={() => setRemoving(null)}
       />
     </Screen>
+  );
+}
+
+/**
+ * One request to a coach: who, when, and where it stands. Waiting: until when
+ * the coach can answer, and Take it back (asked once more first). Accepted: the
+ * lesson. Anything else booked nothing, and says so.
+ */
+function RequestCard({ request: r, now }: { request: MyLessonRequest; now: Date }) {
+  const { t, locale } = useLocale();
+  const { colors, fonts } = useTheme();
+  const router = useRouter();
+  const toast = useToast();
+  const withdraw = useWithdrawRequest();
+  const [asking, setAsking] = useState(false);
+  const status = requestStatusNow(r, now);
+  const title = requestTitle(r, locale);
+  const when = requestWhen(r, locale);
+  const tone =
+    status === 'accepted' ? colors.gtext : status === 'pending' ? colors.ambtext : colors.mut;
+  const line = { fontFamily: fonts.body600, fontSize: 12.5, lineHeight: 18, color: colors.mut } as const;
+
+  const onWithdraw = () => {
+    if (withdraw.isPending) return;
+    withdraw.mutate(r.requestId, {
+      // The coach may have answered first: the card shows what happened.
+      onSuccess: (after) =>
+        after.status === 'withdrawn'
+          ? toast(t('coaching.guest.request.withdrawn'), 'success')
+          : toast(t('coaching.guest.request.already'), 'info'),
+      onError: (err) => toast(lessonErrorText(err, t, { locale }), 'error'),
+    });
+  };
+
+  return (
+    <Card style={{ gap: 4 }}>
+      <View testID={`my-lessons.request.${r.requestId}`} style={{ gap: 4 }}>
+        <Text style={{ fontFamily: fonts.body800, fontSize: 13, color: tone }}>
+          {t(myRequestStatusKey(status))}
+        </Text>
+        <Text style={{ fontFamily: fonts.body800, fontSize: 15, color: colors.ink }}>{title}</Text>
+        <Text style={{ fontFamily: fonts.body700, fontSize: 13, color: colors.mut2 }}>{when}</Text>
+        <Text style={line}>
+          {[
+            isolate(pick(r.venueNameEn, r.venueNameAr, locale)),
+            countPhrase('coaching.common.count.people', r.partySize, locale),
+          ].join(' · ')}
+        </Text>
+        {status === 'pending' && r.expiresAt ? (
+          <Text style={line}>
+            {t('coaching.guest.request.until', {
+              when: formatDateTime(new Date(r.expiresAt), locale, r.timezone),
+            })}
+          </Text>
+        ) : null}
+        {status !== 'pending' && status !== 'accepted' ? (
+          <Text style={line}>{t('coaching.guest.request.tryAgain')}</Text>
+        ) : null}
+        {status === 'pending' ? (
+          <LinkText
+            testID={`my-lessons.request.${r.requestId}.withdraw`}
+            label={t('coaching.guest.request.withdraw')}
+            color={colors.redtext}
+            onPress={() => {
+              if (!withdraw.isPending) setAsking(true);
+            }}
+          />
+        ) : null}
+        {status === 'accepted' && r.enrolmentId ? (
+          <LinkText
+            testID={`my-lessons.request.${r.requestId}.view`}
+            label={t('coaching.guest.request.view')}
+            onPress={() =>
+              router.push({ pathname: '/lesson/[id]', params: { id: r.enrolmentId! } })
+            }
+          />
+        ) : null}
+      </View>
+      <ConfirmAlert
+        visible={asking}
+        title={t('coaching.guest.request.withdrawTitle')}
+        body={t('coaching.guest.request.withdrawBody', { title, when })}
+        confirmLabel={t('coaching.guest.request.withdraw')}
+        cancelLabel={t('coaching.guest.request.withdrawKeep')}
+        destructive
+        onConfirm={() => {
+          setAsking(false);
+          onWithdraw();
+        }}
+        onDismiss={() => setAsking(false)}
+      />
+    </Card>
   );
 }
 

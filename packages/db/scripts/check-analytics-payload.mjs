@@ -98,7 +98,7 @@ const COACH_FORBIDDEN = [/coach_?id/i, /coach_?name/i, /coach_?(share|iqd)/i];
  * names, created in later coaching migrations (coach_statements,
  * lesson_reports); a name not created yet is simply not scanned.
  */
-const PERSON_MONEY_REPORTS = ['report_coach_statements', 'report_lessons'];
+const PERSON_MONEY_REPORTS = ['report_coach_statements', 'report_coach_owed', 'report_lessons'];
 
 /**
  * CLIENT-CALLABLE ONLY, and the distinction is the whole correctness of this

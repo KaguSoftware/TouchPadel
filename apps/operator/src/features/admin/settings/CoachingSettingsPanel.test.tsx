@@ -18,6 +18,7 @@ const SETTINGS = {
   coach_share_bp: 6000,
   lesson_prices_public: false,
   coach_max_open_private: 10,
+  lesson_requests_only: false,
   online_payments_available: false,
 };
 

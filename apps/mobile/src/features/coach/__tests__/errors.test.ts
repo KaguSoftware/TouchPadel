@@ -59,6 +59,14 @@ describe.each<Locale>(['en', 'ar'])('coachErrorText in %s', (locale) => {
     ['TIME_OFF_HAS_LESSONS', undefined, 'coaching.coach.errors.timeOffHasLessons'],
     ['COACH_ADD_LIMIT', 'day', 'coaching.coach.errors.addLimit'],
     ['INVALID_ARGUMENT', 'p_id', 'coaching.coach.errors.timeOffGone'],
+    ['COACH_PROFILE_INCOMPLETE', undefined, 'coaching.coach.errors.profileIncomplete'],
+    ['COACH_PROFILE_INCOMPLETE', 'name', 'coaching.coach.errors.profileName'],
+    ['COACH_PROFILE_INCOMPLETE', 'lessons', 'coaching.coach.errors.profileLessons'],
+    ['LESSON_TYPE_LOCKED', undefined, 'coaching.coach.errors.typeLocked'],
+    ['LESSON_REQUEST_NOT_FOUND', undefined, 'coaching.coach.errors.requestNotFound'],
+    ['INVALID_ARGUMENT', 'display_name_en', 'coaching.coach.errors.nameInvalid'],
+    ['INVALID_ARGUMENT', 'bio_ar', 'coaching.coach.errors.bioInvalid'],
+    ['INVALID_ARGUMENT', 'photo_path', 'coaching.coach.errors.photoInvalid'],
   ];
 
   it.each(rows)('%s · %s', (code, detail, key) => {

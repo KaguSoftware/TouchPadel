@@ -27,7 +27,14 @@ const catalogue = JSON.parse(readFileSync(JSON_PATH, 'utf8')) as {
 
 describe('the coaching push lists', () => {
   it('are guest.md §4.6.1’s', () => {
-    expect([...LESSON_PUSH_ROUTES]).toEqual(['lesson', 'coach_lesson', 'coach_statements']);
+    expect([...LESSON_PUSH_ROUTES]).toEqual([
+      'lesson',
+      'coach_lesson',
+      'coach_statements',
+      // 0463: a lesson request, the coach's side and the player's.
+      'coach_request',
+      'lesson_request',
+    ]);
     expect([...LESSON_PUSH_KINDS]).toEqual(['lesson_update', 'lesson_reminder', 'coach_update']);
   });
 
@@ -62,6 +69,13 @@ describe('lessonPushHref', () => {
       pathname: '/coach-mode-statements',
     });
   });
+
+  it('opens the coach’s requests and the player’s My lessons, id or not (0463)', () => {
+    for (const id of ['q-1', null]) {
+      expect(lessonPushHref('coach_request', id)).toEqual({ pathname: '/coach-mode-requests' });
+      expect(lessonPushHref('lesson_request', id)).toEqual({ pathname: '/my-lessons' });
+    }
+  });
 });
 
 describe('tapDestination with coaching routes', () => {
@@ -89,6 +103,14 @@ describe('tapDestination with coaching routes', () => {
       ).toEqual({
         kind: 'coachStatements',
       });
+      expect(
+        tapDestination({ kind: 'coach_update', route: 'coach_request', id: 'q-1' }, status),
+        status,
+      ).toEqual({ kind: 'coachRequests' });
+      expect(
+        tapDestination({ kind: 'lesson_update', route: 'lesson_request', id: 'q-1' }, status),
+        status,
+      ).toEqual({ kind: 'lessonRequests' });
     }
   });
 

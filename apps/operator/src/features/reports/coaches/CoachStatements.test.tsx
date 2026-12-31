@@ -157,6 +157,8 @@ function detail(st: Record<string, unknown>, over: Record<string, unknown> = {})
 
 /** The list's answer, or a function of the read's arguments (a month asked gets its own). */
 let listPayload: unknown;
+/** What the club owes (0462); null is a server without it, and the panel stays away. */
+let owed: unknown;
 let details: Record<string, unknown>;
 let writes: Record<string, unknown>;
 
@@ -168,6 +170,7 @@ function mount() {
         ? (listPayload as (a?: Record<string, unknown>) => unknown)(args)
         : listPayload;
     }
+    if (fn === 'report_coach_owed') return owed;
     if (fn === 'coach_statement_detail') return details[String(args?.p_statement_id)];
     if (fn in writes) {
       const entry = writes[fn];
@@ -210,6 +213,7 @@ beforeEach(() => {
   venueTz.current = 'Asia/Baghdad';
   role.current = 'manager';
   toast.info.mockReset();
+  owed = null;
   listPayload = list([statement()]);
   details = { s1: detail(statement()) };
   writes = {};
@@ -354,6 +358,47 @@ describe('Coach pay: the month', () => {
     await user.click(within(others).getByText('Hiba'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(callsOf('coach_statement_detail')).toHaveLength(0);
+  });
+});
+
+describe('Coach pay: what the club owes (0462)', () => {
+  const row = (over: Record<string, unknown>) => ({
+    coach_id: 'c1',
+    coach_name_en: 'Sara',
+    coach_name_ar: 'سارة',
+    coach_status: 'active',
+    venue_id: 'venue-a',
+    venue_name_en: 'Mansour',
+    venue_name_ar: 'المنصور',
+    collected_iqd: 200000,
+    club_keeps_iqd: 104000,
+    coach_earned_iqd: 96000,
+    paid_iqd: 42000,
+    approved_unpaid_iqd: 30000,
+    not_settled_iqd: 24000,
+    owed_iqd: 54000,
+    last_paid_at: null,
+    ...over,
+  });
+
+  it('shows the total and each coach, the most owed first, and leaves out a coach with no money', async () => {
+    owed = {
+      owed_total_iqd: 134000,
+      coaches: [
+        row({}),
+        row({ coach_id: 'c2', coach_name_en: 'Omar', owed_iqd: 80000 }),
+        row({ coach_id: 'c3', coach_name_en: 'Noor', collected_iqd: 0, coach_earned_iqd: 0, owed_iqd: 0 }),
+      ],
+    };
+    mount();
+    const table = await screen.findByRole('table', { name: 'What the club owes coaches' });
+    expect(plain(screen.getByTestId('coachPay.owed').textContent)).toContain('134,000 IQD');
+    const rows = within(table).getAllByRole('row').slice(1).map((r) => plain(r.textContent));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('Omar');
+    expect(rows[0]).toContain('80,000 IQD');
+    expect(rows[1]).toContain('Sara');
+    expect(rows[1]).toContain('54,000 IQD');
   });
 });
 

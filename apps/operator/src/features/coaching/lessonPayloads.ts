@@ -995,6 +995,8 @@ export interface CoachingSettings {
   coach_share_bp: number | null;
   lesson_prices_public: boolean;
   coach_max_open_private: number | null;
+  /** 0463: guests ask the coach for a time instead of booking it at once. */
+  lesson_requests_only: boolean;
   /**
    * R67: true once the lessons terms version is set (an online mode can be
    * chosen). A missing Qi provider is answered later by `lesson-begin`.
@@ -1014,6 +1016,7 @@ export function readCoachingSettings(raw: unknown): CoachingSettings {
     coach_share_bp: num(s.coach_share_bp),
     lesson_prices_public: flag(s.lesson_prices_public),
     coach_max_open_private: num(s.coach_max_open_private),
+    lesson_requests_only: flag(s.lesson_requests_only),
     online_payments_available: flag(s.online_payments_available),
   };
 }
@@ -1885,6 +1888,187 @@ export function readCoachSchedule(raw: unknown): CoachSchedule {
     coaches: list(s.coaches).flatMap((c) => {
       const coach = readScheduleCoach(c);
       return coach ? [coach] : [];
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// app.coach_directory, app.coach_students_list, app.report_coach_owed (0462)
+// ---------------------------------------------------------------------------
+
+/** What a coach's profile can still lack (app.coach_profile_missing, 0460), in the order shown. */
+export const COACH_MISSING = ['name', 'photo', 'bio', 'lessons', 'hours', 'phone', 'consent'] as const;
+export type CoachMissing = (typeof COACH_MISSING)[number];
+
+export interface DirectoryLesson {
+  lesson_type_id: string;
+  kind: LessonKind | null;
+  name_en: string;
+  name_ar: string;
+  duration_min: number | null;
+}
+
+export interface DirectoryCoach {
+  coach_id: string;
+  display_name_en: string;
+  display_name_ar: string;
+  /** The sign-in email, sent only while the coach has no name yet. */
+  email: string | null;
+  photo_path: string | null;
+  bio_en: string;
+  bio_ar: string;
+  levels: string[];
+  status: string;
+  public_accepted: boolean;
+  lesson_types: DirectoryLesson[];
+  /** 0 = Sunday; "HH:MM", the end "24:00" at midnight. */
+  hours: { weekday: number; start_time: string; end_time: string }[];
+  students: number;
+  lessons_ahead: number;
+  missing: CoachMissing[];
+}
+
+export interface CoachDirectory {
+  coach_count: number;
+  incomplete_count: number;
+  coaches: DirectoryCoach[];
+}
+
+export function readCoachDirectory(raw: unknown): CoachDirectory {
+  const d = obj(raw) ?? {};
+  const coaches = list(d.coaches).flatMap((c): DirectoryCoach[] => {
+    const id = str(c.coach_id);
+    if (!id) return [];
+    const missing = strs(c.missing);
+    return [
+      {
+        coach_id: id,
+        display_name_en: str(c.display_name_en) ?? '',
+        display_name_ar: str(c.display_name_ar) ?? '',
+        email: str(c.email),
+        photo_path: str(c.photo_path),
+        bio_en: str(c.bio_en) ?? '',
+        bio_ar: str(c.bio_ar) ?? '',
+        levels: strs(c.levels),
+        status: str(c.status) ?? 'active',
+        public_accepted: flag(c.public_accepted),
+        lesson_types: list(c.lesson_types).flatMap((t): DirectoryLesson[] => {
+          const typeId = str(t.lesson_type_id);
+          return typeId
+            ? [
+                {
+                  lesson_type_id: typeId,
+                  kind: lessonKindOf(t.kind),
+                  name_en: str(t.name_en) ?? '',
+                  name_ar: str(t.name_ar) ?? '',
+                  duration_min: num(t.duration_min),
+                },
+              ]
+            : [];
+        }),
+        hours: list(c.hours).flatMap((h) => {
+          const weekday = num(h.weekday);
+          const start = str(h.start_time);
+          const end = str(h.end_time);
+          return weekday !== null && start && end ? [{ weekday, start_time: start, end_time: end }] : [];
+        }),
+        students: num(c.students) ?? 0,
+        lessons_ahead: num(c.lessons_ahead) ?? 0,
+        missing: COACH_MISSING.filter((m) => missing.includes(m)),
+      },
+    ];
+  });
+  return {
+    coach_count: num(d.coach_count) ?? coaches.length,
+    incomplete_count: num(d.incomplete_count) ?? coaches.filter((c) => c.missing.length > 0).length,
+    coaches,
+  };
+}
+
+export interface CoachStudent {
+  key: string;
+  name: string;
+  /** The student's account, when they have one: opens their record. */
+  customer_id: string | null;
+  added_by_hand: boolean;
+  lessons_done: number;
+  lessons_ahead: number;
+  last_at: string | null;
+  next_at: string | null;
+}
+
+export function readCoachStudents(raw: unknown): CoachStudent[] {
+  return list(obj(raw)?.students).flatMap((s): CoachStudent[] => {
+    const key = str(s.key);
+    return key
+      ? [
+          {
+            key,
+            name: str(s.name) ?? '',
+            customer_id: str(s.customer_id),
+            added_by_hand: flag(s.added_by_hand),
+            lessons_done: num(s.lessons_done) ?? 0,
+            lessons_ahead: num(s.lessons_ahead) ?? 0,
+            last_at: str(s.last_at),
+            next_at: str(s.next_at),
+          },
+        ]
+      : [];
+  });
+}
+
+/** One coach at one branch: students paid the club, the club keeps its part and owes the coach the rest. */
+export interface CoachOwedRow {
+  coach_id: string;
+  coach_name_en: string | null;
+  coach_name_ar: string | null;
+  coach_status: string;
+  venue_id: string;
+  venue_name_en: string | null;
+  venue_name_ar: string | null;
+  collected_iqd: number | null;
+  club_keeps_iqd: number | null;
+  coach_earned_iqd: number | null;
+  paid_iqd: number | null;
+  approved_unpaid_iqd: number | null;
+  not_settled_iqd: number | null;
+  /** What the club owes now; negative when a refund left the coach overpaid. */
+  owed_iqd: number | null;
+  last_paid_at: string | null;
+}
+
+export interface CoachOwed {
+  owed_total_iqd: number | null;
+  coaches: CoachOwedRow[];
+}
+
+export function readCoachOwed(raw: unknown): CoachOwed {
+  const o = obj(raw) ?? {};
+  return {
+    owed_total_iqd: num(o.owed_total_iqd),
+    coaches: list(o.coaches).flatMap((c): CoachOwedRow[] => {
+      const coachId = str(c.coach_id);
+      const venueId = str(c.venue_id);
+      if (!coachId || !venueId) return [];
+      return [
+        {
+          coach_id: coachId,
+          coach_name_en: str(c.coach_name_en),
+          coach_name_ar: str(c.coach_name_ar),
+          coach_status: str(c.coach_status) ?? 'active',
+          venue_id: venueId,
+          venue_name_en: str(c.venue_name_en),
+          venue_name_ar: str(c.venue_name_ar),
+          collected_iqd: num(c.collected_iqd),
+          club_keeps_iqd: num(c.club_keeps_iqd),
+          coach_earned_iqd: num(c.coach_earned_iqd),
+          paid_iqd: num(c.paid_iqd),
+          approved_unpaid_iqd: num(c.approved_unpaid_iqd),
+          not_settled_iqd: num(c.not_settled_iqd),
+          owed_iqd: num(c.owed_iqd),
+          last_paid_at: str(c.last_paid_at),
+        },
+      ];
     }),
   };
 }

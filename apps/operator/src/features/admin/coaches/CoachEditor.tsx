@@ -57,14 +57,20 @@ import {
   type AdminCoach,
   type AdminLessonType,
   type CoachesAdmin as CoachesAdminData,
+  type DirectoryCoach,
 } from '../../coaching/lessonPayloads';
+import {
+  CoachMissingNotice,
+  CoachPayCard,
+  CoachStudentsList,
+  useCoachLabel,
+} from '../../coaching/CoachProfileParts';
 import { invalidateCoachesAdmin, useCoachingCaps } from '../../coaching/useCoaching';
 import {
   COACH_LIMITS,
   STATUS_NOTE_MAX,
   acceptanceOf,
   branchSet,
-  coachName,
   coachPatch,
   orderAfterMove,
   ownPriceOf,
@@ -170,6 +176,7 @@ export function CoachBadges({ coach: c }: { coach: AdminCoach }) {
 
 export function CoachEditor({
   coach: c,
+  more = null,
   data,
   reachable,
   typesRefusal,
@@ -178,6 +185,8 @@ export function CoachEditor({
   onMakeAgain,
 }: {
   coach: AdminCoach;
+  /** The directory's row (0462): the student count and what the profile still lacks. */
+  more?: DirectoryCoach | null;
   data: CoachesAdminData;
   reachable: boolean;
   typesRefusal: TypesRefusal | null;
@@ -188,7 +197,8 @@ export function CoachEditor({
 }) {
   const { tr, locale } = useLocale();
   const caps = useCoachingCaps();
-  const name = coachName(c, locale);
+  const label = useCoachLabel();
+  const name = label(c, more?.email);
   const retired = c.status === 'retired';
   const acceptance = acceptanceOf(c);
   // Picking a coach opens this modal; Edit swaps it for the step wizard.
@@ -370,6 +380,7 @@ export function CoachEditor({
           </section>
         ) : (
           <>
+            <CoachMissingNotice missing={more?.missing ?? []} />
             {acceptance === 'waiting' && (
               <MessagePresenter
                 tone="info"
@@ -378,6 +389,11 @@ export function CoachEditor({
             )}
             {!c.active_here && (
               <MessagePresenter tone="info" icon="lock" message={tr(`${E}.notHere`)} />
+            )}
+            {caps.settleCoaches && (
+              <Section title={tr('ws.coaching.coachProfile.pay')}>
+                <CoachPayCard coachId={c.coach_id} />
+              </Section>
             )}
             <Section title={tr(`${E}.branches`)}>
               <span>
@@ -392,6 +408,15 @@ export function CoachEditor({
                   .join(', ') || tr(`${E}.noTypesTaught`)}
               </span>
             </Section>
+            {more && (
+              <Section
+                title={tr('ws.coaching.coachProfile.studentsCount', {
+                  count: isolateLtr(formatNumber(more.students, locale)),
+                })}
+              >
+                <CoachStudentsList coachId={c.coach_id} />
+              </Section>
+            )}
           </>
         )}
       </div>
@@ -850,7 +875,7 @@ function TypesSection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(refusal?.error ?? null);
   const [fromPromote, setFromPromote] = useState(refusal !== null);
-  const name = coachName(c, locale);
+  const name = useCoachLabel()(c);
   const typeName = (id: string) => {
     const t = types.find((x) => x.lesson_type_id === id);
     return t ? pickName(locale, t) : '—';
@@ -985,10 +1010,10 @@ function PricesSection({
   busy: boolean;
   onDraft: (typeId: string, price: number | null) => void;
 }) {
-  const { tr, locale } = useLocale();
+  const { tr } = useLocale();
   const caps = useCoachingCaps();
   const taught = types.filter((t) => c.lesson_type_ids.includes(t.lesson_type_id));
-  const name = coachName(c, locale);
+  const name = useCoachLabel()(c);
   return (
     <Section
       title={tr(`${E}.prices`)}
@@ -1111,7 +1136,7 @@ function StatusSection({ coach: c, reachable }: { coach: AdminCoach; reachable: 
   const [dialog, setDialog] = useState<'pause' | 'retire' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const name = coachName(c, locale);
+  const name = useCoachLabel()(c);
 
   async function setStatus(
     status: 'active' | 'paused' | 'retired',

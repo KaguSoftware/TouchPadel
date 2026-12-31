@@ -137,6 +137,9 @@ export type TapDestination =
   | { kind: 'lesson'; id: string }
   | { kind: 'coachLesson'; id: string }
   | { kind: 'coachStatements' }
+  /** 0463: a coach's waiting requests; the player's own, in My lessons. */
+  | { kind: 'coachRequests' }
+  | { kind: 'lessonRequests' }
   /** A tournament (tournaments build contracts §1.10): cancelled, or a place opened up. */
   | { kind: 'tournament'; id: string }
   | null;
@@ -177,7 +180,8 @@ export function isStaffTap(data: PushTapData | undefined): boolean {
  * with an id opens that match, `tickets` the wallet (guest.md §4.21). So is a
  * coaching kind (coaching guest.md §4.11): `lesson` with an id opens that
  * enrolment, `coach_lesson` with an id the coach's roster, `coach_statements`
- * the statements, whatever the staff status: a guest who coaches and a staff
+ * the statements, `coach_request` the coach's waiting requests and
+ * `lesson_request` My lessons, whatever the staff status: a guest who coaches and a staff
  * member who coaches (C-27) both open them. A coaching route that needs an id
  * and came without one opens nothing, and never a match screen. A tournament
  * kind (`tournament` with the tournament's id) opens that tournament likewise,
@@ -207,6 +211,10 @@ export function tapDestination(
         return target ? { kind: 'coachLesson', id: target } : null;
       case 'coach_statements':
         return { kind: 'coachStatements' };
+      case 'coach_request':
+        return { kind: 'coachRequests' };
+      case 'lesson_request':
+        return { kind: 'lessonRequests' };
       case 'tournament':
         return target ? { kind: 'tournament', id: target } : null;
       default:

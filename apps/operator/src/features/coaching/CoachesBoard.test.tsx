@@ -25,6 +25,8 @@ vi.mock('../../lib/appRpc', () => ({
   appRpc: vi.fn(async (fn: string) => {
     if (fn === 'desk_coach_schedule') return schedule;
     if (fn === 'desk_lessons') return desk;
+    if (fn === 'coach_directory') return directory;
+    if (fn === 'coach_students_list') return { students: [{ key: 'k1', name: 'Noor Ali', customer_id: null, added_by_hand: true, lessons_done: 0, lessons_ahead: 0 }] };
     if (fn === 'coach_slots') {
       return {
         off: false,
@@ -41,6 +43,7 @@ vi.mock('../../lib/appRpc', () => ({
     return [];
   }),
 }));
+vi.mock('../../lib/venue', () => ({ useVenue: () => ({ branchId: 'v1', venues: [] }) }));
 vi.mock('../../lib/stationReach', () => ({ useStationReach: () => ({ reachable: true }) }));
 vi.mock('../../components/toast', () => ({
   useToast: () => ({ ok: vi.fn(), err: vi.fn(), info: vi.fn() }),
@@ -100,6 +103,15 @@ const schedule = {
       time_off: [],
       busy: [],
     },
+  ],
+};
+
+const directory = {
+  coach_count: 2,
+  incomplete_count: 1,
+  coaches: [
+    { coach_id: 'sara', display_name_en: 'Coach Sara', display_name_ar: 'المدرّبة سارة', status: 'active', students: 4, missing: ['photo'], lesson_types: [], hours: [{ weekday: 0, start_time: '10:00', end_time: '14:00' }] },
+    { coach_id: 'omar', display_name_en: 'Coach Omar', display_name_ar: 'المدرّب عمر', status: 'paused', students: 0, missing: [], lesson_types: [], hours: [] },
   ],
 };
 
@@ -220,5 +232,21 @@ describe('CoachesBoardScreen', () => {
     const chip = (await within(sara).findByRole('button', { name: '12:00 PM' })) as HTMLButtonElement;
     expect(chip.disabled).toBe(true);
     expect(within(sara).queryByRole('button', { name: 'New lesson' })).toBeNull();
+  });
+
+  it('counts the coaches and their students, warns about a missing photo, and opens the profile without any money', async () => {
+    const user = userEvent.setup();
+    show();
+    const count = await screen.findByTestId('coaches.count');
+    expect(count.textContent!.replace(/[\u2066-\u2069]/g, '')).toBe('2 coaches · 1 profile needs filling in');
+    const sara = screen.getByRole('heading', { name: 'Coach Sara' }).closest('section')!;
+    expect(within(sara).getByText(/4.* students/)).toBeTruthy();
+    expect(within(sara).getByText('Missing: photo')).toBeTruthy();
+    await user.click(within(sara).getByRole('button', { name: 'Profile: Coach Sara' }));
+    const profile = within(await screen.findByRole('dialog', { name: 'Coach Sara' }));
+    expect(await profile.findByText('Noor Ali')).toBeTruthy();
+    expect(profile.queryByTestId('coach-pay')).toBeNull();
+    expect(profile.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(vi.mocked(appRpc).mock.calls.some(([fn]) => fn === 'report_coach_owed')).toBe(false);
   });
 });

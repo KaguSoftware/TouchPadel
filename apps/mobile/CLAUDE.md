@@ -19,6 +19,18 @@ reader is mounted and never changes what the staff status answers; `RequireCoach
 coach-mode screen (a retired coach reaches the statements only). Guests open it from Profile, staff
 who coach from the "Coach mode" row of the staff hub (C-27). Like `(staff)` it is a nested stack with its
 own native bar, so the bar and its back button leave with the page (owner, 2026-10-11).
+A coach fills in their own profile (`coach-mode-profile`, 0460): `usePostAuthContinue` sends them there
+after sign-in while `coach_me().missing` is not empty, and reads nothing for a session without the
+`app_metadata.coach` stamp. `coach-mode-students` never says whether a number has an account (0461).
+A private lesson is ASKED FOR, not booked (0463, `src/features/coaching/requests.ts`): the review sends
+`lesson_request_create`, always paid at the desk, and `coach-mode-requests` asks the coach a second time,
+with the date and time, before `coach_answer_request`.
+A coach who is not staff gets THEIR OWN TABS in place of the player's (2026-12-31, `src/features/coach/coachApp.ts`):
+Schedule, Students, Free times, Coaches, Account. `GuestTabsGate` mounts `CoachTabsLayout.{ios,android}` over the same
+`(tabs)` group, so `/(tabs)` is the schedule for them and no link changes; `(tabs)/index` and `(tabs)/coaches`
+pick their page with `useCoachApp()`. A route only one bar shows goes in `src/navigation/coachTabs.ts`
+(Android's `Tabs` draws an undeclared route). "Switch to playing" (Account) is in memory; Profile's Coach mode
+row ends it. The pages both ways in share are in `src/features/coach/screens` (`tab` = as a tab).
 
 Screenshot guard (owner call 2026-10-07): `StaffScreenGuard`
 (`src/features/staff/screenGuard/`, mounted once in `app/_layout.tsx`) blocks screenshots and

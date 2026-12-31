@@ -175,6 +175,11 @@ export const QK = {
     customer: (customerId: string) => ['coaching', 'customer', customerId] as const satisfies QueryKey,
     /** app.coaches_admin for the branch in scope: /admin/coaches and the Setup card. */
     admin: (branchId: string | null) => ['coaching', 'admin', branchId ?? ''] as const satisfies QueryKey,
+    /** app.coach_directory (0462) for the branch in scope: counts, profiles and what each lacks. */
+    directory: (branchId: string | null) => ['coaching', 'directory', branchId ?? ''] as const satisfies QueryKey,
+    /** app.coach_students_list (0462): one coach's students at the branch in scope. */
+    students: (coachId: string, branchId: string | null) =>
+      ['coaching', 'students', coachId, branchId ?? ''] as const satisfies QueryKey,
     /** app.coaching_settings for the branch in scope: Venue details. */
     settings: (branchId: string | null) => ['coaching', 'settings', branchId ?? ''] as const satisfies QueryKey,
     /** app.desk_coach_schedule (0356): the Coaches tab's night, under the desk root so a booking refreshes it. */

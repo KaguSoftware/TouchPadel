@@ -69,7 +69,7 @@ describe('assistant catalog ↔ dispatcher', () => {
     // The coach statements and the lessons report are money about a named
     // coach: managers read them in the operator, the assistant never does
     // (check-analytics-payload.mjs PERSON_MONEY_REPORTS).
-    for (const rpc of ['report_coach_statements', 'report_lessons']) {
+    for (const rpc of ['report_coach_statements', 'report_coach_owed', 'report_lessons']) {
       expect(ASSISTANT_TOOLS.map((t) => t.rpc), rpc).not.toContain(rpc);
       expect(DISPATCHED_RPCS as readonly string[], rpc).not.toContain(rpc);
     }

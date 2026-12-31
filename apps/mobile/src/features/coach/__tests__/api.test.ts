@@ -3,16 +3,21 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@touch/db';
 import {
   COACH_RPCS,
+  addCoachStudent,
   addMyTimeOff,
+  answerRequest,
   coachAddStudent,
   coachBookPrivate,
   coachCreateCourse,
   coachMarkAttendance,
   fetchCoachMe,
   fetchMyCoachStatements,
+  removeCoachStudent,
+  saveCoachProfile,
   setMyCoachHours,
+  setMyLessonTypes,
 } from '../api';
-import { coachMeRaw } from '../../../test/coachFixtures';
+import { coachAnswerRaw, coachMeRaw } from '../../../test/coachFixtures';
 
 /**
  * The call shapes of coach mode (build contracts §1.6): each function names
@@ -172,6 +177,25 @@ describe('coach mode’s calls', () => {
     const { client, calls } = stub();
     await coachMarkAttendance(client, { lessonId: 'l', enrolmentId: 'e', status: 'clear' });
     expect(calls[0]!.args).toEqual({ p_lesson_id: 'l', p_enrolment_id: 'e', p_status: 'clear' });
+  });
+
+  it('names 0460 to 0463 with the arguments the server takes', async () => {
+    const { client, calls } = stub({ data: coachAnswerRaw() });
+    await saveCoachProfile(client, { bio_en: 'x' });
+    await setMyLessonTypes(client, 'v', ['t']);
+    await addCoachStudent(client, { name: 'Sami', phone: null });
+    await removeCoachStudent(client, 'h');
+    await expect(answerRequest(client, { requestId: 'r', yes: false })).resolves.toMatchObject({
+      status: 'accepted',
+      courtNameEn: 'Court One',
+    });
+    expect(calls.map((c) => [c.fn, c.args])).toEqual([
+      ['coach_save_my_profile', { p_patch: { bio_en: 'x' } }],
+      ['set_my_coach_lesson_types', { p_venue_id: 'v', p_ids: ['t'] }],
+      ['coach_student_add', { p_name: 'Sami', p_phone: null }],
+      ['coach_student_remove', { p_id: 'h' }],
+      ['coach_answer_request', { p_id: 'r', p_yes: false }],
+    ]);
   });
 
   it('throws a refusal as it came', async () => {

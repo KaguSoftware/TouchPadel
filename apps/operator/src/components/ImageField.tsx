@@ -48,6 +48,8 @@ export interface ImageFieldProps {
   /** Stored bucket path (not a URL) or null. */
   value: string | null;
   onChange: (path: string | null) => void;
+  /** Told when an upload starts and ends, so a form can hold its submit until the path is in. */
+  onUploading?: (uploading: boolean) => void;
   folder: MediaFolder;
   /** item / category id; ignored for `hero`. */
   ownerId?: string | null;
@@ -72,6 +74,7 @@ export function ImageField({
   stage,
   value,
   onChange,
+  onUploading,
   folder,
   ownerId = null,
   accept = 'image',
@@ -108,6 +111,7 @@ export function ImageField({
       return;
     }
     setUploading(true);
+    onUploading?.(true);
     try {
       let blob: Blob;
       let ext: MediaExt;
@@ -129,6 +133,7 @@ export function ImageField({
       toast.err(tr('op.toast.uploadFailed'));
     } finally {
       setUploading(false);
+      onUploading?.(false);
       if (inputRef.current) inputRef.current.value = '';
     }
   }

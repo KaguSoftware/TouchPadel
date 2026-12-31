@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActionSheetIOS,
   Alert,
   Platform,
   Pressable,
@@ -22,7 +21,7 @@ import Animated from 'react-native-reanimated';
 import { Text } from '../src/i18n/text';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRouter } from '../src/navigation/useRouter';
-import { formatDate, isolate, isolateLtr, type MessageKey } from '@touch/i18n';
+import { formatDate, isolate, isolateLtr } from '@touch/i18n';
 import { useLocale } from '../src/i18n/LocaleProvider';
 import type { SFSymbol } from 'expo-symbols';
 import { SymbolGlyph } from '../src/components/SymbolGlyph';
@@ -68,7 +67,8 @@ import { useMyLoyalty } from '../src/features/loyalty/hooks';
 import { ladderHasBirthdayGift, tierName } from '../src/features/loyalty/logic';
 import { errorCode } from '@touch/i18n';
 import { useSetMyGender } from '../src/features/matches/hooks';
-import { pickAvatarPhoto, PhotoError, type PhotoSource } from '../src/features/staff/photo';
+import { choosePhotoAction } from '../src/features/profile/choosePhoto';
+import { pickAvatarPhoto, PhotoError } from '../src/features/staff/photo';
 import {
   BIRTH_MIN,
   BIRTH_TZ,
@@ -368,50 +368,6 @@ function RowGroup({
       </View>
     </View>
   );
-}
-
-/** The photo's action sheet: camera, library and, with a photo, remove. */
-function choosePhotoAction(
-  t: (key: MessageKey) => string,
-  hasPhoto: boolean,
-): Promise<PhotoSource | 'remove' | null> {
-  return new Promise((resolve) => {
-    if (Platform.OS === 'ios') {
-      const options = [t('profile.photoTake'), t('profile.photoChoose')];
-      if (hasPhoto) options.push(t('profile.photoRemove'));
-      options.push(t('common.cancel'));
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          title: t('profile.photoSourceTitle'),
-          options,
-          cancelButtonIndex: options.length - 1,
-          destructiveButtonIndex: hasPhoto ? 2 : undefined,
-        },
-        (i) =>
-          resolve(i === 0 ? 'camera' : i === 1 ? 'library' : hasPhoto && i === 2 ? 'remove' : null),
-      );
-      return;
-    }
-    Alert.alert(
-      t('profile.photoSourceTitle'),
-      undefined,
-      [
-        { text: t('profile.photoTake'), onPress: () => resolve('camera') },
-        { text: t('profile.photoChoose'), onPress: () => resolve('library') },
-        ...(hasPhoto
-          ? [
-              {
-                text: t('profile.photoRemove'),
-                style: 'destructive' as const,
-                onPress: () => resolve('remove' as const),
-              },
-            ]
-          : []),
-        { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(null) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(null) },
-    );
-  });
 }
 
 // No "prefer not to say": a gender is a must for every account (0353).

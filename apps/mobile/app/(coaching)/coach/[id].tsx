@@ -13,7 +13,15 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRouter } from '../../../src/navigation/useRouter';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countPhrase, formatIQD, isolate } from '@touch/i18n';
+import {
+  countPhrase,
+  formatDayNumber,
+  formatIQD,
+  formatMonthShort,
+  formatTime,
+  formatWeekdayShort,
+  isolate,
+} from '@touch/i18n';
 import { useDownToTab } from '../../../src/navigation/back';
 import { Text } from '../../../src/i18n/text';
 import { useLocale } from '../../../src/i18n/LocaleProvider';
@@ -34,6 +42,7 @@ import {
   pick,
   type ProfileOffer,
 } from '../../../src/features/coaching/logic';
+import { useLessonBooking } from '../../../src/features/coaching/useLessonBooking';
 import { useCoachStatus } from '../../../src/features/coach/useCoachStatus';
 import { callPhone } from '../../../src/lib/phone';
 import { brand, radius, shadows, space, useTheme } from '../../../src/theme';
@@ -52,12 +61,14 @@ import { useReduceMotion } from '../../../src/lib/useReduceMotion';
 import { LevelMeter } from '../../../src/components/coachShowcase';
 import { ChevronDownIcon } from '../../../src/components/icons';
 import { useToast } from '../../../src/components/overlays';
-import { RequireSession } from '../../../src/features/auth/RequireSession';
 
 /** How far the name card rides up over the hero (Figma "D · Profile": the card overlaps the band). */
 const CARD_OVERLAP = 56;
 /** The hero's height below the status bar (Figma "D · Profile": 340 with the bar). */
 const HERO_HEIGHT = 290;
+/** The next free starts the page shows; the rest are on the lesson's own page. */
+const NEXT_TIMES = 6;
+const NO_OFFERS: ProfileOffer[] = [];
 /** The bio fold's open and close, lesson-times' EASE_MS. */
 const BIO_EASE_MS = 220;
 /**
@@ -76,11 +87,17 @@ const BIO_EASE_MS = 220;
  * it, or a group or course lesson's upcoming dates. A `typeId` param (and
  * `date`) opens that page for the lesson once the profile is in.
  *
- * Browsing is public. A paused coach, the switch off, and the coach looking
+ * Between the card and the lessons, the coach's next free times (0463), for the
+ * private lesson listed first: a time opens the lesson's page on that night,
+ * where the guest picks it and asks the coach. They are left out while there is
+ * nobody to ask (paused, off, their own page) or no free time.
+ *
+ * Browsing is public, times included: signing in is asked for on the way to the
+ * review (lesson-times), and the tap is kept. A paused coach, the switch off, and the coach looking
  * at their own page (R56) show a line, and the private cards open nothing; on
  * their own page no card opens at all, the coach only sees their lessons.
  */
-function CoachDetailScreen() {
+export default function CoachDetailScreen() {
   const { t, locale, dir } = useLocale();
   const { colors, fonts } = useTheme();
   const { width } = useWindowDimensions();
@@ -182,6 +199,26 @@ function CoachDetailScreen() {
   const paused = coach?.status === 'paused';
   // coach_slots answering {off: true} is the profile's off, read later (MB-12).
   const off = !!data?.off;
+  // Private lessons open their free times on their own page (lesson-times);
+  // while the viewer could book one, the name card says so.
+  const bookable =
+    !!data &&
+    !off &&
+    !paused &&
+    !self &&
+    !meReading &&
+    data.offers.some((o) => o.kind === 'private');
+  // The same read the lesson's page makes, under the same key, so opening a
+  // time shows its grid at once. No private lesson to book: nothing is read.
+  const next = useLessonBooking({
+    coachId: id,
+    settings: settings.data,
+    timezone: venue?.timezone,
+    offers: bookable ? data.offers : NO_OFFERS,
+  });
+  const nextTimes = next.nights
+    .flatMap((n) => n.cells.map((c) => ({ night: n.date, at: c.startAt })))
+    .slice(0, NEXT_TIMES);
   const otherBranch = !!branchId && !!guest.venueId && branchId !== guest.venueId;
   const money = (n: number | null) => (n === null ? null : isolate(formatIQD(n, locale)));
 
@@ -384,10 +421,6 @@ function CoachDetailScreen() {
   }
 
   const bio = coach ? pick(coach.bioEn, coach.bioAr, locale) : '';
-  // Private lessons open their free times on their own page (lesson-times);
-  // while the viewer could book one, the name card says so.
-  const bookable =
-    !off && !paused && !self && !meReading && data.offers.some((o) => o.kind === 'private');
   const datedTypes = new Set(data.sessions.map((x) => x.lessonTypeId));
   const offerRows = (
     [
@@ -578,6 +611,52 @@ function CoachDetailScreen() {
           {paused ? <MatchNotice text={t('coaching.guest.coach.paused')} /> : null}
           {self ? <MatchNotice text={t('coaching.guest.coach.self')} /> : null}
 
+          {next.typeId && nextTimes.length > 0 ? (
+            <View testID="coach-detail.next" style={{ gap: space.s }}>
+              <MatchSectionTitle>{t('coaching.guest.coach.nextTimes')}</MatchSectionTitle>
+              {next.offer && next.types.length > 1 ? (
+                <Text style={{ fontFamily: fonts.body600, fontSize: 12.5, color: colors.mut }}>
+                  {pick(next.offer.nameEn, next.offer.nameAr, locale)}
+                </Text>
+              ) : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                {nextTimes.map((x) => (
+                  <Pressable
+                    key={x.at.getTime()}
+                    testID={`coach-detail.next.${x.at.getTime()}`}
+                    accessibilityRole="button"
+                    onPress={() => openTimes(next.typeId!, x.night)}
+                    style={({ pressed }) => ({
+                      minHeight: 52,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      paddingStart: space.m,
+                      paddingEnd: space.m,
+                      borderRadius: radius.cell,
+                      borderWidth: 1,
+                      borderColor: colors.line,
+                      backgroundColor: pressed ? colors.sub : colors.card,
+                    })}
+                  >
+                    <Text style={{ fontFamily: fonts.body600, fontSize: 11.5, color: colors.mut }}>
+                      {`${formatWeekdayShort(x.at, locale, next.tz)} ${formatDayNumber(x.at, locale, next.tz)} ${formatMonthShort(x.at, locale, next.tz)}`}
+                    </Text>
+                    <Text style={{ fontFamily: fonts.body800, fontSize: 14, color: colors.ink }}>
+                      {formatTime(x.at, locale, next.tz)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Button
+                testID="coach-detail.next.all"
+                label={t('coaching.guest.coach.allTimes')}
+                variant="secondary"
+                size="medium"
+                onPress={() => openTimes(next.typeId!)}
+              />
+            </View>
+          ) : null}
+
           {/* Two sideways rows of lesson cards: private lessons, then group
             sessions and courses. A group or course lesson shows only while it
             has an upcoming date with places; a row with no cards is left out. */}
@@ -646,14 +725,5 @@ function CoachDetailScreen() {
         reduceMotion={reduceMotion}
       />
     </Screen>
-  );
-}
-
-/** Signed-in only: no blank first frame, a signed-out guest lands on Welcome (RequireSession). */
-export default function GuardedCoachDetailScreen() {
-  return (
-    <RequireSession>
-      <CoachDetailScreen />
-    </RequireSession>
   );
 }

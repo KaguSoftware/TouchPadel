@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ComponentProps } from 'react';
 import { Tabs } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import { Text } from '../i18n/text';
@@ -15,6 +15,7 @@ import {
 } from '../components/icons';
 import { playTabShown } from '../features/tournaments/shipped';
 import { useBranches } from '../features/availability/hooks';
+import { COACH_ONLY_TABS } from './coachTabs';
 
 /**
  * Bar height, measured from what it holds: the 21 pt icon, a 2 pt gap, the
@@ -70,9 +71,9 @@ const TAB_ITEM_INNER_GAP = 2;
  * the Pressable and the ripple stopped at the icon and label. Every gap lives
  * here, on the Pressable itself, where the ripple reaches it (`tabButton`).
  */
-const RIPPLE = (color: string) => ({ color, borderless: false });
+export const RIPPLE = (color: string) => ({ color, borderless: false });
 type TabEdge = 'first' | 'inner' | 'last';
-const tabButton = (edge: TabEdge) =>
+export const tabButton = (edge: TabEdge) =>
   ({
     overflow: 'hidden',
     paddingTop: 6,
@@ -92,7 +93,7 @@ const tabButton = (edge: TabEdge) =>
  * still holds (the ~13 pt line box grows to ~17). The floor is 0.6 since the
  * bar holds five tabs: "MY RESERVATIONS" needs about 0.64 on a 360 pt phone.
  */
-function TabLabel({ text, focused }: { text: string; focused: boolean }) {
+export function TabLabel({ text, focused }: { text: string; focused: boolean }) {
   const { colors, fonts, tracking } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 2, maxWidth: '100%' }}>
@@ -154,7 +155,7 @@ function TabLabel({ text, focused }: { text: string; focused: boolean }) {
  * tab switches are not animated — with an `animation` on the tabs, two screens
  * are visible at once and the order would matter again.
  */
-const StableOrderScreen = forwardRef<ViewInstance, ScreenProps>(function StableOrderScreen(
+export const StableOrderScreen = forwardRef<ViewInstance, ScreenProps>(function StableOrderScreen(
   { style, ...rest },
   ref,
 ) {
@@ -185,6 +186,74 @@ export default function TabsLayoutAndroid() {
       <AndroidTabs />
     </ScreenContext.Provider>
   );
+}
+
+/** The bar itself, for the player's tabs and the coach's (CoachTabsLayout.android.tsx). */
+export function androidTabOptions(
+  colors: ReturnType<typeof useTheme>['colors'],
+  appearance: ReturnType<typeof useTheme>['appearance'],
+) {
+  return {
+    headerShown: false,
+    tabBarActiveTintColor: colors.blue,
+    tabBarInactiveTintColor: colors.fnt2,
+    tabBarStyle: {
+      position: 'absolute',
+      // iOS blurs the content behind; Android draws the 95 % tint flat.
+      backgroundColor: Platform.OS === 'ios' ? 'transparent' : colors.tabBg,
+      borderTopWidth: 1,
+      borderTopColor: colors.line,
+      elevation: 0,
+      /**
+       * JUST THE BAR'S OWN CONTENT, SITTING ON THE SCREEN EDGE — the system
+       * nav bar floats OVER it when revealed (owner, this is the intent).
+       *
+       * `position: 'absolute'` pins it to the bottom of the window and the
+       * safe-area inset is zeroed app-wide (navigation/immersiveInsets.tsx),
+       * so nothing reserves space below it and nothing stretches it. The
+       * revealed nav bar is a translucent overlay on top, which is what an
+       * overlay is for.
+       *
+       * It briefly grew by `hiddenInset` here to cover the grey band. That
+       * band was Android's `enforceNavigationBarContrast` scrim, now turned
+       * off natively in app.config.ts, so there is nothing left to cover and
+       * the padding would only make the bar too tall.
+       */
+      height: TAB_BAR_BASE + TAB_BAR_BOTTOM_GAP,
+      // No padding here — it lives on the button (`tabButton`) so the ripple covers it.
+      paddingTop: 0,
+      paddingBottom: 0,
+    },
+    tabBarBackground:
+      Platform.OS === 'ios'
+        ? () => (
+            <BlurView
+              intensity={40}
+              tint={appearance === 'dark' ? 'dark' : 'light'}
+              style={[StyleSheet.absoluteFill, { backgroundColor: colors.tabBg }]}
+            />
+          )
+        : undefined,
+    /**
+     * The item FILLS the bar rather than being pinned to a height of its
+     * own. It used to be `height: TAB_BAR_BASE - 4`, to keep the ripple out
+     * of the `paddingBottom: insets.bottom` strip where the system nav bar
+     * sat — but that strip is gone now (the nav bar is hidden and the inset
+     * is zeroed in navigation/immersiveInsets.tsx), so the fixed height had
+     * nothing left to protect against and only did harm: the tablist row is
+     * `flex: 1` over the bar's full height, so a shorter item sat
+     * top-aligned in it and left a band of bare bar below the labels — and
+     * once the bar was trimmed to fit, that same fixed height clipped the
+     * labels and cut the active dot off entirely.
+     *
+     * `flex: 1` makes the item exactly as tall as the bar's content box,
+     * so the ripple still cannot reach past it and the content centres in
+     * it instead of hanging from the top.
+     */
+    tabBarItemStyle: { flex: 1 },
+    tabBarHideOnKeyboard: true,
+    sceneStyle: { backgroundColor: colors.bg },
+  } satisfies ComponentProps<typeof Tabs>['screenOptions'];
 }
 
 function AndroidTabs() {
@@ -233,67 +302,7 @@ function AndroidTabs() {
        * allocated from launch anyway: this holds the peak rather than raising it.
        */
       detachInactiveScreens={false}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.blue,
-        tabBarInactiveTintColor: colors.fnt2,
-        tabBarStyle: {
-          position: 'absolute',
-          // iOS blurs the content behind; Android draws the 95 % tint flat.
-          backgroundColor: Platform.OS === 'ios' ? 'transparent' : colors.tabBg,
-          borderTopWidth: 1,
-          borderTopColor: colors.line,
-          elevation: 0,
-          /**
-           * JUST THE BAR'S OWN CONTENT, SITTING ON THE SCREEN EDGE — the system
-           * nav bar floats OVER it when revealed (owner, this is the intent).
-           *
-           * `position: 'absolute'` pins it to the bottom of the window and the
-           * safe-area inset is zeroed app-wide (navigation/immersiveInsets.tsx),
-           * so nothing reserves space below it and nothing stretches it. The
-           * revealed nav bar is a translucent overlay on top, which is what an
-           * overlay is for.
-           *
-           * It briefly grew by `hiddenInset` here to cover the grey band. That
-           * band was Android's `enforceNavigationBarContrast` scrim, now turned
-           * off natively in app.config.ts, so there is nothing left to cover and
-           * the padding would only make the bar too tall.
-           */
-          height: TAB_BAR_BASE + TAB_BAR_BOTTOM_GAP,
-          // No padding here — it lives on the button (`tabButton`) so the ripple covers it.
-          paddingTop: 0,
-          paddingBottom: 0,
-        },
-        tabBarBackground:
-          Platform.OS === 'ios'
-            ? () => (
-                <BlurView
-                  intensity={40}
-                  tint={appearance === 'dark' ? 'dark' : 'light'}
-                  style={[StyleSheet.absoluteFill, { backgroundColor: colors.tabBg }]}
-                />
-              )
-            : undefined,
-        /**
-         * The item FILLS the bar rather than being pinned to a height of its
-         * own. It used to be `height: TAB_BAR_BASE - 4`, to keep the ripple out
-         * of the `paddingBottom: insets.bottom` strip where the system nav bar
-         * sat — but that strip is gone now (the nav bar is hidden and the inset
-         * is zeroed in navigation/immersiveInsets.tsx), so the fixed height had
-         * nothing left to protect against and only did harm: the tablist row is
-         * `flex: 1` over the bar's full height, so a shorter item sat
-         * top-aligned in it and left a band of bare bar below the labels — and
-         * once the bar was trimmed to fit, that same fixed height clipped the
-         * labels and cut the active dot off entirely.
-         *
-         * `flex: 1` makes the item exactly as tall as the bar's content box,
-         * so the ripple still cannot reach past it and the content centres in
-         * it instead of hanging from the top.
-         */
-        tabBarItemStyle: { flex: 1 },
-        tabBarHideOnKeyboard: true,
-        sceneStyle: { backgroundColor: colors.bg },
-      }}
+      screenOptions={androidTabOptions(colors, appearance)}
     >
       {/*
        * `tabBarButton` is declared PER SCREEN rather than once in
@@ -392,6 +401,10 @@ function AndroidTabs() {
           tabBarLabel: ({ focused }) => <TabLabel text={t('tabs.coaches')} focused={focused} />,
         }}
       />
+      {/* The coach's own tabs (CoachTabsLayout.android.tsx), never in a player's bar. */}
+      {COACH_ONLY_TABS.map((name) => (
+        <Tabs.Screen key={name} name={name} options={{ href: null }} />
+      ))}
     </Tabs>
   );
 }

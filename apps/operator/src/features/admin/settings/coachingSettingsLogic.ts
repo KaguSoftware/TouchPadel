@@ -25,6 +25,8 @@ export interface CoachingSettingsDraft {
   pricesPublic: boolean;
   /** C-24, R56: upcoming coach-booked private lessons a coach may hold, 1..100. */
   maxOpenPrivate: string;
+  /** 0463: guests send the coach a request; off, they book a free time at once. */
+  requestsOnly: boolean;
 }
 
 export type CoachingSettingsField = keyof CoachingSettingsDraft;
@@ -43,6 +45,7 @@ export const COACHING_SERVER_FIELD: Record<string, CoachingSettingsField> = {
   coach_share_bp: 'sharePercent',
   lesson_prices_public: 'pricesPublic',
   coach_max_open_private: 'maxOpenPrivate',
+  lesson_requests_only: 'requestsOnly',
 };
 
 /** A refusal's field: INVALID_ARGUMENT names the settings key in its detail. Anything else is not a field's. */
@@ -100,6 +103,7 @@ export function draftFromCoachingSettings(s: CoachingSettings): CoachingSettings
     sharePercent: bpToPercentText(s.coach_share_bp),
     pricesPublic: s.lesson_prices_public,
     maxOpenPrivate: str(s.coach_max_open_private),
+    requestsOnly: s.lesson_requests_only,
   };
 }
 
@@ -139,6 +143,7 @@ export function coachingSettingsPatch(
   if (WHOLE.test(d.maxOpenPrivate.trim()) && max !== saved.coach_max_open_private) {
     patch.coach_max_open_private = max;
   }
+  if (d.requestsOnly !== saved.lesson_requests_only) patch.lesson_requests_only = d.requestsOnly;
   return patch;
 }
 

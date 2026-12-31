@@ -19,7 +19,7 @@ export type LessonScope = 'upcoming' | 'past' | 'cancelled';
 /** A group session's or a course's offer (`class/[id]?kind=`). */
 export type ClassKind = 'session' | 'course';
 
-export type CoachingMutation = 'book' | 'join' | 'course' | 'cancel' | 'pay' | 'confirm';
+export type CoachingMutation = 'request' | 'withdraw' | 'join' | 'course' | 'cancel' | 'pay' | 'confirm';
 
 export const coachingKeys = {
   /** Every guest lesson read and write: the persister's filter and the push refresh match on this root. */
@@ -39,6 +39,8 @@ export const coachingKeys = {
   offer: (kind: ClassKind, id: string) => ['coaching', 'offer', kind, id] as const,
   /** app.my_lessons. */
   mine: (scope: LessonScope) => ['coaching', 'mine', scope] as const,
+  /** app.my_lesson_requests (0463). */
+  requests: ['coaching', 'requests'] as const,
   /** app.my_lesson for one enrolment. */
   one: (enrolmentId: string) => ['coaching', 'one', enrolmentId] as const,
   /** Mutation keys: queryClient.ts gives this prefix "run now or fail now". */

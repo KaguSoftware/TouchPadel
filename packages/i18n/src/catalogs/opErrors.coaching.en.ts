@@ -59,4 +59,11 @@ export const opErrorsCoachingEn = {
   COACH_ADD_LIMIT: 'This coach has reached the limit on students they can add.',
   STATEMENT_NOT_APPROVED: 'The statement has to be approved before it is marked paid.',
   STATEMENT_REFERENCE_REQUIRED: 'Enter the payment reference.',
+  STAFF_ACCOUNT: 'This email belongs to a staff account. Use another email for the coach.',
+  COACH_PROFILE_INCOMPLETE: 'Add your name and at least one lesson before going public.',
+  LESSON_TYPE_LOCKED: 'The venue set a price for this lesson, so only the venue can remove it.',
+  LESSON_REQUEST_REQUIRED: 'Lessons here start with a request to the coach. Update the app to send one.',
+  LESSON_REQUEST_LIMIT: 'Too many lesson requests for now. Wait for an answer, or take one back.',
+  LESSON_REQUEST_OPEN: 'You already asked this coach for that time.',
+  LESSON_REQUEST_NOT_FOUND: "That lesson request can't be found.",
 };

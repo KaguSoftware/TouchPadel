@@ -15,14 +15,17 @@ const SOURCES = import.meta.glob(['../../**/*.{ts,tsx}', '!../../**/*.test.{ts,t
 /** The coaching RPCs the operator calls (operator.md §5.6–§5.7, R75). */
 const COACHING_RPCS = [
   // Reads (§5.6).
+  'coach_directory',
   'coach_slots',
   'coach_statement_detail',
+  'coach_students_list',
   'coaches_admin',
   'coaching_settings',
   'customer_lessons',
   'desk_lesson_detail',
   'desk_lessons',
   'lesson_refunds_due',
+  'report_coach_owed',
   'report_coach_statements',
   'report_lessons',
   // Desk writes.

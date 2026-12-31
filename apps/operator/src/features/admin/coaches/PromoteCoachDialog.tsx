@@ -1,13 +1,12 @@
 /**
- * Make a coach (docs/design/coaching/operator.md §5.13.1; C-7, C-22, R43):
- * an existing guest account becomes a coach.
+ * Make a coach again (docs/design/coaching/operator.md §5.13.1; C-7, C-22,
+ * R43): a retired coach comes back with the names, bios and branches they had.
+ * New coaches are made with AddCoachDialog (0460), never here.
  *
- * Opened by the header button, by "Make a coach again" on a retired coach, or
- * by `?promote=<customerId>` from the customer record (the customer is read
- * once and picked). The account's own name and phone are shown to staff and
- * never labelled public: guests see the display names typed here. The photo
- * uploads to a fresh random folder (`ImageField folder="coaches"` with no
- * owner id; lib/storage.ts mints `coaches/<uuid>/<uuid>.<ext>`, R43).
+ * The account's own name and phone are shown to staff and never labelled
+ * public: guests see the display names typed here. The photo uploads to a
+ * fresh random folder (`ImageField folder="coaches"` with no owner id;
+ * lib/storage.ts mints `coaches/<uuid>/<uuid>.<ext>`, R43).
  *
  * **Make coach** sends `coach_promote`, then `set_coach_lesson_types` when
  * types were ticked. If the second call is refused the coach exists anyway:
@@ -17,15 +16,15 @@
  * has the editor (the coach is listed here) to show it.
  *
  * Only the branches this screen shows (the caller's own) are offered and sent:
- * "Make a coach again" leaves the retired coach's other branches to their
- * managers (OP-03), and says so.
- * `ALREADY_COACH` offers "Open {name}" when that coach is on this screen.
+ * the retired coach's other branches are left to their managers (OP-03), and
+ * the dialog says so. `ALREADY_COACH` (someone else was faster) offers
+ * "Open {name}".
  *
- * A stepped wizard (Sait, 2026-10-22): the guest account, the profile guests
- * see, the branches and lesson types, then Review, where Make coach is sent.
+ * A stepped wizard (Sait, 2026-10-22): the profile guests see, the branches
+ * and lesson types, then Review, where Make coach is sent.
  */
-import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { countPhrase, isolate } from '@touch/i18n';
 import { AppRpcError, appRpc } from '../../../lib/appRpc';
 import { pickName, useLocale } from '../../../lib/i18n';
@@ -35,15 +34,11 @@ import { currentBranchId } from '../../../lib/venueScope';
 import { useToast } from '../../../components/toast';
 import { Button } from '../../../components/ui';
 import { ReviewList, StepWizard, WizardChecks, WizardNote } from '../../../components/StepWizard';
-import { errorToMessageKey } from '../../../lib/errors';
 import { BilingualFields } from '../../../components/inputs';
 import { ImageField } from '../../../components/ImageField';
-import { CustomerPicker } from '../../desk/customers/CustomerPicker';
 import { coachingErrorText } from '../../coaching/lessonLogic';
 import {
-  obj,
   readPromoted,
-  str,
   type AdminCoach,
   type CoachesAdmin as CoachesAdminData,
 } from '../../coaching/lessonPayloads';
@@ -56,37 +51,21 @@ import {
   promoteArgs,
   promoteProblems,
   toggleId,
-  type PromoteCustomer,
   type PromoteDraft,
 } from './coachesLogic';
 
 const P = 'ws.coaching.coachesAdmin.promote';
 
-export interface PromoteSeed {
-  /** `?promote=<customerId>` or a retired coach's account: read, then picked. */
-  customerId: string | null;
-  /** Already known (Make a coach again): picked straight away. */
-  customer: PromoteCustomer | null;
-  /** Make a coach again: the retired coach whose names and branches come back. */
-  from: AdminCoach | null;
-}
-
-/** The customer the record's `customer_record` answer names, for `?promote=`. */
-function customerOf(raw: unknown): PromoteCustomer | null {
-  const c = obj(obj(raw)?.customer);
-  const id = c ? str(c.id) : null;
-  return c && id ? { id, name: str(c.full_name) ?? '', phone: str(c.phone) } : null;
-}
-
 export function PromoteCoachDialog({
-  seed,
+  from,
   data,
   reachable,
   onClose,
   onOpenCoach,
   onMade,
 }: {
-  seed: PromoteSeed;
+  /** The retired coach whose names and branches come back. */
+  from: AdminCoach;
   data: CoachesAdminData;
   reachable: boolean;
   onClose: () => void;
@@ -99,27 +78,24 @@ export function PromoteCoachDialog({
   const { branchId, venues } = useVenue();
   const shownIds = venues.map((v) => v.id);
   const [draft, setDraft] = useState<PromoteDraft>(() =>
-    newPromoteDraft(branchId, seed.customer, seed.from, shownIds),
+    newPromoteDraft(
+      branchId,
+      from.profile_id
+        ? { id: from.profile_id, name: from.full_name ?? '', phone: from.phone }
+        : null,
+      from,
+      shownIds,
+    ),
   );
   // OP-03: the retired coach's branches this screen can't show are left to their managers.
-  const otherBranches = (seed.from?.venue_ids ?? []).some((id) => !shownIds.includes(id));
+  const otherBranches = from.venue_ids.some((id) => !shownIds.includes(id));
   // OP-09: the lesson types are this branch's; they apply only while it is ticked.
   const railTicked = !!branchId && draft.venueIds.includes(branchId);
   const [busy, setBusy] = useState(false);
+  // A photo still on its way up has no path yet: sending now would lose it.
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const set = (p: Partial<PromoteDraft>) => setDraft((d) => ({ ...d, ...p }));
-
-  // ?promote=<customerId>: the record's customer, read once and picked.
-  const lookup = useQuery({
-    queryKey: ['customer', seed.customerId ?? ''],
-    enabled: !!seed.customerId && !seed.customer,
-    queryFn: () => appRpc('customer_record', { p_customer_id: seed.customerId }),
-  });
-  const looked = customerOf(lookup.data);
-  useEffect(() => {
-    if (looked && !draft.customer) setDraft((d) => (d.customer ? d : { ...d, customer: looked }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [looked?.id]);
 
   const problems = promoteProblems(draft);
   const existing =
@@ -128,7 +104,7 @@ export function PromoteCoachDialog({
       : null;
 
   async function submit() {
-    if (problems.length > 0 || !reachable) return;
+    if (problems.length > 0 || !reachable || uploading) return;
     setBusy(true);
     setError(null);
     try {
@@ -187,9 +163,15 @@ export function PromoteCoachDialog({
       busy={busy}
       submitLabel={tr(`${P}.submit`)}
       onSubmit={() => void submit()}
-      submitBlocked={reachable ? null : tr('ws.coaching.offline.needsConnection')}
+      submitBlocked={
+        !reachable
+          ? tr('ws.coaching.offline.needsConnection')
+          : uploading
+            ? tr(`${P}.photoUploading`)
+            : null
+      }
       notice={
-        error || lookup.isError ? (
+        error ? (
           <>
             {error != null && <WizardNote tone={error instanceof AppRpcError && error.code === 'ALREADY_COACH' ? 'refused' : 'error'}>{coachingErrorText(error, tr, {}, { scope: 'admin' })}</WizardNote>}
             {existing && (
@@ -199,31 +181,10 @@ export function PromoteCoachDialog({
                 </Button>
               </div>
             )}
-            {lookup.isError && <WizardNote tone="error">{tr(errorToMessageKey(lookup.error))}</WizardNote>}
           </>
         ) : undefined
       }
       steps={[
-        {
-          key: 'account',
-          label: tr(`${P}.account`),
-          note: draft.customer?.name || null,
-          problems: problems.includes('account') ? [problemLine('account')] : [],
-          // ALREADY_COACH names the account.
-          flagged: error instanceof AppRpcError && error.code === 'ALREADY_COACH',
-          content: (
-            <>
-              <CustomerPicker
-                label={tr(`${P}.account`)}
-                value={draft.customer ? { ...draft.customer, flags: [] } : null}
-                onChange={(next) => set({ customer: next ? { id: next.id, name: next.name, phone: next.phone } : null })}
-                disabled={busy}
-                autoFocus={!draft.customer}
-              />
-              <WizardNote>{tr(`${P}.accountHint`)}</WizardNote>
-            </>
-          ),
-        },
         {
           key: 'profile',
           label: tr(`${P}.profile`),
@@ -252,7 +213,7 @@ export function PromoteCoachDialog({
                 maxLength={COACH_LIMITS.bio}
                 disabled={busy}
               />
-              <ImageField label={tr(`${P}.photo`)} value={draft.photo} onChange={(p) => set({ photo: p })} folder="coaches" aspect="1:1" disabled={busy} />
+              <ImageField label={tr(`${P}.photo`)} value={draft.photo} onChange={(p) => set({ photo: p })} onUploading={setUploading} folder="coaches" aspect="1:1" disabled={busy} />
             </>
           ),
         },
@@ -314,7 +275,7 @@ export function PromoteCoachDialog({
           goTo={goTo}
           busy={busy}
           rows={[
-            { label: tr(`${P}.reviewAccount`), value: draft.customer ? <bdi>{draft.customer.name}</bdi> : '—', step: 'account' },
+            { label: tr(`${P}.reviewAccount`), value: draft.customer ? <bdi>{draft.customer.name}</bdi> : '—' },
             {
               label: tr(`${P}.reviewShownAs`),
               value: <bdi>{[draft.nameEn.trim(), draft.nameAr.trim()].filter(Boolean).join(' · ')}</bdi>,

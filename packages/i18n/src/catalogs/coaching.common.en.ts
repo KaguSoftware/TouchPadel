@@ -172,6 +172,13 @@ export const coachingCommonEn = {
       },
     },
     errors: {
+      guestBusy: 'You already have a lesson at that time. Pick another.',
+      requestRequired: 'Lessons here start with a request to the coach. Update the app to send one.',
+      requestLimit: 'Too many lesson requests for now. Wait for an answer, or take one back.',
+      requestLimitOpen: 'You have 3 requests waiting. Wait for an answer, or take one back in My lessons.',
+      requestLimitDay: "You've sent as many requests as a day allows. Try again tomorrow.",
+      requestOpen: 'You already asked this coach for that time.',
+      requestNotFound: "This request can't be found.",
       off: "Lessons aren't bookable in the app at this branch right now.",
       coachNotFound: "This coach isn't available.",
       coachInactive: "This coach isn't taking new bookings right now.",

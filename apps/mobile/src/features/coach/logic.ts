@@ -23,6 +23,7 @@ import {
   wallTimeToUtc,
   weeklyLessonStarts,
 } from '@touch/core';
+import { parseCoachLevels, type CoachLevel } from '../coaching/logic';
 import { parseStudentLevel, type StudentLevel } from './level';
 
 // ── Small readers ───────────────────────────────────────────────────────────
@@ -121,6 +122,32 @@ export interface CoachLessonType {
   isActive: boolean;
 }
 
+/** What a coach's profile can still lack (0460 app.coach_profile_missing), in the server's order. */
+export const PROFILE_GAPS = [
+  'name',
+  'photo',
+  'bio',
+  'lessons',
+  'hours',
+  'phone',
+  'consent',
+] as const;
+export type ProfileGap = (typeof PROFILE_GAPS)[number];
+
+/** A lesson the coach can say they teach (0460 `type_options`). */
+export interface CoachTypeOption {
+  id: string;
+  venueId: string;
+  kind: LessonKind;
+  nameEn: string;
+  nameAr: string;
+  durationMin: number;
+  /** The coach teaches it now. */
+  linked: boolean;
+  /** The club priced it for this coach, so only the club can take it off. */
+  locked: boolean;
+}
+
 /** An active or paused coach: everything coach mode works with. */
 export interface CoachMe {
   id: string;
@@ -131,6 +158,10 @@ export interface CoachMe {
   bioAr: string;
   photoPath: string | null;
   publicAccepted: boolean;
+  /** The player levels taught; none is every level. */
+  levels: CoachLevel[];
+  missing: ProfileGap[];
+  typeOptions: CoachTypeOption[];
   branches: CoachBranch[];
   lessonTypes: CoachLessonType[];
   addsToday: number;
@@ -198,6 +229,29 @@ function parseLessonType(raw: unknown): CoachLessonType | null {
   };
 }
 
+function parseTypeOption(raw: unknown): CoachTypeOption | null {
+  if (!isObj(raw)) return null;
+  const id = str(raw.id);
+  const venueId = str(raw.venue_id);
+  if (!id || !venueId || !(LESSON_KINDS as readonly unknown[]).includes(raw.kind)) return null;
+  return {
+    id,
+    venueId,
+    kind: raw.kind as LessonKind,
+    nameEn: str(raw.name_en),
+    nameAr: str(raw.name_ar),
+    durationMin: int(raw.duration_min, 60),
+    linked: bool(raw.linked),
+    locked: bool(raw.locked),
+  };
+}
+
+/** The gaps this build knows, in the server's order; an unknown one is left out. */
+export function parseGaps(raw: unknown): ProfileGap[] {
+  const listed = arr(raw);
+  return PROFILE_GAPS.filter((g) => listed.includes(g));
+}
+
 /** `coach_me()`: `{coach: null}` for a non-coach, the retired card, or the full coach. Never throws. */
 export function parseCoachMe(raw: unknown): CoachMeRead {
   const o = isObj(raw) ? raw : {};
@@ -222,6 +276,9 @@ export function parseCoachMe(raw: unknown): CoachMeRead {
       bioAr: str(c.bio_ar),
       photoPath: strOrNull(c.photo_path),
       publicAccepted: bool(c.public_accepted),
+      levels: parseCoachLevels(c.levels),
+      missing: parseGaps(c.missing),
+      typeOptions: arr(c.type_options).flatMap((o) => parseTypeOption(o) ?? []),
       branches: arr(c.branches).flatMap((b) => parseBranch(b) ?? []),
       lessonTypes: arr(c.lesson_types).flatMap((t) => parseLessonType(t) ?? []),
       addsToday: Math.max(0, int(c.adds_today)),
@@ -235,6 +292,19 @@ export function parseCoachMe(raw: unknown): CoachMeRead {
 
 export function isRetired(coach: CoachMeCoach | null): coach is CoachMeRetired {
   return coach?.status === 'retired';
+}
+
+/**
+ * What `coach_accept_public` asks first (COACH_PROFILE_INCOMPLETE name |
+ * lessons): the two things a public profile cannot be without.
+ */
+export function canGoPublic(coach: CoachMe): boolean {
+  return coach.displayNameEn !== '' && coach.displayNameAr !== '' && coach.lessonTypes.length > 0;
+}
+
+/** The gaps the coach fills in; going public (`consent`) has its own prompt. */
+export function gapsToFill(coach: CoachMe): ProfileGap[] {
+  return coach.missing.filter((g) => g !== 'consent');
 }
 
 /** R45, P5: the coach's branches with coaching switched off (one banner line each). */
@@ -1324,23 +1394,46 @@ export function coachBookIntent(a: {
   return `coach-book:${a.typeId}|${a.venueId}|${a.startAt}|${a.party}|${a.name.trim()}|${a.phone ?? ''}|${friends}|${a.savedStudent ?? ''}`;
 }
 
-/** A past student of the coach's (app.coach_saved_students, 0335): never a phone (R54). */
-export interface SavedStudent {
-  /** The enrolment to book again from: coach_book_private's p_saved_student. */
+/** One of the coach's students (app.my_coach_students, 0461): never a phone, nor whether one has an account (R10, R54). */
+export interface CoachStudent {
+  /** Stable, for the list only. */
   key: string;
   name: string;
-  lessons: number;
-  lastAt: string;
+  /** coach_book_private's p_saved_student; null when the server holds no number. */
+  bookKey: string | null;
+  /** coach_student_remove's id; null for someone known only by their lessons. */
+  handId: string | null;
+  lessonsDone: number;
+  lessonsAhead: number;
+  lastAt: string | null;
+  nextAt: string | null;
 }
 
-/** app.coach_saved_students: `{students [{key, name, lessons, last_at}]}`, newest first. */
-export function parseSavedStudents(raw: unknown): SavedStudent[] {
+/** app.my_coach_students: `{students [...]}`, latest first. */
+export function parseCoachStudents(raw: unknown): CoachStudent[] {
   const o = isObj(raw) ? raw : {};
   return arr(o.students).flatMap((s) =>
-    isObj(s) && str(s.key) && str(s.name)
-      ? [{ key: str(s.key), name: str(s.name), lessons: int(s.lessons, 1), lastAt: str(s.last_at) }]
+    isObj(s) && str(s.key)
+      ? [
+          {
+            key: str(s.key),
+            name: str(s.name),
+            bookKey: strOrNull(s.book_key),
+            handId: strOrNull(s.hand_id),
+            lessonsDone: Math.max(0, int(s.lessons_done)),
+            lessonsAhead: Math.max(0, int(s.lessons_ahead)),
+            lastAt: strOrNull(s.last_at),
+            nextAt: strOrNull(s.next_at),
+          },
+        ]
       : [],
   );
+}
+
+/** The students whose name holds the typed text, in the list's order. */
+export function searchStudents(list: readonly CoachStudent[], typed: string): CoachStudent[] {
+  const q = cleanName(typed).toLocaleLowerCase();
+  return q ? list.filter((s) => s.name.toLocaleLowerCase().includes(q)) : [...list];
 }
 
 /** A friend's name on coach_book_private (p_friend_names, 1..40, as lesson_book_private takes them). */

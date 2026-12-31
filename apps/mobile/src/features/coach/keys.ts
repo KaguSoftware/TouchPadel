@@ -14,6 +14,10 @@
  */
 export type CoachMutation =
   | 'accept'
+  | 'profile'
+  | 'student_new'
+  | 'student_drop'
+  | 'answer'
   | 'hours'
   | 'time_off'
   | 'time_off_cancel'
@@ -52,8 +56,10 @@ export const coachKeys = {
     ['coach', 'slots', coachId, typeId, from, to] as const,
   /** Every free-times read: what a refused booking re-reads, the start being taken (MB-08). */
   slotsAny: ['coach', 'slots'] as const,
-  /** app.coach_saved_students (0335): the coach's past students for "book again". */
-  savedStudents: ['coach', 'saved-students'] as const,
+  /** app.my_coach_students (0461): My students, and the booking form's list. */
+  students: ['coach', 'students'] as const,
+  /** app.coach_requests (0463): the waiting requests, on coach home's badge and their own screen. */
+  requests: ['coach', 'requests'] as const,
   /** app.my_coach_statements; `month` is 'YYYY-MM-01', or `summary` for the summaries read. */
   statements: (month: string) => ['coach', 'statements', month] as const,
   /** Mutation keys: queryClient.ts gives this prefix "run now or fail now". */

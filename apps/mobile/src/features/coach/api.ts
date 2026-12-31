@@ -40,9 +40,11 @@ import {
   type CoachSlots,
   type CoachStatements,
   type HoursWindow,
-  type SavedStudent,
-  parseSavedStudents,
+  type CoachStudent,
+  parseCoachStudents,
 } from './logic';
+import { parseAnswer, parseCoachRequests, type AnswerResult, type CoachRequests } from './requests';
+import type { ProfilePatch } from './profile';
 
 import { levelArgs, parseLevelSetResult, type LevelSetResult } from './level';
 import type { PlayLevel } from '../playProfile/logic';
@@ -60,7 +62,16 @@ export const COACH_RPCS = [
   'cancel_my_time_off',
   'coach_lesson',
   'coach_slots',
-  'coach_saved_students',
+  // 0460: the coach's own profile.
+  'coach_save_my_profile',
+  'set_my_coach_lesson_types',
+  // 0461: the coach's students.
+  'my_coach_students',
+  'coach_student_add',
+  'coach_student_remove',
+  // 0463: lesson requests.
+  'coach_requests',
+  'coach_answer_request',
   'coach_book_private',
   'coach_create_group',
   'coach_create_course',
@@ -122,9 +133,14 @@ export async function fetchCoachLesson(
   return parseCoachLesson(await coachRpc(client, 'coach_lesson', { p_lesson_id: lessonId }));
 }
 
-/** app.coach_saved_students (0335): the coach's past students, names only (R54). */
-export async function fetchSavedStudents(client: Client): Promise<SavedStudent[]> {
-  return parseSavedStudents(await coachRpc(client, 'coach_saved_students'));
+/** app.my_coach_students (0461): the coach's students, names only (R54). */
+export async function fetchCoachStudents(client: Client): Promise<CoachStudent[]> {
+  return parseCoachStudents(await coachRpc(client, 'my_coach_students'));
+}
+
+/** app.coach_requests (0463): the waiting requests and the last week's answers. */
+export async function fetchCoachRequests(client: Client): Promise<CoachRequests> {
+  return parseCoachRequests(await coachRpc(client, 'coach_requests'));
 }
 
 /** app.coach_slots for the coach's own private type (R77). */
@@ -157,6 +173,46 @@ export async function fetchMyCoachStatements(
 /** app.coach_accept_public (R61, C-22): the profile goes public. */
 export async function coachAcceptPublic(client: Client): Promise<void> {
   await coachRpc(client, 'coach_accept_public');
+}
+
+/** app.coach_save_my_profile (0460): only the keys in the patch change. */
+export async function saveCoachProfile(client: Client, patch: ProfilePatch): Promise<void> {
+  await coachRpc(client, 'coach_save_my_profile', { p_patch: patch });
+}
+
+/** app.set_my_coach_lesson_types (0460): replaces what the coach teaches at one branch. */
+export async function setMyLessonTypes(
+  client: Client,
+  venueId: string,
+  ids: readonly string[],
+): Promise<void> {
+  await coachRpc(client, 'set_my_coach_lesson_types', { p_venue_id: venueId, p_ids: [...ids] });
+}
+
+/**
+ * app.coach_student_add (0461): a name and an optional number. The answer never
+ * says whether the number has an account, so nothing here can (R10).
+ */
+export async function addCoachStudent(
+  client: Client,
+  args: { name: string; phone: string | null },
+): Promise<void> {
+  await coachRpc(client, 'coach_student_add', { p_name: args.name, p_phone: args.phone });
+}
+
+/** app.coach_student_remove (0461): off the coach's list; their lessons stay. */
+export async function removeCoachStudent(client: Client, handId: string): Promise<void> {
+  await coachRpc(client, 'coach_student_remove', { p_id: handId });
+}
+
+/** app.coach_answer_request (0463): what happened, also when it was answered before. */
+export async function answerRequest(
+  client: Client,
+  args: { requestId: string; yes: boolean },
+): Promise<AnswerResult> {
+  return parseAnswer(
+    await coachRpc(client, 'coach_answer_request', { p_id: args.requestId, p_yes: args.yes }),
+  );
 }
 
 /** app.set_my_coach_hours: replaces the branch's whole set of windows (CD-10). */

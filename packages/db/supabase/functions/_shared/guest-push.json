@@ -51,9 +51,13 @@
     "coach.session_added": "coach_update",
     "coach.rescheduled_by_staff": "coach_update",
     "coach.court_moved": "coach_update",
+    "coach.lesson_request": "coach_update",
+    "lesson.request_accepted": "lesson_update",
+    "lesson.request_declined": "lesson_update",
+    "lesson.request_expired": "lesson_update",
     "tournament.cancelled": "tournament_update",
     "tournament.promoted": "tournament_update"
   },
-  "routes": ["match", "tickets", "lesson", "coach_lesson", "coach_statements", "tournament"],
+  "routes": ["match", "tickets", "lesson", "coach_lesson", "coach_statements", "coach_request", "lesson_request", "tournament"],
   "params": ["seats_taken", "seats_total", "minutes", "lesson_id", "places_taken", "places_total"]
 }

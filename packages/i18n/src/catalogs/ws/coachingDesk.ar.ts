@@ -282,6 +282,7 @@ export const coachingDeskAr: DeepMessages<typeof coachingDeskEn> = {
   // تبويب المدرّبين في الاستقبال (CoachesBoard.tsx، 0356).
   deskCoaches: {
     title: 'المدرّبون',
+    profile: 'الملف',
     lead: 'يوم كل مدرّب: متى يعمل، والحصص التي لديه، ومتى يكون متفرغًا. اضغط على وقت متاح لحجز حصة.',
     lessonType: 'نوع الحصة',
     legend: {

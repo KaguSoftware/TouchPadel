@@ -60,7 +60,7 @@ function ok<T>(r: Results, label: string): T {
 
 const FUNCTIONS: Array<[string, number]> = [
   ['match_sweep', 3],
-  ['lesson_sweep', 3],
+  ['lesson_sweep', 4],
   ['tournament_sweep', 5],
   ['checklist_sweep', 1],
   ['loyalty_nightly_one', 1],

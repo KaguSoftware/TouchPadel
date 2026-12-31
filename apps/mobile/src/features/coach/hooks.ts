@@ -23,7 +23,9 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 import { supabase } from '../../lib/supabase';
 import { clearLessonIntentKey, lessonIntentKey } from '../../lib/idempotency';
 import {
+  addCoachStudent,
   addMyTimeOff,
+  answerRequest,
   cancelMyTimeOff,
   coachAcceptPublic,
   coachAddStudent,
@@ -38,16 +40,22 @@ import {
   coachRescheduleSession,
   fetchCoachHours,
   fetchCoachLesson,
-  fetchSavedStudents,
+  fetchCoachRequests,
+  fetchCoachStudents,
   fetchCoachSchedule,
   fetchCoachSlots,
   fetchMyCoachStatements,
+  removeCoachStudent,
+  saveCoachProfile,
   setMyCoachHours,
+  setMyLessonTypes,
 } from './api';
 import { isNotACoach, keepsIntentKey, refreshAfterRefusal } from './errors';
 import type { PlayLevel } from '../playProfile/logic';
 import { coachKeys } from './keys';
 import type { AttendanceMark, HoursWindow } from './logic';
+import { uploadCoachPhoto } from './photo';
+import type { ProfileChanges } from './profile';
 
 export { coachKeys };
 
@@ -132,13 +140,23 @@ export function useCoachHours() {
   return useQuery({ queryKey: coachKeys.hours, queryFn: regate(() => fetchCoachHours(supabase)) });
 }
 
-/** The coach's past students (0335), names only; a booking refreshes it with the rest of ['coach']. */
-export function useSavedStudents(enabled = true) {
+/** The coach's students (0461), names only; every coach write refreshes it with the rest of ['coach']. */
+export function useCoachStudents(enabled = true) {
   const regate = useRegate();
   return useQuery({
-    queryKey: coachKeys.savedStudents,
-    queryFn: regate(() => fetchSavedStudents(supabase)),
+    queryKey: coachKeys.students,
+    queryFn: regate(() => fetchCoachStudents(supabase)),
     enabled,
+  });
+}
+
+/** The lesson requests (0463): a coach push in the foreground refreshes it with the rest of ['coach']. */
+export function useCoachRequests() {
+  const regate = useRegate();
+  return useQuery({
+    queryKey: coachKeys.requests,
+    queryFn: regate(() => fetchCoachRequests(supabase)),
+    staleTime: 15_000,
   });
 }
 
@@ -188,6 +206,80 @@ export function useAcceptPublic() {
     mutationFn: () => coachAcceptPublic(supabase),
     onSuccess: () => after.done(),
     onError: after.failed,
+  });
+}
+
+/**
+ * Save the profile form (0460): the names, bio and levels, then the lessons of
+ * each branch that changed. Two RPCs, so a refusal of the second leaves the
+ * first saved: every coach read is refreshed either way, and the form keeps
+ * only what is still unsaved.
+ */
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: coachKeys.mutation('profile'),
+    mutationFn: async (changes: ProfileChanges) => {
+      if (changes.patch) await saveCoachProfile(supabase, changes.patch);
+      for (const b of changes.types) await setMyLessonTypes(supabase, b.venueId, b.ids);
+    },
+    // Waited for: the form drops its edits once coach_me says the same, so no
+    // field flashes back to the old value.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: coachKeys.all }),
+  });
+}
+
+/** Upload a picked photo and make it the profile's; null takes the photo off. */
+export function useSetCoachPhoto() {
+  const after = useAfterWrite();
+  return useMutation({
+    mutationKey: coachKeys.mutation('profile'),
+    mutationFn: async (photoUri: string | null) => {
+      const path = photoUri === null ? null : await uploadCoachPhoto(photoUri);
+      await saveCoachProfile(supabase, { photo_path: path });
+    },
+    onSuccess: () => after.done(),
+    onError: after.failed,
+    // Each upload takes a fresh folder and counts toward the day's ten: never repeated by itself.
+    retry: false,
+  });
+}
+
+/** Add a student by hand (0461). No key: a number already on the list renames that row. */
+export function useAddCoachStudent() {
+  const after = useAfterWrite();
+  return useMutation({
+    mutationKey: coachKeys.mutation('student_new'),
+    mutationFn: (args: { name: string; phone: string | null }) => addCoachStudent(supabase, args),
+    onSuccess: () => after.done(),
+    onError: after.failed,
+    // A name with no number has nothing to recognise a repeat by, so a dropped
+    // connection is not retried by itself: the coach looks at the list first.
+    retry: false,
+  });
+}
+
+export function useRemoveCoachStudent() {
+  const after = useAfterWrite();
+  return useMutation({
+    mutationKey: coachKeys.mutation('student_drop'),
+    mutationFn: (handId: string) => removeCoachStudent(supabase, handId),
+    // A refusal here means the row is already gone: read the list again either way.
+    onSettled: () => after.done(),
+  });
+}
+
+/**
+ * Answer a lesson request (0463), after the screen's second question. State-
+ * idempotent: a repeat answers what happened. A yes takes a court; a refusal
+ * leaves the request waiting, so the list is read again either way.
+ */
+export function useAnswerRequest() {
+  const after = useAfterWrite();
+  return useMutation({
+    mutationKey: coachKeys.mutation('answer'),
+    mutationFn: (args: { requestId: string; yes: boolean }) => answerRequest(supabase, args),
+    onSettled: () => after.done(true),
   });
 }
 

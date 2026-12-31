@@ -6,7 +6,8 @@
  * accident. Desk-typed names carry no digits (deskLogic sanitizeName). Labels
  * are read from the catalogs, so a copy edit does not break a journey.
  *
- *  1. Manager: Make a coach from a guest account (names, bio, a photo stored at
+ *  1. Manager: Add coach asks for an email and a password only (0460; the account itself is the
+ *     coach-admin function's own test); a retired coach made one again (names, bio, a photo stored at
  *     coaches/<uuid>/<uuid>.<ext>, never an id), the waiting-to-accept and
  *     no-hours states, hours set at the desk, and a launched lesson type's price
  *     and length read-only with their ways out.
@@ -224,19 +225,31 @@ test.describe('operator coaching', () => {
   });
 
   // ---------------------------------------------------------------------
-  // 1. Make a coach, hours, and a launched type's locks (§5.13)
+  // 1. Make a coach again, hours, and a launched type's locks (§5.13)
   // ---------------------------------------------------------------------
   test('a manager makes a coach, sets the hours, and meets the launched type locks', async ({ browser }) => {
     const bravo = await seedCoachAccount(svc, 'B');
-    // A rerun: Bravo is a coach from the last run; clear the hours that run set (a revived coach
-    // keeps them, and this journey expects "No hours yet") and retire them so Make a coach
-    // revives the row.
+    // Bravo starts retired with no hours (this journey expects "No hours yet"), whether this is the
+    // first run or a rerun, so Make a coach again revives the row.
     const { data: existing } = await svc.from('coaches').select('id, status').eq('profile_id', bravo.profileId).maybeSingle();
-    if (existing && (existing as { status: string }).status !== 'retired') {
+    let bravoId = (existing as { id: string } | null)?.id ?? null;
+    if ((existing as { status: string } | null)?.status !== 'retired') {
       const owner = await signedInClient(SEED_STAFF.owner);
       try {
-        await appRpc(owner, 'set_coach_hours', { p_coach_id: (existing as { id: string }).id, p_venue_id: FIXTURE_VENUE_ID, p_windows: [] });
-        await appRpc(owner, 'set_coach_status', { p_coach_id: (existing as { id: string }).id, p_status: 'retired', p_reason: 'e2e rerun' });
+        if (!bravoId) {
+          const made = await appRpc<{ coach_id: string }>(owner, 'coach_promote', {
+            p_profile_id: bravo.profileId,
+            p_display_name_en: 'Coach Bravo',
+            p_display_name_ar: 'المدرّب برافو',
+            p_bio_en: '',
+            p_bio_ar: '',
+            p_photo_path: null,
+            p_venue_ids: [FIXTURE_VENUE_ID],
+          });
+          bravoId = made.coach_id;
+        }
+        await appRpc(owner, 'set_coach_hours', { p_coach_id: bravoId, p_venue_id: FIXTURE_VENUE_ID, p_windows: [] });
+        await appRpc(owner, 'set_coach_status', { p_coach_id: bravoId, p_status: 'retired', p_reason: 'e2e rerun' });
       } finally {
         await owner.auth.signOut();
       }
@@ -246,11 +259,17 @@ test.describe('operator coaching', () => {
     const page = await signIn(browser, SEED_STAFF.manager);
     await page.goto(`${OPERATOR_URL}/admin/coaches?tab=coaches`);
     await expect(page.getByRole('heading', { name: A.title })).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: A.makeCoach }).first().click();
+    // Add coach: an email and a password, nothing about the coach.
+    await page.getByRole('button', { name: A.addCoach }).first().click();
+    const add = page.getByRole('dialog', { name: A.add.title });
+    await expect(add.locator('input')).toHaveCount(2);
+    await add.getByRole('button', { name: A.add.cancel }).click();
+    await expect(add).toBeHidden();
+
+    await page.goto(`${OPERATOR_URL}/admin/coaches?tab=coaches&coach=${bravoId}`);
+    await page.getByRole('button', { name: A.editor.makeAgain }).click();
     const make = page.getByRole('dialog', { name: A.promote.title });
-    await make.getByLabel(en.ws.courtDesk.create.customer).fill('Playwright Coach Bravo');
-    await make.getByRole('button', { name: /Playwright Coach Bravo/ }).first().click();
-    // Make a coach is stepped: the account, the profile, the branches and lesson types, then Review.
+    // Make a coach again is stepped: the profile, the branches and lesson types, then Review.
     await make.getByTestId('promote-coach.step.profile').click();
     await make.getByLabel(A.promote.nameEn).fill('Coach Bravo');
     await make.getByLabel(A.promote.nameAr).fill('المدرّب برافو');
@@ -569,7 +588,8 @@ test.describe('operator coaching', () => {
     await draftCoachStatement(svc, alpha.coachId, lastMonth());
     await manager.goto(`${OPERATOR_URL}/reports/coaches?month=${lastMonth()}`);
     await expect(manager.getByRole('heading', { name: P.title })).toBeVisible({ timeout: 30_000 });
-    await manager.getByRole('row', { name: new RegExp(alpha.displayName) }).first().click();
+    // The statements' own table: what the club owes (0462) lists the coach above it.
+    await manager.getByRole('table', { name: P.table }).getByRole('row', { name: new RegExp(alpha.displayName) }).first().click();
     const statement = manager.getByRole('dialog', { name: new RegExp(alpha.displayName) });
     await expect(statement).toBeVisible();
     const approve = statement.getByRole('button', { name: P.actions.approve, exact: true });
@@ -736,7 +756,7 @@ test.describe('operator coaching', () => {
     const P = C.coachPay;
     const page = await signIn(browser, SEED_STAFF.manager);
     await page.goto(`${OPERATOR_URL}/reports/coaches?month=${lastMonth()}`);
-    await page.getByRole('row', { name: new RegExp(mike.displayName) }).first().click();
+    await page.getByRole('table', { name: P.table }).getByRole('row', { name: new RegExp(mike.displayName) }).first().click();
     const dialog = page.getByRole('dialog', { name: new RegExp(mike.displayName) });
     await expect(dialog.getByText(C.errors.ownStatement)).toBeVisible({ timeout: 30_000 });
     for (const name of [P.actions.approve, P.actions.markPaid, P.actions.void, P.actions.recount]) {

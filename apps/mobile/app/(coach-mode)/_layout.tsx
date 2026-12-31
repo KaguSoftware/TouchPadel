@@ -13,6 +13,9 @@ export default function CoachModeLayout() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="coach-mode" />
+      <Stack.Screen name="coach-mode-profile" />
+      <Stack.Screen name="coach-mode-requests" />
+      <Stack.Screen name="coach-mode-students" />
       <Stack.Screen name="coach-mode-hours" />
       <Stack.Screen name="coach-mode-lesson" />
       <Stack.Screen name="coach-mode-new" />

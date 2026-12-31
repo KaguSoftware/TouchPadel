@@ -60,6 +60,7 @@ import { useDeskAccount } from '../desk/customers/deskAccount';
 import { DeskAccountCheckNote, DeskAccountNote } from '../desk/customers/DeskAccountNote';
 import { PickerHint } from '../desk/wizardParts';
 import { nameFromQuery, phoneFromQuery, sanitizeName, sanitizePhone } from '../desk/deskLogic';
+import { useCoachLabel } from './CoachProfileParts';
 import {
   coachingErrorText,
   countOf,
@@ -193,9 +194,8 @@ export function StartLessonDialog({
     choices.find((c) => c.coach.coach_id === coachPick && !c.paused)?.coach ??
     choices.find((c) => !c.paused)?.coach ??
     null;
-  const coachName = coach
-    ? pickName(locale, { name_en: coach.display_name_en, name_ar: coach.display_name_ar })
-    : '';
+  const coachLabel = useCoachLabel();
+  const coachName = coach ? coachLabel(coach) : '';
 
   // Private and group: one local date; group picks a grid time, private a free start.
   const [date, setDate] = useState(opening.date);
@@ -594,7 +594,7 @@ export function StartLessonDialog({
                 setSlotPick(null);
               }}
               options={choices.map((c) => {
-                const name = pickName(locale, { name_en: c.coach.display_name_en, name_ar: c.coach.display_name_ar });
+                const name = coachLabel(c.coach);
                 return {
                   value: c.coach.coach_id,
                   label: c.paused ? tr('ws.coaching.start.wizard.coachPausedChip', { name }) : name,

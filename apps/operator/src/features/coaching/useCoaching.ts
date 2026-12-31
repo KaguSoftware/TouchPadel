@@ -32,7 +32,10 @@ import { currentBranchId } from '../../lib/venueScope';
 import { matchReadStatus, type MatchReadStatus } from '../matches/matchLogic';
 import { keyForDraft } from './startLessonLogic';
 import {
+  readCoachDirectory,
+  readCoachOwed,
   readCoachSchedule,
+  readCoachStudents,
   readCoachesAdmin,
   readCoachingSettings,
   readCustomerLessons,
@@ -41,8 +44,11 @@ import {
   readRefundsDue,
   readSlots,
   readStatementDetail,
+  type CoachDirectory,
+  type CoachOwed,
   type CoachSchedule,
   type CoachSlots,
+  type CoachStudent,
   type CoachesAdmin,
   type CoachingSettings,
   type CustomerLessons,
@@ -183,6 +189,58 @@ export function useCoachesAdmin(
     queryFn: () =>
       lessonRead(() => appRpc('coaches_admin', { p_venue_id: branchId }), readCoachesAdmin),
     refetchInterval: opts.live ? 60_000 : false,
+  });
+}
+
+/**
+ * app.coach_directory (0462) for the branch in scope: how many coaches, each
+ * one's student count and what their profile still lacks. No money, so the
+ * court desk reads it too. 60 s.
+ */
+export function useCoachDirectory(
+  branchId: string | null,
+  enabled = true,
+): UseQueryResult<CoachDirectory | null> {
+  return useQuery({
+    queryKey: QK.coaching.directory(branchId),
+    enabled,
+    queryFn: () =>
+      lessonRead(() => appRpc('coach_directory', { p_venue_id: branchId }), readCoachDirectory),
+    refetchInterval: 60_000,
+  });
+}
+
+/** app.coach_students_list (0462): one coach's students at the branch, read when their profile opens. */
+export function useCoachStudents(
+  coachId: string,
+  branchId: string | null,
+): UseQueryResult<CoachStudent[] | null> {
+  return useQuery({
+    queryKey: QK.coaching.students(coachId, branchId),
+    queryFn: () =>
+      lessonRead(
+        () => appRpc('coach_students_list', { p_coach_id: coachId, p_venue_id: branchId }),
+        readCoachStudents,
+      ),
+  });
+}
+
+/**
+ * app.report_coach_owed (0462): what the club owes, one coach or all of them.
+ * Manager and owner only, so the caller passes `enabled` from
+ * `settleCoaches`. Its key sits under the statements root: approving, paying
+ * or voiding a statement refreshes it, and it follows the report scope.
+ */
+export function useCoachOwed(
+  coachId: string | null,
+  enabled: boolean,
+): UseQueryResult<CoachOwed | null> {
+  return useQuery({
+    queryKey: [...STATEMENTS_ROOT, 'owed', coachId ?? 'all'],
+    enabled,
+    queryFn: () =>
+      lessonRead(() => appRpc('report_coach_owed', { p_coach_id: coachId }), readCoachOwed),
+    refetchInterval: 60_000,
   });
 }
 
@@ -404,7 +462,7 @@ export function invalidateCoachesAdmin(
   branchId: string | null,
   cancelsLessons = false,
 ): void {
-  refresh(qc, [QK.coaching.admin(branchId), COACHING_DESK_ROOT]);
+  refresh(qc, [QK.coaching.admin(branchId), QK.coaching.directory(branchId), COACHING_DESK_ROOT]);
   if (cancelsLessons) {
     refresh(qc, [QK.coaching.all, QK.reservation.all, QK.deskMatches.all]);
     invalidateReservations(qc);

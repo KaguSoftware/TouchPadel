@@ -35,7 +35,6 @@ import {
   parseMyLesson,
   parseMyLessons,
   paymentChoices,
-  privateIntent,
   slotsByNight,
 } from '../logic';
 import { parseDepositStatus } from '../../deposit/logic';
@@ -449,17 +448,7 @@ describe('paymentChoices', () => {
 });
 
 describe('intents', () => {
-  it('name every mutable argument, so a changed party or mode is a new key', () => {
-    const base = {
-      coachId: 'c',
-      lessonTypeId: 't',
-      startAt: 's',
-      partySize: 2,
-      mode: 'desk' as const,
-    };
-    expect(privateIntent(base)).toBe('private:c|t|s|2|desk');
-    expect(privateIntent({ ...base, partySize: 3 })).not.toBe(privateIntent(base));
-    expect(privateIntent({ ...base, mode: 'online' })).not.toBe(privateIntent(base));
+  it('name every mutable argument, so a changed mode is a new key', () => {
     expect(joinIntent('l', 'online')).toBe('join:l|online');
     expect(courseJoinIntent('c', 'desk')).toBe('course:c|desk');
   });

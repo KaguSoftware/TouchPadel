@@ -40,7 +40,8 @@ import type {
   TimeOff,
 } from '../../coaching/lessonPayloads';
 import { invalidateCoachesAdmin } from '../../coaching/useCoaching';
-import { coachName, hoursCoaches } from './coachesLogic';
+import { useCoachLabel } from '../../coaching/CoachProfileParts';
+import { hoursCoaches } from './coachesLogic';
 import {
   END_OPTIONS,
   START_OPTIONS,
@@ -88,7 +89,8 @@ export function CoachHoursTab({
   reachable: boolean;
   onPickCoach: (coachId: string) => void;
 }) {
-  const { tr, locale } = useLocale();
+  const { tr } = useLocale();
+  const coachLabel = useCoachLabel();
   const coaches = hoursCoaches(data.coaches);
   const coach = coaches.find((c) => c.coach_id === coachId) ?? coaches[0] ?? null;
 
@@ -103,7 +105,7 @@ export function CoachHoursTab({
           value={coach?.coach_id ?? ''}
           onChange={onPickCoach}
           placeholder={tr(`${H}.pickCoach`)}
-          options={coaches.map((c) => ({ value: c.coach_id, label: coachName(c, locale) }))}
+          options={coaches.map((c) => ({ value: c.coach_id, label: coachLabel(c) }))}
         />
       </Field>
       {coach && (
@@ -443,7 +445,7 @@ function TimeOffPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [rowError, setRowError] = useState<unknown>(null);
-  const name = coachName(c, locale);
+  const name = useCoachLabel()(c);
   const list = upcomingTimeOff(c.time_off, nowOf(serverNow));
   const problem = timeOffErrors(draft, tz);
   const set = (p: Partial<TimeOffDraft>) => {

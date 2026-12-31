@@ -21,23 +21,19 @@ export interface CoachesSearch {
   tab?: CoachesTab;
   /** Opens that coach's editor (Coaches) or picks the coach (Hours). */
   coach?: string;
-  /** Opens "Make a coach" with that customer picked (the record's Make coach). */
-  promote?: string;
   /** Opens that lesson type (Lesson types). */
   type?: string;
 }
 
-/** `/admin/coaches?tab=…&coach=…&promote=…&type=…` (§5.3.2). */
+/** `/admin/coaches?tab=…&coach=…&type=…` (§5.3.2). */
 export function validateCoachesSearch(raw: Record<string, unknown>): CoachesSearch {
   const tab =
     raw.tab === 'coaches' || raw.tab === 'types' || raw.tab === 'hours' || raw.tab === 'rules' ? raw.tab : undefined;
   const coach = uuidParam(raw.coach);
-  const promote = uuidParam(raw.promote);
   const type = uuidParam(raw.type);
   return {
     ...(tab ? { tab } : {}),
     ...(coach ? { coach } : {}),
-    ...(promote ? { promote } : {}),
     ...(type ? { type } : {}),
   };
 }

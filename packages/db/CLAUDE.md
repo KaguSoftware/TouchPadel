@@ -17,6 +17,31 @@ is a line in that file.
 
 ## Migrations
 
+- **0460–0463 (2026-12-31, coaches: accounts, students, what is owed, lesson requests):**
+  - 0460: a coach may exist without a name (`coaches_names` is now ≤ 60, `''` = not filled in). The
+    `coach-admin` edge function makes the sign-in and calls `app.coach_register` (service role; it
+    names the actor). The coach writes their own profile (`coach_save_my_profile`,
+    `set_my_coach_lesson_types`); **`app.coach_profile_missing` is the one list of what a profile
+    lacks**, for the phone and the operator alike. 0460 **holds `coach_me` and
+    `coach_accept_public`** (0282, 0283 no longer) and adds the storage policy
+    `menu_media_coach_insert`. It stamps `app_metadata.coach` on the coaches there already: the stamp
+    only tells the phone to read `coach_me` and show the coach's tabs, never a right.
+  - 0461: `coach_students` (a coach's typed list; it names no account on purpose, R54) and
+    `lesson_link_waiting`, called at the end of `phone_claim_internal`: a number confirmed by code
+    collects every place typed with it, except those answered "Not me"
+    (`lesson_enrolments.link_declined_at`). It never raises: a sign-up cannot fail because of it.
+    0461 **holds `phone_claim_internal`, `lesson_link_confirm`, `lesson_typed_purge` and
+    `coach_book_private`**.
+  - 0462: `coach_directory` and `coach_students_list` (court desk up, no money), and
+    `report_coach_owed` (manager and owner). Owed = approved unpaid statements plus what
+    `coach_statement_plan` would settle now; it is named `report_*` so the report branch scope
+    applies, and it is kept from the assistant (C-28).
+  - 0463: `lesson_requests`. A request takes no court; `coach_answer_request` books at the quoted
+    price under principal → coach → courts. `lesson_sweep` closes the unanswered ones. 0463 **holds
+    `coaching_rules`, `set_coaching_settings`, `lesson_notify`, `lesson_sweep`,
+    `lesson_book_private`, `profile_merge_columns` and `delete_my_account`**.
+    The trigger `lesson_requests_merge` withdraws a duplicate waiting request when two accounts merge.
+    A coach may ask another coach, not for a time they teach (`GUEST_BUSY`, detail `teaching`).
 - **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
   matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
   now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model

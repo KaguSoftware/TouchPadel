@@ -61,6 +61,7 @@ import {
   totalsFigures,
 } from './statementsLogic';
 import { StatementDialog } from './StatementDialog';
+import { CoachesOwed } from './CoachesOwed';
 import { CoachesThisMonth } from './CoachesThisMonth';
 
 const muted = { color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-sm)' } as const;
@@ -100,7 +101,8 @@ export function CoachStatementsScreen() {
 
       {/* Who is getting what in the month in progress: no statement exists for it until the 1st. */}
       {read.kind !== 'absent' && (
-        <div style={{ marginBlockEnd: 'var(--tp-sp-4)' }}>
+        <div style={{ marginBlockEnd: 'var(--tp-sp-4)', display: 'grid', gap: 'var(--tp-sp-4)' }}>
+          <CoachesOwed />
           <CoachesThisMonth
             month={currentQ.data?.current_month ?? null}
             lastMonthPaidOut={currentQ.data ? currentQ.data.totals.coach_iqd : null}

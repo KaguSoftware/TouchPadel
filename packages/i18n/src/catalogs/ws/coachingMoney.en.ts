@@ -47,6 +47,19 @@ export const coachingMoneyEn = {
       // 0293 (DB-24, OP-22): a later month's draft stands in the way.
       newer_draft: '{coach}: waits for the {month} draft',
     },
+    // 0462: what the club owes each coach now, at the top of the page.
+    owed: {
+      title: 'What the club owes coaches',
+      lead: "Students pay the club. The club keeps its part and owes the coach the rest until their statement is marked paid.",
+      total: 'Owed to all coaches',
+      studentsPaid: 'Students paid',
+      clubKeeps: 'Club keeps',
+      coachEarned: "Coach's part",
+      alreadyPaid: 'Paid to coach',
+      lastPaid: 'Last on {date}',
+      owedNow: 'Owed now',
+      empty: 'Nothing owed: no lesson has been paid for yet.',
+    },
     // 0321: who is getting what in the month so far, before any statement is drafted.
     live: {
       title: 'Coaches · {month} so far',

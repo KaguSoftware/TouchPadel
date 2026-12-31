@@ -201,7 +201,36 @@ const COACHING_SETTINGS = [
   'lesson_prices_public',
   'coach_max_open_private',
   'online_payments_available',
+  // 0463: true ends instant booking; a player asks the coach instead.
+  'lesson_requests_only',
 ] as const;
+
+/** One lesson request (0463), the part its coach and its player both read. */
+const LESSON_REQUEST = [
+  'request_id',
+  'status',
+  'venue_id',
+  'venue_name_en',
+  'venue_name_ar',
+  'timezone',
+  'lesson_type_id',
+  'type_name_en',
+  'type_name_ar',
+  'start_at',
+  'end_at',
+  'party_size',
+  'price_iqd',
+  'expires_at',
+  'answered_at',
+  'created_at',
+  'lesson_id',
+] as const;
+
+/** The player's own request adds the coach and, once accepted, their place. */
+const MY_LESSON_REQUEST = [...LESSON_REQUEST, 'coach', 'enrolment_id'] as const;
+
+/** The coach's view adds who asks: a name and the friends' names, never a number. */
+const COACH_LESSON_REQUEST = [...LESSON_REQUEST, 'player_name', 'friend_names'] as const;
 
 /** `set_coach_hours` and `set_my_coach_hours` (db.md §4.6.5; the read's names, guest.md §4.3). */
 const HOURS_WRITTEN = {
@@ -519,7 +548,12 @@ const shapes = {
         'add_cap',
         'private_open',
         'private_cap',
+        // 0460: what the coach fills in, and what is still missing.
+        'levels',
+        'missing',
+        'type_options',
       ],
+      'coach.type_options[]': ['id', 'venue_id', 'kind', 'name_en', 'name_ar', 'duration_min', 'linked', 'locked'],
       'coach.branches[]': [
         'venue_id',
         'name_en',
@@ -552,6 +586,118 @@ const shapes = {
     x: 'X9',
     keys: ['coach', 'server_now'],
     nested: { coach: ['id', 'status', 'display_name_en', 'display_name_ar'] },
+  },
+
+  // ---- Coach accounts, students and requests (0460-0463).
+
+  my_coach_students: {
+    rpc: 'my_coach_students',
+    x: null,
+    keys: ['students'],
+    nested: {
+      'students[]': ['key', 'name', 'book_key', 'hand_id', 'lessons_done', 'lessons_ahead', 'last_at', 'next_at'],
+    },
+  },
+
+  coach_student_add: { rpc: 'coach_student_add', x: null, keys: ['key', 'name', 'has_phone', 'duplicate'] },
+
+  coach_requests: {
+    rpc: 'coach_requests',
+    x: null,
+    keys: ['server_now', 'pending', 'answered'],
+    nested: { 'pending[]': COACH_LESSON_REQUEST, 'answered[]': COACH_LESSON_REQUEST },
+  },
+
+  coach_answer_request: {
+    rpc: 'coach_answer_request',
+    x: null,
+    keys: [...COACH_LESSON_REQUEST, 'duplicate'],
+    optional: ['court_name_en', 'court_name_ar'],
+  },
+
+  my_lesson_requests: {
+    rpc: 'my_lesson_requests',
+    x: null,
+    keys: ['server_now', 'requests'],
+    nested: { 'requests[]': MY_LESSON_REQUEST, 'requests[].coach': COACH_CARD },
+  },
+
+  lesson_request_create: {
+    rpc: 'lesson_request_create',
+    x: null,
+    keys: [...MY_LESSON_REQUEST, 'duplicate'],
+    nested: { coach: COACH_CARD },
+  },
+
+  /** A branch's coaches for the staff screens: no money. */
+  coach_directory: {
+    rpc: 'coach_directory',
+    x: null,
+    keys: ['venue_id', 'server_now', 'coach_count', 'incomplete_count', 'coaches'],
+    nested: {
+      'coaches[]': [
+        'coach_id',
+        'display_name_en',
+        'display_name_ar',
+        'email',
+        'photo_path',
+        'bio_en',
+        'bio_ar',
+        'levels',
+        'status',
+        'public_accepted',
+        'since',
+        'lesson_types',
+        'hours',
+        'students',
+        'lessons_ahead',
+        'missing',
+      ],
+    },
+  },
+
+  coach_students_list: {
+    rpc: 'coach_students_list',
+    x: null,
+    keys: ['students'],
+    nested: {
+      'students[]': [
+        'key',
+        'name',
+        'customer_id',
+        'added_by_hand',
+        'lessons_done',
+        'lessons_ahead',
+        'last_at',
+        'next_at',
+      ],
+    },
+  },
+
+  /** What the club owes its coaches (C-28, R42): managers and the owner only. */
+  report_coach_owed: {
+    rpc: 'report_coach_owed',
+    x: null,
+    keys: ['server_now', 'owed_total_iqd', 'coaches'],
+    nested: {
+      'coaches[]': [
+        'coach_id',
+        'coach_name_en',
+        'coach_name_ar',
+        'coach_status',
+        'venue_id',
+        'venue_name_en',
+        'venue_name_ar',
+        'collected_iqd',
+        'club_keeps_iqd',
+        'coach_earned_iqd',
+        'paid_iqd',
+        'approved_unpaid_iqd',
+        'not_settled_iqd',
+        'owed_iqd',
+        'last_paid_at',
+      ],
+    },
   },
 
   coach_schedule: {

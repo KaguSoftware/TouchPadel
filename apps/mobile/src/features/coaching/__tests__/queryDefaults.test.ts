@@ -30,7 +30,7 @@ type Retry = (n: number, e: unknown) => boolean;
 
 describe('lesson writes', () => {
   it('never pause offline: run now or fail now (CD-6)', () => {
-    for (const name of ['book', 'join', 'course', 'cancel', 'pay', 'confirm'] as const) {
+    for (const name of ['request', 'withdraw', 'join', 'course', 'cancel', 'pay', 'confirm'] as const) {
       expect(queryClient.getMutationDefaults(coachingKeys.mutation(name)).networkMode, name).toBe(
         'always',
       );
@@ -38,7 +38,7 @@ describe('lesson writes', () => {
   });
 
   it('retry once on a dropped connection, never a refusal the server made', () => {
-    const retry = queryClient.getMutationDefaults(coachingKeys.mutation('book')).retry as Retry;
+    const retry = queryClient.getMutationDefaults(coachingKeys.mutation('request')).retry as Retry;
     expect(retry(0, new TypeError('Network request failed'))).toBe(true);
     expect(retry(1, new TypeError('Network request failed'))).toBe(false);
     expect(retry(0, { message: 'COACH_BUSY' })).toBe(false);
@@ -90,10 +90,10 @@ describe('coachingKeys', () => {
 
 describe('lessonIntentKey (§4.7.4)', () => {
   it('memoises one key per intent, with the station and the kind in it', () => {
-    const a = lessonIntentKey('private:x', 'book_private');
-    expect(a).toMatch(/^MOBILE:lesson\.book_private:[0-9A-Z]{26}$/);
-    expect(lessonIntentKey('private:x', 'book_private')).toBe(a);
-    expect(lessonIntentKey('private:y', 'book_private')).not.toBe(a);
+    const a = lessonIntentKey('request:x', 'request');
+    expect(a).toMatch(/^MOBILE:lesson\.request:[0-9A-Z]{26}$/);
+    expect(lessonIntentKey('request:x', 'request')).toBe(a);
+    expect(lessonIntentKey('request:y', 'request')).not.toBe(a);
   });
 
   it('forgets one intent, or every one on sign-out', () => {

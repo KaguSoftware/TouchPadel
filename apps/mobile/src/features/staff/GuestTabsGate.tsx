@@ -11,10 +11,18 @@
  * a staff session that asked for it gets the tabs, and the account page (no
  * longer a tab since 2026-10-17, app/profile.tsx) carries the "Back to staff
  * view" pill. Anything but an active staff account drops the preview.
+ *
+ * AN ACCOUNT THAT COACHES gets the coach's tab bar over the same group (Kemal,
+ * 2026-12-31; features/coach/coachApp.ts), so every `/(tabs)` target is right
+ * for them too, with no redirect. Until coach_me answers, neither bar mounts.
  */
 import { useEffect } from 'react';
 import { useResetTo } from '../../navigation/back';
 import TabsLayout from '../../navigation/TabsLayout';
+import CoachTabsLayout from '../../navigation/CoachTabsLayout';
+import { useAuth } from '../auth/context';
+import { setCoachPlaying, useCoachApp } from '../coach/coachApp';
+import { CoachAppError } from '../coach/screens/CoachAppError';
 import { guestTabsGate } from './gate';
 import { setGuestPreview, useGuestPreview } from './guestPreview';
 import { StaffPending } from './RequireStaff';
@@ -34,6 +42,26 @@ export default function GuestTabsGate() {
       return <StaffPending />;
     case 'redirect-staff':
       return <ToStaff />;
+    default:
+      return <PlayerOrCoachTabs />;
+  }
+}
+
+function PlayerOrCoachTabs() {
+  const app = useCoachApp();
+  const uid = useAuth().session?.user.id ?? null;
+  // "Switch to playing" is one account's choice: the next sign-in starts afresh.
+  useEffect(() => {
+    if (uid === null) setCoachPlaying(false);
+  }, [uid]);
+
+  switch (app) {
+    case 'loading':
+      return <StaffPending />;
+    case 'error':
+      return <CoachAppError />;
+    case 'coach':
+      return <CoachTabsLayout />;
     default:
       return <TabsLayout />;
   }

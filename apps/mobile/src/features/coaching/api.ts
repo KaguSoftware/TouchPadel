@@ -41,6 +41,12 @@ import {
   type MyLessonRow,
   type PaymentChoice,
 } from './logic';
+import {
+  parseMyLessonRequests,
+  parseRequestWrite,
+  type MyLessonRequest,
+  type RequestWrite,
+} from './requests';
 
 type Client = SupabaseClient<Database>;
 
@@ -123,9 +129,16 @@ export async function fetchMyLesson(client: Client, enrolmentId: string): Promis
   return parseMyLesson(data);
 }
 
+/** app.my_lesson_requests (0463): the caller's waiting requests, then the last week's answers. */
+export async function fetchMyLessonRequests(client: Client): Promise<MyLessonRequest[]> {
+  const { data, error } = await client.schema('app').rpc('my_lesson_requests');
+  if (error) throw error;
+  return parseMyLessonRequests(data);
+}
+
 // ── Writes ──────────────────────────────────────────────────────────────────
 
-export interface BookPrivateArgs {
+export interface RequestLessonArgs {
   coachId: string;
   lessonTypeId: string;
   /** ISO instant, on the 30-minute grid (C-20). */
@@ -133,26 +146,34 @@ export interface BookPrivateArgs {
   partySize: number;
   /** Trimmed, empty ones dropped (`friendNamesFor`). */
   friendNames: string[];
-  mode: PaymentChoice;
   /** The offer's `price_iqd`: PRICE_CHANGED when the server's has moved. */
   expectedPriceIqd: number;
-  /** `lessonIntentKey(privateIntent(…), 'book_private')`. */
+  /** `lessonIntentKey(requestIntent(…), 'request')`. */
   idempotencyKey: string;
 }
 
-export async function bookPrivate(client: Client, args: BookPrivateArgs): Promise<LessonWrite> {
-  const { data, error } = await client.schema('app').rpc('lesson_book_private', {
+/** app.lesson_request_create (0463): ask the coach for a private lesson. Takes no court; paid at the desk. */
+export async function requestLesson(client: Client, args: RequestLessonArgs): Promise<RequestWrite> {
+  const { data, error } = await client.schema('app').rpc('lesson_request_create', {
     p_coach_id: args.coachId,
     p_lesson_type_id: args.lessonTypeId,
     p_start_at: args.startAt,
     p_party_size: args.partySize,
     p_friend_names: args.friendNames,
-    p_payment_mode: args.mode,
     p_expected_price_iqd: args.expectedPriceIqd,
     p_idempotency_key: args.idempotencyKey,
   });
   if (error) throw error;
-  return parseLessonWrite(data, 'lesson_book_private');
+  return parseRequestWrite(data);
+}
+
+/** app.lesson_request_withdraw (0463): state-idempotent; one already answered comes back as it stands. */
+export async function withdrawLessonRequest(client: Client, requestId: string): Promise<RequestWrite> {
+  const { data, error } = await client
+    .schema('app')
+    .rpc('lesson_request_withdraw', { p_id: requestId });
+  if (error) throw error;
+  return parseRequestWrite(data);
 }
 
 export interface JoinArgs {

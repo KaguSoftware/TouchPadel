@@ -69,6 +69,7 @@ import {
 import { DEFAULT_ISO, composePhone, validatePhone } from '../../src/features/profile/phone';
 import type { PlayLevel } from '../../src/features/playProfile/logic';
 import { callPhone } from '../../src/lib/phone';
+import { useToCoachSchedule } from '../../src/features/coach/coachApp';
 import { usePullRefresh } from '../../src/lib/usePullRefresh';
 import { otherPersonName } from '../../src/components/fieldKeyboard';
 import { usePullBall } from '../../src/components/PullBall';
@@ -95,7 +96,7 @@ function CoachLessonScreen() {
 
 function CoachLessonBody({ coach }: { coach: CoachMe }) {
   const { t, locale } = useLocale();
-  const router = useRouter();
+  const toSchedule = useToCoachSchedule();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id?: string }>();
   const lessonId = typeof params.id === 'string' && UUID_RE.test(params.id) ? params.id : null;
@@ -119,7 +120,7 @@ function CoachLessonBody({ coach }: { coach: CoachMe }) {
           message={t('coaching.coach.lesson.notFound')}
           actionLabel={t('coaching.coach.lesson.back')}
           actionTestID="coach-mode-lesson.back"
-          onAction={() => router.dismissTo('/coach-mode')}
+          onAction={toSchedule}
         />
       ) : lesson.data ? (
         <LessonDetail coach={coach} detail={lesson.data} pull={pull} />

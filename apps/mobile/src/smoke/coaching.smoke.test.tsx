@@ -56,6 +56,10 @@ import {
   lessonOfferFixture,
   myLessonFixture,
   myLessonRowFixture,
+  myLessonRequestsFixture,
+  lessonRequestFixture,
+  requestWriteFixture,
+  REQUEST_ID,
   sessionListingsFixture,
   venueAt,
 } from '../test/coachingFixtures';
@@ -75,6 +79,7 @@ import {
   parseMyLesson,
   parseMyLessons,
 } from '../features/coaching/logic';
+import { parseMyLessonRequests, requestWhen } from '../features/coaching/requests';
 import { cancelCopy } from '../features/coaching/cancel';
 import { clearPendingLesson, getPendingLesson } from '../features/coaching/pendingLesson';
 import { BookingSheet } from '../components/BookingSheet';
@@ -199,7 +204,7 @@ const CASES: SmokeCase[] = [
   {
     route: 'lesson-review',
     Component: LessonReviewScreen,
-    labelKey: 'coaching.guest.review.book',
+    labelKey: 'coaching.guest.review.send',
     options: {
       session: 'verified',
       params: {
@@ -1132,6 +1137,216 @@ describe.each(LOCALES)('coaching states in %s', (locale) => {
         ),
       ).toBeTruthy();
       expect(screen.queryByTestId('pay-status.pay-at-desk')).toBeNull();
+    } finally {
+      screen.unmount();
+    }
+  });
+});
+
+describe.each(LOCALES)('asking a coach for a time in %s (0463)', (locale) => {
+  const t = makeT(locale);
+  type Button = { text?: string; onPress?: () => void };
+  let calls: { name: string; args: Record<string, unknown> }[] = [];
+
+  /** Every lesson read answers empty; `answers` gives a write its answer or its refusal. */
+  const serve = (answers: Record<string, { data?: unknown; error?: unknown }>) => {
+    calls = [];
+    Object.assign(supabase, {
+      schema: () => ({
+        rpc: (name: string, args: Record<string, unknown> = {}) => {
+          calls.push({ name, args });
+          const a = answers[name];
+          return Promise.resolve({ data: a?.data ?? null, error: a?.error ?? null });
+        },
+      }),
+    });
+  };
+  const sent = (name: string) => calls.filter((c) => c.name === name);
+  afterEach(() => {
+    delete (supabase as { schema?: unknown }).schema;
+  });
+
+  const review = () =>
+    renderRoute(LessonReviewScreen, {
+      locale,
+      session: 'verified',
+      params: {
+        coachId: COACH_ID,
+        lessonTypeId: TYPE_PRIVATE_ID,
+        venueId: TEST_VENUE_ID,
+        startAt: START_AT,
+      },
+      queryData: [...coachSeeds(), [profileKeys.own, profileFixture()]],
+    });
+
+  it('sends one request for a double tap, says it is waiting, and opens My lessons', async () => {
+    serve({ lesson_request_create: { data: requestWriteFixture({ start_at: START_AT }) } });
+    const screen = review();
+    try {
+      const button = screen.getByTestId('lesson-review.book');
+      await act(async () => {
+        fireEvent.press(button);
+        fireEvent.press(button);
+      });
+      await waitFor(() =>
+        expect(routerState.calls).toEqual([{ method: 'replace', arg: '/my-lessons' }]),
+      );
+      expect(sent('lesson_request_create')).toHaveLength(1);
+      expect(sent('lesson_request_create')[0]!.args).toMatchObject({
+        p_coach_id: COACH_ID,
+        p_lesson_type_id: TYPE_PRIVATE_ID,
+        p_start_at: START_AT,
+        p_party_size: 1,
+        p_expected_price_iqd: 30000,
+      });
+      expect(sent('lesson_book_private')).toEqual([]);
+      expect(screen.getByText(t('coaching.guest.review.sent'))).toBeTruthy();
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('stays on the review when three requests are already waiting', async () => {
+    serve({
+      lesson_request_create: {
+        error: { code: 'P0001', message: 'LESSON_REQUEST_LIMIT', details: 'open' },
+      },
+    });
+    // Dismissed as it shows: the app holds the next error back until then.
+    jest.spyOn(Alert, 'alert').mockImplementation((title, body, b) => {
+      alerts.push({ title: title ?? undefined, body: body ?? undefined });
+      (b as Button[] | undefined)?.[0]?.onPress?.();
+    });
+    const screen = review();
+    try {
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('lesson-review.book'));
+      });
+      await waitFor(() =>
+        expect(alerts.map((a) => a.body)).toContain(t('coaching.common.errors.requestLimitOpen')),
+      );
+      expect(routerState.calls).toEqual([]);
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  const mine = (rows: ReturnType<typeof lessonRequestFixture>[]) =>
+    renderRoute(MyLessonsScreen, {
+      locale,
+      session: 'in',
+      queryData: [
+        ...venue(),
+        [coachingKeys.mine('upcoming'), []],
+        [coachingKeys.requests, parseMyLessonRequests(myLessonRequestsFixture(rows))],
+      ],
+    });
+
+  it.each([
+    ['pending', 'pending'],
+    ['accepted', 'accepted'],
+    ['declined', 'declined'],
+    ['taken', 'taken'],
+    ['no_court', 'noCourt'],
+    ['expired', 'expired'],
+    ['withdrawn', 'withdrawn'],
+  ] as const)('My lessons shows a request that is %s', (status, key) => {
+    const row = lessonRequestFixture({
+      status,
+      enrolment_id: status === 'accepted' ? ENROLMENT_ID : null,
+    });
+    const screen = mine([row]);
+    try {
+      const card = within(screen.getByTestId(`my-lessons.request.${REQUEST_ID}`));
+      expect(card.getByText(t(`coaching.guest.request.status.${key}`))).toBeTruthy();
+      expect(
+        card.getByText(requestWhen({ startAt: row.start_at, timezone: COACH_TZ }, locale)),
+      ).toBeTruthy();
+      expect(!!card.queryByTestId(`my-lessons.request.${REQUEST_ID}.withdraw`)).toBe(
+        status === 'pending',
+      );
+      // The requests are something to show: no "no lessons yet" under them.
+      expect(screen.queryByTestId('my-lessons.empty')).toBeNull();
+      if (status === 'accepted') {
+        fireEvent.press(card.getByTestId(`my-lessons.request.${REQUEST_ID}.view`));
+        expect(routerState.calls).toEqual([
+          { method: 'push', arg: { pathname: '/lesson/[id]', params: { id: ENROLMENT_ID } } },
+        ]);
+      }
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it.each([
+    ['withdrawn', 'coaching.guest.request.withdrawn'],
+    ['accepted', 'coaching.guest.request.already'],
+  ] as const)('takes a request back after asking once; the server says %s', async (status, key) => {
+    serve({
+      lesson_request_withdraw: { data: requestWriteFixture({ status }) },
+      my_lesson_requests: { data: myLessonRequestsFixture([lessonRequestFixture({ status })]) },
+    });
+    let buttons: Button[] = [];
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _body, b) => {
+      buttons = (b ?? []) as Button[];
+    });
+    const screen = mine([lessonRequestFixture()]);
+    try {
+      fireEvent.press(screen.getByTestId(`my-lessons.request.${REQUEST_ID}.withdraw`));
+      expect(sent('lesson_request_withdraw')).toEqual([]);
+      const confirm = buttons.find((b) => b.text === t('coaching.guest.request.withdraw'))!;
+      await act(async () => {
+        confirm.onPress!();
+      });
+      await waitFor(() => expect(screen.getByText(t(key))).toBeTruthy());
+      expect(sent('lesson_request_withdraw')).toEqual([
+        { name: 'lesson_request_withdraw', args: { p_id: REQUEST_ID } },
+      ]);
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('shows the coach’s next free times signed out, and a time opens the lesson on that night', () => {
+    const screen = renderRoute(CoachDetailScreen, {
+      locale,
+      session: 'out',
+      params: { id: COACH_ID, venueId: TEST_VENUE_ID },
+      queryData: coachSeeds(),
+    });
+    try {
+      expect(screen.getByText(t('coaching.guest.coach.nextTimes'))).toBeTruthy();
+      const at = Date.parse(START_AT);
+      fireEvent.press(screen.getByTestId(`coach-detail.next.${at}`));
+      expect(routerState.calls).toEqual([
+        {
+          method: 'push',
+          arg: {
+            pathname: '/lesson-times',
+            params: {
+              coachId: COACH_ID,
+              venueId: TEST_VENUE_ID,
+              typeId: TYPE_PRIVATE_ID,
+              date: localParts(new Date(at), COACH_TZ).date,
+            },
+          },
+        },
+      ]);
+    } finally {
+      screen.unmount();
+    }
+  });
+
+  it('shows no free times for a paused coach', () => {
+    const coach = { ...coachProfileFixture().coach, status: 'paused' };
+    const screen = renderRoute(CoachDetailScreen, {
+      locale,
+      session: 'out',
+      params: { id: COACH_ID, venueId: TEST_VENUE_ID },
+      queryData: coachSeeds({ coach }),
+    });
+    try {
+      expect(screen.queryByTestId('coach-detail.next')).toBeNull();
     } finally {
       screen.unmount();
     }

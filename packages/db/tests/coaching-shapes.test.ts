@@ -258,6 +258,8 @@ describe.skipIf(!docker)(
         `select pg_temp.lt('lt_d', 'group', 'v', '{"launched_at": null, "is_active": false}');`,
         ...['lt_p', 'lt_g', 'lt_c'].map((t) => `select pg_temp.teach('c1', '${t}');`),
         `select pg_temp.teach('c3', 'lt_p');`,
+        // Going public needs a lesson type (0460).
+        `select pg_temp.teach('c2', 'lt_p');`,
         E('settings', 'manager', `select app.coaching_settings({{v}})`),
         ...steps(),
       ]);

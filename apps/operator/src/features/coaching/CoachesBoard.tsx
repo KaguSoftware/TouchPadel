@@ -8,6 +8,10 @@
  * picked; the desk picks or types the customer there. New lesson on a coach
  * opens the same dialog with the coach picked, for a group or a course too.
  *
+ * Above the night: how many coaches the branch has. Each coach shows how many
+ * students they have and what their profile still lacks, and opens their
+ * profile (0462, app.coach_directory; no money for the desk).
+ *
  * Reads: app.desk_coach_schedule (the bands) and the night's desk_lessons
  * envelope (the catalogue the dialog books from, and the lessons' names).
  * Both live under ['coaching', 'desk'], so a booking refreshes both. The
@@ -16,12 +20,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { wallTimeToUtc } from '@touch/core';
-import { VENUE_TZ, formatDate, formatTime, formatTimeRange, formatWeekdayShort, isolate } from '@touch/i18n';
+import { VENUE_TZ, countPhrase, formatDate, formatTime, formatTimeRange, formatWeekdayShort, isolate } from '@touch/i18n';
 import { Button, Select, Skeleton } from '../../components/ui';
 import { EmptyState, MessagePresenter, PageHeader, Panel, StatusBadge, Toolbar } from '../../components/kit';
 import { DateField } from '../../components/inputs';
 import { pickName, useLocale } from '../../lib/i18n';
 import { todayInTz, tonightInTz, useTradingNight } from '../desk/useTradingNight';
+import { useVenue } from '../../lib/venue';
+import { CoachProfileDialog } from './CoachProfileDialog';
+import { CoachMissingBadge, useCoachLabel } from './CoachProfileParts';
 import { LessonReadNotice } from './LessonReadNotice';
 import {
   coachBands,
@@ -37,9 +44,9 @@ import {
   type Span,
 } from './coachDayLogic';
 import { courtNameOf, lessonLabel } from './lessonLogic';
-import type { DeskCoach, DeskLessons, ScheduleCoach } from './lessonPayloads';
+import type { DeskCoach, DeskLessons, DirectoryCoach, ScheduleCoach } from './lessonPayloads';
 import { StartLessonDialog } from './StartLessonDialog';
-import { useCoachSchedule, useCoachSlots, useCoachingCaps, useDeskLessons, useLessonRead } from './useCoaching';
+import { useCoachDirectory, useCoachSchedule, useCoachSlots, useCoachingCaps, useDeskLessons, useLessonRead } from './useCoaching';
 
 const BAND_STYLE: Record<BandKind, { background: string; border: string }> = {
   hours: { background: 'var(--tp-success-soft)', border: 'var(--tp-success)' },
@@ -77,6 +84,11 @@ export function CoachesBoardScreen() {
   const scheduleQ = useCoachSchedule(night.dayStart, night.dayEnd, settingsQ.isSuccess);
   const scheduleStatus = useLessonRead(scheduleQ);
   const schedule = scheduleStatus.kind === 'ready' ? scheduleStatus.data : null;
+
+  const { branchId } = useVenue();
+  const directory = useCoachDirectory(branchId).data ?? null;
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const profile = directory?.coaches.find((c) => c.coach_id === profileId) ?? null;
 
   const span: Span = useMemo(
     () => ({
@@ -137,6 +149,20 @@ export function CoachesBoardScreen() {
         </span>
       </Toolbar>
 
+      {directory && directory.coach_count > 0 && (
+        <p data-testid="coaches.count" style={{ margin: '0 0 var(--tp-sp-2)', fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>
+          <strong style={{ color: 'var(--tp-fg)' }}>
+            {countPhrase('ws.coaching.coachesAdmin.count', directory.coach_count, locale)}
+          </strong>
+          {directory.incomplete_count > 0 && (
+            <>
+              {' · '}
+              {countPhrase('ws.coaching.coachesAdmin.incomplete', directory.incomplete_count, locale)}
+            </>
+          )}
+        </p>
+      )}
+
       <Legend />
 
       {desk && !desk.coaching_enabled && (
@@ -158,6 +184,8 @@ export function CoachesBoardScreen() {
             <CoachDay
               key={c.coach_id}
               coach={c}
+              more={directory?.coaches.find((d) => d.coach_id === c.coach_id) ?? null}
+              onOpenProfile={() => setProfileId(c.coach_id)}
               deskCoach={desk?.coaches.find((d) => d.coach_id === c.coach_id) ?? null}
               desk={desk}
               date={date}
@@ -173,6 +201,7 @@ export function CoachesBoardScreen() {
         </div>
       )}
 
+      {profile && <CoachProfileDialog coach={profile} onClose={() => setProfileId(null)} />}
       {book && desk && (
         <StartLessonDialog
           courtId={null}
@@ -230,6 +259,8 @@ function Legend() {
 
 function CoachDay({
   coach,
+  more,
+  onOpenProfile,
   deskCoach,
   desk,
   date,
@@ -242,6 +273,9 @@ function CoachDay({
   onOpenLesson,
 }: {
   coach: ScheduleCoach;
+  /** The directory's row: student count and missing fields; null until read. */
+  more: DirectoryCoach | null;
+  onOpenProfile: () => void;
   deskCoach: DeskCoach | null;
   desk: DeskLessons | null;
   date: string;
@@ -254,7 +288,7 @@ function CoachDay({
   onOpenLesson: (lessonId: string) => void;
 }) {
   const { tr, locale } = useLocale();
-  const name = pickName(locale, { name_en: coach.display_name_en, name_ar: coach.display_name_ar });
+  const name = useCoachLabel()(coach, more?.email);
   const paused = coach.status === 'paused';
   const bands = useMemo(() => coachBands(coach, date, tz, span), [coach, date, tz, span]);
   const works = worksInSpan(bands);
@@ -275,9 +309,27 @@ function CoachDay({
     <Panel
       level={2}
       title={name}
-      titleEnd={paused ? <StatusBadge size="sm" tone="warn" label={tr('ws.coaching.deskCoaches.paused')} /> : undefined}
+      titleEnd={
+        <span style={{ display: 'inline-flex', gap: 'var(--tp-sp-1)', flexWrap: 'wrap' }}>
+          {paused && <StatusBadge size="sm" tone="warn" label={tr('ws.coaching.deskCoaches.paused')} />}
+          {more && (
+            <StatusBadge
+              size="sm"
+              tone="neutral"
+              label={countPhrase('ws.coaching.coachProfile.students', more.students, locale)}
+            />
+          )}
+          <CoachMissingBadge missing={more?.missing ?? []} />
+        </span>
+      }
       actions={
-        canBook && !paused ? (
+        <>
+        {more && (
+          <Button size="sm" icon="user" onClick={onOpenProfile} aria-label={`${tr('ws.coaching.deskCoaches.profile')}: ${name}`}>
+            {tr('ws.coaching.deskCoaches.profile')}
+          </Button>
+        )}
+        {canBook && !paused ? (
           <Button
             size="sm"
             icon="plus"
@@ -287,7 +339,8 @@ function CoachDay({
           >
             {tr('ws.coaching.deskCoaches.newLesson')}
           </Button>
-        ) : undefined
+        ) : null}
+        </>
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tp-sp-3)' }}>

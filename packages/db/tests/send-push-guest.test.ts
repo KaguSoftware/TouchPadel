@@ -58,6 +58,7 @@ const ENROLMENT_ID = '22222222-3333-4444-8555-666666666666';
 const LESSON_ID = '33333333-4444-4555-8666-777777777777';
 const STATEMENT_ID = '44444444-5555-4666-8777-888888888888';
 const TOURNAMENT_ID = '55555555-6666-4777-8888-999999999999';
+const REQUEST_ID = '66666666-7777-4888-8999-aaaaaaaaaaaa';
 const LANGS: Lang[] = ['en', 'ar'];
 
 const MATCH_KINDS = ['match_update', 'match_reminder', 'match_message'];
@@ -73,6 +74,8 @@ const REMINDER_KEYS = ['reminder_3h', 'lesson.reminder'];
 function routeOf(key: string): string {
   if (key === 'tickets_refunded') return 'tickets';
   if (key.startsWith('tournament.')) return 'tournament';
+  if (key === 'lesson.request_declined' || key === 'lesson.request_expired') return 'lesson_request';
+  if (key === 'coach.lesson_request') return 'coach_request';
   if (key.startsWith('lesson.')) return 'lesson';
   if (key === 'coach.statement_ready' || key === 'coach.statement_paid') return 'coach_statements';
   if (key.startsWith('coach.')) return 'coach_lesson';
@@ -84,6 +87,8 @@ const ID_OF: Record<string, string | null> = {
   lesson: ENROLMENT_ID,
   coach_lesson: LESSON_ID,
   coach_statements: STATEMENT_ID,
+  coach_request: REQUEST_ID,
+  lesson_request: REQUEST_ID,
   tournament: TOURNAMENT_ID,
 };
 
@@ -139,13 +144,13 @@ const FULL: GuestVars = {
 };
 
 describe('guest-push.json', () => {
-  it('lists the seven guest kinds, the six routes and the six params', () => {
+  it('lists the seven guest kinds, the eight routes and the six params', () => {
     expect(guestPush.kinds).toEqual([...MATCH_KINDS, ...LESSON_KINDS, ...TOURNAMENT_KINDS]);
-    expect(guestPush.routes).toEqual(['match', 'tickets', 'lesson', 'coach_lesson', 'coach_statements', 'tournament']);
+    expect(guestPush.routes).toEqual(['match', 'tickets', 'lesson', 'coach_lesson', 'coach_statements', 'coach_request', 'lesson_request', 'tournament']);
     expect(guestPush.params).toEqual(['seats_taken', 'seats_total', 'minutes', 'lesson_id', 'places_taken', 'places_total']);
   });
 
-  it('maps the 18 lesson title keys of §1.9 (with R18) to their kind', () => {
+  it('maps the 22 lesson title keys of §1.9 (with R18) and of 0463 to their kind', () => {
     expect(LESSON_KEYS).toEqual([
       'lesson.booked',
       'lesson.cancelled_by_coach',
@@ -165,6 +170,10 @@ describe('guest-push.json', () => {
       'coach.session_added',
       'coach.rescheduled_by_staff',
       'coach.court_moved',
+      'coach.lesson_request',
+      'lesson.request_accepted',
+      'lesson.request_declined',
+      'lesson.request_expired',
     ]);
     for (const key of LESSON_KEYS) {
       const want = key === 'lesson.reminder' ? 'lesson_reminder' : key.startsWith('coach.') ? 'coach_update' : 'lesson_update';
@@ -315,6 +324,14 @@ describe('guestMessage — coaching (docs/design/coaching/guest.md §4.6)', () =
     expect(msg('en', 'coach.new_student').body).toBe('New booking in your lesson');
     // The seat counts of open matches are not places.
     expect(msg('en', 'coach.new_student', { seats_taken: 3, seats_total: 4 }).body).toBe('New booking in your lesson');
+  });
+
+  it('tells the coach the date and time of a lesson request, and the player when the court is held (0463)', () => {
+    const ask = msg('en', 'coach.lesson_request');
+    expect(ask.body).toBe(`A player wants a lesson on ${iso('Tue 29 Sep, 18:00')}. Open to say yes or no.`);
+    expect(ask.data).toEqual({ kind: 'coach_update', route: 'coach_request', title_key: 'coach.lesson_request', id: REQUEST_ID });
+    expect(msg('en', 'lesson.request_accepted').body).toContain(iso('Tue 29 Sep, 18:00'));
+    expect(msg('ar', 'coach.lesson_request', {}, { when: '' }).body).toBe('وصلك طلب حصة. الرد بنعم أو لا من التطبيق.');
   });
 
   it('names the statement month FSI-isolated, and sends the title alone without it', () => {

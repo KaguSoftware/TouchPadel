@@ -25,6 +25,7 @@ import { useCoachStatus } from '../../src/features/coach/CoachStatusProvider';
 import { useCreateCourse, useCreateGroup } from '../../src/features/coach/hooks';
 import { coachErrorCode, coachErrorText } from '../../src/features/coach/errors';
 import { rpcErrorDetail } from '../../src/features/booking/errors';
+import { useCoachHomeHref } from '../../src/features/coach/coachApp';
 import { useBack } from '../../src/navigation/back';
 import { useBlueHeaderOptions } from '../../src/navigation/blueHeader';
 import {
@@ -74,7 +75,7 @@ function CoachNewBody({ coach }: { coach: CoachMe }) {
   const { colors, fonts } = useTheme();
   const headerOptions = useBlueHeaderOptions(t('coaching.coach.new.title'));
   const router = useRouter();
-  const back = useBack('/coach-mode');
+  const back = useBack(useCoachHomeHref());
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const createGroup = useCreateGroup();

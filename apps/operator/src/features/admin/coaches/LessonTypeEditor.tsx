@@ -51,7 +51,7 @@ import {
   type LessonKind,
 } from '../../coaching/lessonPayloads';
 import { invalidateCoachesAdmin, useCoachingCaps } from '../../coaching/useCoaching';
-import { coachName } from './coachesLogic';
+import { useCoachLabel } from '../../coaching/CoachProfileParts';
 import {
   DURATIONS,
   LESSON_TYPE_LIMITS,
@@ -96,6 +96,7 @@ export function LessonTypeEditor({
   onMakeNew: (draft: LessonTypeDraft) => void;
 }) {
   const { tr, locale } = useLocale();
+  const coachLabel = useCoachLabel();
   const toast = useToast();
   const qc = useQueryClient();
   const caps = useCoachingCaps();
@@ -537,7 +538,7 @@ export function LessonTypeEditor({
                     tone="neutral"
                     dot={false}
                     icon="whistle"
-                    label={coachName(c, locale)}
+                    label={coachLabel(c)}
                   />
                 ))
               )}

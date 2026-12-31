@@ -60,6 +60,12 @@ export const COACHING_CODE_KEYS = {
   COURSE_STARTS_INVALID: 'coaching.common.errors.courseStartsInvalid',
   SESSION_NOT_MOVABLE: 'coaching.common.errors.sessionNotMovable',
   COACH_ADD_LIMIT: 'coaching.common.errors.addLimit',
+  // 0463: asking a coach for a private lesson.
+  GUEST_BUSY: 'coaching.common.errors.guestBusy',
+  LESSON_REQUEST_REQUIRED: 'coaching.common.errors.requestRequired',
+  LESSON_REQUEST_LIMIT: 'coaching.common.errors.requestLimit',
+  LESSON_REQUEST_OPEN: 'coaching.common.errors.requestOpen',
+  LESSON_REQUEST_NOT_FOUND: 'coaching.common.errors.requestNotFound',
 } as const satisfies Record<string, MessageKey>;
 
 export type CoachingCode = keyof typeof COACHING_CODE_KEYS;
@@ -145,6 +151,10 @@ const DETAIL_KEYS: Readonly<Record<string, Readonly<Record<string, MessageKey>>>
     span: 'coaching.common.errors.startsSpan',
   },
   HOURS_OVERLAP: { time_off: 'coaching.common.errors.timeOffOverlap' },
+  LESSON_REQUEST_LIMIT: {
+    open: 'coaching.common.errors.requestLimitOpen',
+    day: 'coaching.common.errors.requestLimitDay',
+  },
   LESSON_NOT_PAYABLE: {
     booked: 'coaching.common.errors.notPayableBooked',
     desk: 'coaching.common.errors.notPayableDesk',
@@ -228,7 +238,7 @@ export function lessonErrorText(err: unknown, t: T, ctx: LessonErrorContext): st
 // ── Where a refusal sends the guest ─────────────────────────────────────────
 
 /**
- * What `lesson-review` does with a `lesson_book_private` refusal (§4.9.1 step 7):
+ * What `lesson-review` does with a `lesson_request_create` refusal (0463; §4.9.1 step 7):
  *  phone         /complete-profile?returnTo=back (key kept)
  *  terms         the terms gate (§4.9.6) (key kept)
  *  priceChanged  the server's price inline, the profile refetched (key kept)
@@ -259,6 +269,9 @@ const BACK_TO_GRID = new Set([
   'SLOT_NOT_ON_GRID',
   'CLOSED_DATE',
   'OUTSIDE_HOURS',
+  // 0463: the player's own diary, or the same time already asked: another time is the way on.
+  'GUEST_BUSY',
+  'LESSON_REQUEST_OPEN',
 ]);
 
 const BANNER = new Set([

@@ -105,6 +105,10 @@ const CODE_LINES: Record<string, MessageKey> = {
   COURSE_STARTS_INVALID: 'coaching.coach.errors.courseStartsInvalid',
   SESSION_NOT_MOVABLE: 'coaching.coach.errors.sessionNotMovable',
   COACH_ADD_LIMIT: 'coaching.coach.errors.addLimit',
+  // 0460, 0463
+  COACH_PROFILE_INCOMPLETE: 'coaching.coach.errors.profileIncomplete',
+  LESSON_TYPE_LOCKED: 'coaching.coach.errors.typeLocked',
+  LESSON_REQUEST_NOT_FOUND: 'coaching.coach.errors.requestNotFound',
 };
 
 /** Code · detail lines (guest.md §4.10 "Details"). */
@@ -128,7 +132,20 @@ const DETAIL_LINES: Record<string, Record<string, MessageKey>> = {
     span: 'coaching.coach.errors.startsSpan',
   },
   HOURS_OVERLAP: { time_off: 'coaching.coach.errors.timeOffOverlap' },
-  INVALID_ARGUMENT: { p_id: 'coaching.coach.errors.timeOffGone' },
+  COACH_PROFILE_INCOMPLETE: {
+    name: 'coaching.coach.errors.profileName',
+    lessons: 'coaching.coach.errors.profileLessons',
+  },
+  INVALID_ARGUMENT: {
+    p_id: 'coaching.coach.errors.timeOffGone',
+    p_name: 'coaching.coach.add.nameRequired',
+    p_phone: 'coaching.coach.add.phoneInvalid',
+    display_name_en: 'coaching.coach.errors.nameInvalid',
+    display_name_ar: 'coaching.coach.errors.nameInvalid',
+    bio_en: 'coaching.coach.errors.bioInvalid',
+    bio_ar: 'coaching.coach.errors.bioInvalid',
+    photo_path: 'coaching.coach.errors.photoInvalid',
+  },
 };
 
 /** The codes `coach_create_course` raises per start with detail `i` (1-based; db.md §4.7.4). */

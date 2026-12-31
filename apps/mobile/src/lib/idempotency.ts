@@ -193,7 +193,7 @@ export function clearAllMatchIntentKeys(): void {
  * landed): any refusal created nothing, so it is cleared, as is a success.
  */
 export type LessonMutation =
-  | 'book_private'
+  | 'request'
   | 'join'
   | 'course_join'
   | 'coach_book'

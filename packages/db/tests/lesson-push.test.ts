@@ -125,7 +125,7 @@ describe.skipIf(!docker)(
       const m = def.match(/c_keys constant jsonb := '(\{[\s\S]*?\})';/);
       expect(m).not.toBeNull();
       expect(JSON.parse(m![1]!)).toEqual(LESSON_KEYS);
-      expect(Object.keys(LESSON_KEYS)).toHaveLength(18);
+      expect(Object.keys(LESSON_KEYS)).toHaveLength(22);
       expect(new Set(Object.values(LESSON_KEYS))).toEqual(new Set(LESSON_KINDS));
     });
   },

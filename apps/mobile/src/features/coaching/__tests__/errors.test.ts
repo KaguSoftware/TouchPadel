@@ -54,6 +54,8 @@ describe('the phone’s lines (§4.10)', () => {
   const details: [string, string, MessageKey][] = [
     ['ALREADY_ENROLLED', 'coach', 'coaching.common.errors.alreadyEnrolledCoach'],
     ['LESSON_CLOSED', 'cutoff', 'coaching.common.errors.closedCutoff'],
+    ['LESSON_REQUEST_LIMIT', 'open', 'coaching.common.errors.requestLimitOpen'],
+    ['LESSON_REQUEST_LIMIT', 'day', 'coaching.common.errors.requestLimitDay'],
     ['LESSON_NOT_CANCELLABLE', 'private', 'coaching.common.errors.notCancellablePrivate'],
     ['LESSON_NOT_CANCELLABLE', 'course_session', 'coaching.common.errors.notCancellableSession'],
     ['LESSON_NOT_CANCELLABLE', 'started', 'coaching.common.errors.notCancellable'],

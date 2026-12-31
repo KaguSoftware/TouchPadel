@@ -26,6 +26,7 @@ export const COURSE_LESSON_IDS = [
   '5c0ac000-0000-4000-8000-0000000000d3',
 ];
 export const ENROLMENT_ID = '5c0ac000-0000-4000-8000-0000000000e1';
+export const REQUEST_ID = '5c0ac000-0000-4000-8000-0000000000f1';
 export const PHOTO_PATH = 'coaches/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f/sara.jpg';
 
 const DAY = 86_400_000;
@@ -417,4 +418,39 @@ export function lessonBeginFixture(over: Record<string, unknown> = {}) {
     enrolment_id: ENROLMENT_ID,
     ...over,
   };
+}
+
+/** One `my_lesson_requests` row (0463): a private lesson asked for, waiting for the coach. */
+export function lessonRequestFixture(over: Record<string, unknown> = {}, now: Date = new Date()) {
+  return {
+    request_id: REQUEST_ID,
+    status: 'pending',
+    venue_id: COACH_VENUE_ID,
+    venue_name_en: 'Touch Padel',
+    venue_name_ar: 'تاتش بادل',
+    timezone: COACH_TZ,
+    lesson_type_id: TYPE_PRIVATE_ID,
+    type_name_en: 'Private lesson',
+    type_name_ar: 'حصة خاصة',
+    start_at: iso(venueAt(2, 18 * 60, now)),
+    end_at: iso(venueAt(2, 19 * 60, now)),
+    party_size: 1,
+    price_iqd: 30000,
+    expires_at: iso(new Date(now.getTime() + 20 * 3_600_000)),
+    answered_at: null,
+    created_at: iso(new Date(now.getTime() - 4 * 3_600_000)),
+    lesson_id: null,
+    coach: coachCard(),
+    enrolment_id: null,
+    ...over,
+  };
+}
+
+export function myLessonRequestsFixture(rows = [lessonRequestFixture()], now: Date = new Date()) {
+  return { server_now: iso(now), requests: rows };
+}
+
+/** `lesson_request_create` / `lesson_request_withdraw`. */
+export function requestWriteFixture(over: Record<string, unknown> = {}) {
+  return { ...lessonRequestFixture(), duplicate: false, ...over };
 }

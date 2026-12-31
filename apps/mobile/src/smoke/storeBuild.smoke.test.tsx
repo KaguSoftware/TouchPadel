@@ -152,26 +152,21 @@ describe.each(LOCALES)('the store build in %s', (locale) => {
     }
   });
 
-  it('a lesson offers the desk only with an online_optional branch (control: on offers Qi)', () => {
+  // 0463: a private lesson is asked for and paid at the desk, whatever the
+  // branch and the build offer elsewhere.
+  it.each(['on', undefined])('a private lesson never offers Qi, online payments %s', (flag) => {
     const options = {
       locale,
       session: 'verified' as const,
       params: lessonParams,
       queryData: lessonSeeds(),
     };
-    process.env.EXPO_PUBLIC_ONLINE_PAYMENTS = 'on';
-    const control = renderRoute(LessonReviewScreen, options);
-    try {
-      expect(control.getByText(t('coaching.guest.review.payOnline'))).toBeTruthy();
-    } finally {
-      control.unmount();
-    }
-    delete process.env.EXPO_PUBLIC_ONLINE_PAYMENTS;
+    if (flag) process.env.EXPO_PUBLIC_ONLINE_PAYMENTS = flag;
     const screen = renderRoute(LessonReviewScreen, options);
     try {
       expect(screen.getByTestId('lesson-review.book')).toBeTruthy();
       expect(screen.queryByText(t('coaching.guest.review.payOnline'))).toBeNull();
-      expect(screen.queryByText(t('coaching.guest.review.bookAndPay'))).toBeNull();
+      expect(screen.getByText(new RegExp(t('coaching.guest.review.requestLine').slice(0, 20)))).toBeTruthy();
     } finally {
       screen.unmount();
     }

@@ -17,6 +17,8 @@ import { useOwnProfile } from '../../src/features/profile/hooks';
 import { profileGateState } from '../../src/features/auth/social';
 import { useTabBarHeight } from '../../src/components/useTabBarHeight';
 import { useLocale } from '../../src/i18n/LocaleProvider';
+import { useCoachApp } from '../../src/features/coach/coachApp';
+import { CoachSchedule } from '../../src/features/coach/screens/ScheduleScreen';
 import { logicalSign, mirror } from '../../src/i18n/direction';
 import { useBranches } from '../../src/features/availability/hooks';
 import { BranchPicker } from '../../src/features/availability/BranchPicker';
@@ -490,7 +492,7 @@ function PickTimeHeader({
   );
 }
 
-export default function BookHomeScreen() {
+function BookHomeScreen() {
   const { t, dir } = useLocale();
   const { colors, fonts, appearance } = useTheme();
   // The capsule behind PICK A TIME is the sheet card's material, so it takes the
@@ -1183,4 +1185,9 @@ export default function BookHomeScreen() {
       </View>
     </Screen>
   );
+}
+
+/** The coach's app opens on their schedule (features/coach/coachApp.ts); a player's on Book. */
+export default function BookTab() {
+  return useCoachApp() === 'coach' ? <CoachSchedule tab /> : <BookHomeScreen />;
 }

@@ -29,12 +29,22 @@
  * `intentBooksCourt`), with the intent still pending through it — the match
  * screen re-checks before Start or Join. The list is browsing and opens as it is.
  *
+ * A COACH WITH AN UNFINISHED PROFILE COMES LAST (0460). The office makes a
+ * coach's account with an email and a password only, so with nothing else
+ * pending their sign-in lands on their own profile, over the tabs: first
+ * complete-profile when the account has no phone (it comes back here), then
+ * coach-mode-profile. The account's `app_metadata.coach` stamp decides whether
+ * to ask at all, from the session already on the phone, so an ordinary guest's
+ * sign-in reads nothing more. A read that fails goes to the tabs: coach mode
+ * says the same thing on its own card.
+ *
  * The pending intent is PEEKED here and cleared only once the hold settles.
  * Taking it up front emptied the store while the RPC was in flight, so
  * (auth)/_layout saw `session && !pending`, redirected to the tabs, and the
  * router.replace('/review') below fired from an unmounted screen.
  */
 import { useCallback } from 'react';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useRouter } from '../../navigation/useRouter';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { useToast } from '../../components/overlays';
@@ -58,7 +68,34 @@ import { requestBookingSheet } from '../courtTransition/openIntent';
 import { findPaymentToResume } from '../deposit/hooks';
 import { supabase } from '../../lib/supabase';
 import { fetchOwnProfile } from '../profile/api';
-import { bookingGateHref, bookingGateState, type BookingGate } from '../auth/social';
+import {
+  bookingGateHref,
+  bookingGateState,
+  needsProfileCompletion,
+  type BookingGate,
+} from '../auth/social';
+import { fetchCoachMe } from '../coach/api';
+import { coachKeys } from '../coach/keys';
+import { isRetired } from '../coach/logic';
+
+/** What a coach still has to fill in, or null for everyone else (see the header). */
+async function readCoachSetup(queryClient: QueryClient): Promise<'account' | 'coach' | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user || user.is_anonymous || user.app_metadata?.coach !== true) return null;
+    const { coach } = await queryClient.fetchQuery({
+      queryKey: coachKeys.me(user.id),
+      queryFn: () => fetchCoachMe(supabase),
+      // Nobody waits out backed-off retries on the way in.
+      retry: false,
+    });
+    if (!coach || isRetired(coach) || coach.missing.length === 0) return null;
+    return needsProfileCompletion(await fetchOwnProfile(supabase)) ? 'account' : 'coach';
+  } catch {
+    return null;
+  }
+}
 
 /** Read fresh, not from a cache: this runs straight after a sign-in or a profile save. */
 async function readBookingGate(): Promise<{ gate: BookingGate; phone: string }> {
@@ -78,6 +115,7 @@ async function readBookingGate(): Promise<{ gate: BookingGate; phone: string }> 
 
 export function usePostAuthContinue(): { continueAfterAuth: () => void; holdBusy: boolean } {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { t } = useLocale();
   const toast = useToast();
   const hold = useHoldSlot();
@@ -150,7 +188,12 @@ export function usePostAuthContinue(): { continueAfterAuth: () => void; holdBusy
       return;
     }
     if (!pending && !join) {
-      router.dismissTo('/(tabs)');
+      void readCoachSetup(queryClient).then((setup) => {
+        router.dismissTo('/(tabs)');
+        if (setup === 'account')
+          router.push({ pathname: '/complete-profile', params: { returnTo: 'continue' } });
+        else if (setup === 'coach') router.push('/coach-mode-profile');
+      });
       return;
     }
     // The list is browsing: nothing to gate.
@@ -164,7 +207,7 @@ export function usePostAuthContinue(): { continueAfterAuth: () => void; holdBusy
       else if (pending) holdPending(pending);
       else if (join) openJoin(join);
     });
-  }, [holdPending, openJoin, openLesson, router]);
+  }, [holdPending, openJoin, openLesson, queryClient, router]);
 
   const continueAfterAuth = useCallback(() => {
     void findPaymentToResume().then((resume) => {

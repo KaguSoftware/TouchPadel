@@ -16,7 +16,13 @@
  * asks `isGuestPushRoute`, which carries these routes, before its staff check).
  */
 
-export const LESSON_PUSH_ROUTES = ['lesson', 'coach_lesson', 'coach_statements'] as const;
+export const LESSON_PUSH_ROUTES = [
+  'lesson',
+  'coach_lesson',
+  'coach_statements',
+  'coach_request',
+  'lesson_request',
+] as const;
 export type LessonPushRoute = (typeof LESSON_PUSH_ROUTES)[number];
 
 /** The coaching outbox kinds: a foreground push of one refreshes `['coaching']` and `['coach']`, never `['match']`. */
@@ -43,13 +49,17 @@ export type LessonHref =
   | { pathname: '/lesson/[id]'; params: { id: string } }
   | { pathname: '/coach-mode-lesson'; params: { id: string } }
   | { pathname: '/coach-mode-statements' }
+  | { pathname: '/coach-mode-requests' }
+  | { pathname: '/my-lessons' }
   | { pathname: '/(tabs)' };
 
 /**
  * `lesson` with an id opens that enrolment (its confirm card first, when the
  * link is unconfirmed, §4.8.10); `coach_lesson` with an id the coach's
- * roster; `coach_statements` the statements; a route that needs an id and
- * came without one, the tabs.
+ * roster; `coach_statements` the statements; `coach_request` the coach's
+ * waiting requests (0463); `lesson_request` the player's own, in My lessons;
+ * a route that needs an id and came without one, the tabs. The two request
+ * routes open a list, so they need no id.
  */
 export function lessonPushHref(route: LessonPushRoute, id: string | null | undefined): LessonHref {
   switch (route) {
@@ -59,5 +69,9 @@ export function lessonPushHref(route: LessonPushRoute, id: string | null | undef
       return id ? { pathname: '/coach-mode-lesson', params: { id } } : { pathname: '/(tabs)' };
     case 'coach_statements':
       return { pathname: '/coach-mode-statements' };
+    case 'coach_request':
+      return { pathname: '/coach-mode-requests' };
+    case 'lesson_request':
+      return { pathname: '/my-lessons' };
   }
 }

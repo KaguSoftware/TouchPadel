@@ -456,6 +456,16 @@ export const ERROR_CODE_KEYS = {
   COURSE_STARTS_INVALID: 'op.errors.COURSE_STARTS_INVALID',
   SESSION_NOT_MOVABLE: 'op.errors.SESSION_NOT_MOVABLE',
   COACH_ADD_LIMIT: 'op.errors.COACH_ADD_LIMIT',
+  // coach_accounts (0460) and lesson_requests (0463): an email or account of the team, a profile
+  // not ready to go public (detail name | lessons), a lesson with a price the venue set, and a
+  // player's requests to a coach (LESSON_REQUEST_LIMIT detail open | day).
+  STAFF_ACCOUNT: 'op.errors.STAFF_ACCOUNT',
+  COACH_PROFILE_INCOMPLETE: 'op.errors.COACH_PROFILE_INCOMPLETE',
+  LESSON_TYPE_LOCKED: 'op.errors.LESSON_TYPE_LOCKED',
+  LESSON_REQUEST_REQUIRED: 'op.errors.LESSON_REQUEST_REQUIRED',
+  LESSON_REQUEST_LIMIT: 'op.errors.LESSON_REQUEST_LIMIT',
+  LESSON_REQUEST_OPEN: 'op.errors.LESSON_REQUEST_OPEN',
+  LESSON_REQUEST_NOT_FOUND: 'op.errors.LESSON_REQUEST_NOT_FOUND',
   // coach_statements: mark paid needs an approved statement whose total is not negative (detail
   // the status, or negative: R59) and a receipt or transfer reference (R4, R49, R74).
   STATEMENT_NOT_APPROVED: 'op.errors.STATEMENT_NOT_APPROVED',

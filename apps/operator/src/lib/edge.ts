@@ -24,6 +24,8 @@ export type EdgeFunctionName =
   | 'analytics-posthog'
   | 'analytics-insights'
   | 'staff-admin'
+  // Add coach (0460): makes a coach's sign-in, manager and owner.
+  | 'coach-admin'
   | 'desk-customer-create'
   | 'telegram-diagnose'
   | 'assistant-chat'

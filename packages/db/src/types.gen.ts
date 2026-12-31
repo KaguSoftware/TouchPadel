@@ -1424,6 +1424,7 @@ export type Database = {
         }[]
       }
       coach_accept_public: { Args: never; Returns: Json }
+      coach_account_by_email: { Args: { p_email: string }; Returns: Json }
       coach_add_student: {
         Args: {
           p_course_id: string
@@ -1432,6 +1433,10 @@ export type Database = {
           p_name: string
           p_phone: string
         }
+        Returns: Json
+      }
+      coach_answer_request: {
+        Args: { p_id: string; p_yes: boolean }
         Returns: Json
       }
       coach_available: {
@@ -1481,6 +1486,7 @@ export type Database = {
         }
         Returns: Json
       }
+      coach_directory: { Args: { p_venue_id?: string }; Returns: Json }
       coach_hours_mine: { Args: never; Returns: Json }
       coach_hours_write: {
         Args: {
@@ -1515,9 +1521,14 @@ export type Database = {
       coach_photo_path_ok: { Args: { p_path: string }; Returns: boolean }
       coach_photo_purge_due: { Args: { p_limit?: number }; Returns: Json }
       coach_photo_purged: { Args: { p_id: string }; Returns: undefined }
+      coach_photo_upload_ok: { Args: { p_name: string }; Returns: boolean }
       coach_profile: {
         Args: { p_coach_id: string; p_venue_id?: string }
         Returns: Json
+      }
+      coach_profile_missing: {
+        Args: { p_coach_id: string; p_venue_id: string }
+        Returns: string[]
       }
       coach_promote: {
         Args: {
@@ -1531,14 +1542,20 @@ export type Database = {
         }
         Returns: Json
       }
+      coach_register: {
+        Args: { p_actor_id: string; p_profile_id: string; p_venue_id: string }
+        Returns: Json
+      }
       coach_remove_student: {
         Args: { p_enrolment_id: string; p_reason: string }
         Returns: Json
       }
+      coach_requests: { Args: never; Returns: Json }
       coach_reschedule_session: {
         Args: { p_lesson_id: string; p_start_at: string }
         Returns: Json
       }
+      coach_save_my_profile: { Args: { p_patch: Json }; Returns: Json }
       coach_saved_students: { Args: never; Returns: Json }
       coach_schedule: { Args: { p_from: string; p_to: string }; Returns: Json }
       coach_self: {
@@ -1637,6 +1654,30 @@ export type Database = {
           p_reason: string
           p_statement_id: string
         }
+        Returns: Json
+      }
+      coach_student_add: {
+        Args: { p_name: string; p_phone?: string }
+        Returns: Json
+      }
+      coach_student_remove: { Args: { p_id: string }; Returns: Json }
+      coach_student_rows: {
+        Args: { p_coach_id: string; p_staff: boolean; p_venue_id: string }
+        Returns: {
+          added_at: string
+          booking_id: string
+          hand_id: string
+          last_at: string
+          lessons_ahead: number
+          lessons_done: number
+          name: string
+          next_at: string
+          profile_id: string
+          student_key: string
+        }[]
+      }
+      coach_students_list: {
+        Args: { p_coach_id: string; p_venue_id?: string }
         Returns: Json
       }
       coach_time_off_add: {
@@ -2769,6 +2810,7 @@ export type Database = {
         Args: { p_enrolment_id: string; p_yes: boolean }
         Returns: Json
       }
+      lesson_link_waiting: { Args: { p_user: string }; Returns: number }
       lesson_lock_branch_courts: {
         Args: { p_venue: string }
         Returns: string[]
@@ -2900,6 +2942,24 @@ export type Database = {
         Returns: number
       }
       lesson_refunds_due: { Args: { p_venue_id?: string }; Returns: Json }
+      lesson_request_create: {
+        Args: {
+          p_coach_id: string
+          p_expected_price_iqd: number
+          p_friend_names: string[]
+          p_idempotency_key: string
+          p_lesson_type_id: string
+          p_party_size: number
+          p_start_at: string
+        }
+        Returns: Json
+      }
+      lesson_request_json: {
+        Args: { p_for_coach: boolean; p_id: string }
+        Returns: Json
+      }
+      lesson_request_sweep: { Args: never; Returns: number }
+      lesson_request_withdraw: { Args: { p_id: string }; Returns: Json }
       lesson_reschedule_internal: {
         Args: {
           p_actor: string
@@ -3872,6 +3932,7 @@ export type Database = {
       my_checklists_today: { Args: { p_venue_id?: string }; Returns: Json }
       my_clock: { Args: { p_venue_id: string }; Returns: Json }
       my_coach_statements: { Args: { p_month?: string }; Returns: Json }
+      my_coach_students: { Args: never; Returns: Json }
       my_deal_vouchers: { Args: never; Returns: Json }
       my_deals: { Args: never; Returns: Json }
       my_deduction_proposals: {
@@ -3888,6 +3949,7 @@ export type Database = {
         Returns: Json
       }
       my_lesson: { Args: { p_enrolment_id: string }; Returns: Json }
+      my_lesson_requests: { Args: never; Returns: Json }
       my_lessons: { Args: { p_scope?: string }; Returns: Json }
       my_loyalty: { Args: never; Returns: Json }
       my_marketing_notes: {
@@ -5002,6 +5064,7 @@ export type Database = {
         Args: { p_filters?: Json; p_from: string; p_to: string }
         Returns: Json
       }
+      report_coach_owed: { Args: { p_coach_id?: string }; Returns: Json }
       report_coach_statements: { Args: { p_month?: string }; Returns: Json }
       report_compare: {
         Args: {
@@ -5458,6 +5521,10 @@ export type Database = {
       set_my_birth_date: { Args: { p_birth_date: string }; Returns: Json }
       set_my_coach_hours: {
         Args: { p_venue_id: string; p_windows: Json }
+        Returns: Json
+      }
+      set_my_coach_lesson_types: {
+        Args: { p_ids: string[]; p_venue_id: string }
         Returns: Json
       }
       set_my_frame: {
@@ -8587,6 +8654,41 @@ export type Database = {
           },
         ]
       }
+      coach_students: {
+        Row: {
+          coach_id: string
+          created_at: string
+          id: string
+          name: string
+          phone: string | null
+          removed_at: string | null
+        }
+        Insert: {
+          coach_id: string
+          created_at?: string
+          id?: string
+          name: string
+          phone?: string | null
+          removed_at?: string | null
+        }
+        Update: {
+          coach_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string | null
+          removed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_students_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coach_time_off: {
         Row: {
           cancelled_at: string | null
@@ -10533,6 +10635,7 @@ export type Database = {
           kept_until: string | null
           lesson_id: string | null
           link_confirmed_at: string | null
+          link_declined_at: string | null
           party_size: number
           payment_mode: string
           price_iqd: number
@@ -10562,6 +10665,7 @@ export type Database = {
           kept_until?: string | null
           lesson_id?: string | null
           link_confirmed_at?: string | null
+          link_declined_at?: string | null
           party_size?: number
           payment_mode: string
           price_iqd: number
@@ -10591,6 +10695,7 @@ export type Database = {
           kept_until?: string | null
           lesson_id?: string | null
           link_confirmed_at?: string | null
+          link_declined_at?: string | null
           party_size?: number
           payment_mode?: string
           price_iqd?: number
@@ -10726,6 +10831,99 @@ export type Database = {
           },
           {
             foreignKeyName: "lesson_events_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_requests: {
+        Row: {
+          answered_at: string | null
+          coach_id: string
+          created_at: string
+          end_at: string
+          expires_at: string
+          friend_names: string[]
+          guest_id: string
+          id: string
+          idempotency_key: string
+          lesson_id: string | null
+          lesson_type_id: string
+          party_size: number
+          price_iqd: number
+          start_at: string
+          status: string
+          venue_id: string
+        }
+        Insert: {
+          answered_at?: string | null
+          coach_id: string
+          created_at?: string
+          end_at: string
+          expires_at: string
+          friend_names?: string[]
+          guest_id: string
+          id?: string
+          idempotency_key: string
+          lesson_id?: string | null
+          lesson_type_id: string
+          party_size?: number
+          price_iqd: number
+          start_at: string
+          status?: string
+          venue_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          coach_id?: string
+          created_at?: string
+          end_at?: string
+          expires_at?: string
+          friend_names?: string[]
+          guest_id?: string
+          id?: string
+          idempotency_key?: string
+          lesson_id?: string | null
+          lesson_type_id?: string
+          party_size?: number
+          price_iqd?: number
+          start_at?: string
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_requests_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_requests_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_requests_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_requests_lesson_type_id_fkey"
+            columns: ["lesson_type_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_requests_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -20323,6 +20521,7 @@ export type Database = {
           id: boolean
           lesson_payment_mode: string
           lesson_prices_public: boolean
+          lesson_requests_only: boolean
           llm_cost_micros_per_mtok: number
           llm_daily_request_limit: number
           llm_default_model: string
@@ -20369,6 +20568,7 @@ export type Database = {
           id?: boolean
           lesson_payment_mode?: string
           lesson_prices_public?: boolean
+          lesson_requests_only?: boolean
           llm_cost_micros_per_mtok?: number
           llm_daily_request_limit?: number
           llm_default_model?: string
@@ -20415,6 +20615,7 @@ export type Database = {
           id?: boolean
           lesson_payment_mode?: string
           lesson_prices_public?: boolean
+          lesson_requests_only?: boolean
           llm_cost_micros_per_mtok?: number
           llm_daily_request_limit?: number
           llm_default_model?: string

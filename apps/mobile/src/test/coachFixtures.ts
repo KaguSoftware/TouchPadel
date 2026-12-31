@@ -21,8 +21,10 @@ import {
   parseCoachStatements,
   scheduleWindow,
   slotsWindow,
+  parseCoachStudents,
   type CoachMeRead,
 } from '../features/coach/logic';
+import { parseCoachRequests } from '../features/coach/requests';
 
 export const COACH_TZ = 'Asia/Baghdad';
 /** The branch every coach case teaches at (the smoke suite's TEST_VENUE_ID). */
@@ -32,6 +34,11 @@ export const COACH_ID = 'c0ac0000-0000-4000-8000-0000000000c1';
 export const PRIVATE_TYPE_ID = '7e000000-0000-4000-8000-000000000001';
 export const GROUP_TYPE_ID = '7e000000-0000-4000-8000-000000000002';
 export const COURSE_TYPE_ID = '7e000000-0000-4000-8000-000000000003';
+/** A lesson at the branch the coach does not teach. */
+export const SPARE_TYPE_ID = '7e000000-0000-4000-8000-000000000009';
+export const REQUEST_ID = '4e900000-0000-4000-8000-000000000001';
+export const REQUEST_2_ID = '4e900000-0000-4000-8000-000000000002';
+export const HAND_ID = '4a4d0000-0000-4000-8000-000000000001';
 export const LESSON_ID = '1e550000-0000-4000-8000-000000000001';
 export const PRIVATE_LESSON_ID = '1e550000-0000-4000-8000-000000000002';
 export const ENROLMENT_ID = 'e0000000-0000-4000-8000-000000000001';
@@ -57,6 +64,25 @@ function startIn(days: number, hour = 18): string {
 
 // ── coach_me ────────────────────────────────────────────────────────────────
 
+/** Every lesson of the coach's branches: the two they teach (one priced for them), and one they do not. */
+export function typeOptionsRaw() {
+  const option = (id: string, kind: string, en: string, ar: string, linked: boolean, locked: boolean) => ({
+    id,
+    venue_id: COACH_VENUE_ID,
+    kind,
+    name_en: en,
+    name_ar: ar,
+    duration_min: 60,
+    linked,
+    locked,
+  });
+  return [
+    option(PRIVATE_TYPE_ID, 'private', 'Private lesson', 'حصة خاصة', true, true),
+    option(GROUP_TYPE_ID, 'group', 'Group clinic', 'حصة جماعية', true, false),
+    option(SPARE_TYPE_ID, 'group', 'Kids clinic', 'حصة الأطفال', false, false),
+  ];
+}
+
 export function coachMeRaw(
   over: Record<string, unknown> = {},
   branchOver: Record<string, unknown> = {},
@@ -71,6 +97,9 @@ export function coachMeRaw(
       bio_ar: 'عشر سنوات في الملعب.',
       photo_path: null,
       public_accepted: true,
+      levels: ['beginner'],
+      missing: [],
+      type_options: typeOptionsRaw(),
       branches: [
         {
           venue_id: COACH_VENUE_ID,
@@ -433,4 +462,110 @@ export function coachStatementsRaw(withLines: boolean) {
 
 export function coachStatementsFixture(withLines: boolean) {
   return parseCoachStatements(coachStatementsRaw(withLines));
+}
+
+// ── my_coach_students (0461) ────────────────────────────────────────────────
+
+/** One with an account and lessons, one typed in with a number, one with a name alone. */
+export function coachStudentsRaw() {
+  return {
+    students: [
+      {
+        key: 'g:guest-1',
+        name: 'Omar',
+        book_key: 'book-omar',
+        hand_id: null,
+        lessons_done: 3,
+        lessons_ahead: 1,
+        last_at: startIn(-7),
+        next_at: startIn(2),
+      },
+      {
+        key: 'h:lina',
+        name: 'Lina',
+        book_key: 'book-lina',
+        hand_id: HAND_ID,
+        lessons_done: 0,
+        lessons_ahead: 0,
+        last_at: null,
+        next_at: null,
+      },
+      {
+        key: 'h:zaid',
+        name: 'Zaid',
+        book_key: null,
+        hand_id: '4a4d0000-0000-4000-8000-000000000002',
+        lessons_done: 0,
+        lessons_ahead: 0,
+        last_at: null,
+        next_at: null,
+      },
+    ],
+  };
+}
+
+export const coachStudentsFixture = () => parseCoachStudents(coachStudentsRaw());
+
+// ── coach_requests (0463) ───────────────────────────────────────────────────
+
+export function coachRequestRaw(over: Record<string, unknown> = {}) {
+  return {
+    request_id: REQUEST_ID,
+    status: 'pending',
+    venue_id: COACH_VENUE_ID,
+    venue_name_en: 'Touch Padel',
+    venue_name_ar: 'تتش بادل',
+    timezone: COACH_TZ,
+    lesson_type_id: PRIVATE_TYPE_ID,
+    type_name_en: 'Private lesson',
+    type_name_ar: 'حصة خاصة',
+    start_at: startIn(2),
+    end_at: startIn(2, 19),
+    party_size: 2,
+    price_iqd: 30000,
+    expires_at: iso(Date.now() + 20 * HOUR),
+    answered_at: null,
+    created_at: iso(Date.now() - 4 * HOUR),
+    lesson_id: null,
+    player_name: 'Hassan',
+    friend_names: ['Ali'],
+    ...over,
+  };
+}
+
+export function coachRequestsRaw() {
+  return {
+    server_now: iso(Date.now()),
+    pending: [coachRequestRaw()],
+    answered: [
+      coachRequestRaw({
+        request_id: REQUEST_2_ID,
+        status: 'accepted',
+        player_name: 'Noor',
+        friend_names: [],
+        party_size: 1,
+        start_at: startIn(3),
+        end_at: startIn(3, 19),
+        answered_at: iso(Date.now() - HOUR),
+        lesson_id: LESSON_ID,
+      }),
+    ],
+  };
+}
+
+export const coachRequestsFixture = () => parseCoachRequests(coachRequestsRaw());
+
+/** `coach_answer_request`: the row as it stands now, with the court once a yes held one. */
+export function coachAnswerRaw(over: Record<string, unknown> = {}) {
+  return {
+    ...coachRequestRaw({
+      status: 'accepted',
+      answered_at: iso(Date.now()),
+      lesson_id: PRIVATE_LESSON_ID,
+    }),
+    duplicate: false,
+    court_name_en: 'Court One',
+    court_name_ar: 'الملعب الأول',
+    ...over,
+  };
 }

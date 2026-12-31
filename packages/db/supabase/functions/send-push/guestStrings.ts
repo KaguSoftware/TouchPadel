@@ -286,6 +286,28 @@ const EN = {
     form: 'none',
     body: () => 'This lesson moved to another court, at the same time.',
   },
+  // 0463: a player asks, the coach answers. {when} is the request's own time.
+  'coach.lesson_request': {
+    title: 'coach',
+    form: 'none',
+    body: (v) =>
+      v.when ? `A player wants a lesson on ${v.when}. Open to say yes or no.` : 'A player wants a lesson. Open to say yes or no.',
+  },
+  'lesson.request_accepted': {
+    title: 'lesson',
+    form: 'none',
+    body: (v) => (v.when ? `The coach said yes. Your court is held for ${v.when}.` : 'The coach said yes. Your court is held.'),
+  },
+  'lesson.request_declined': {
+    title: 'lesson',
+    form: 'none',
+    body: () => "This lesson can't go ahead at that time. You can ask for another one.",
+  },
+  'lesson.request_expired': {
+    title: 'lesson',
+    form: 'none',
+    body: () => "The coach didn't answer in time. You can ask for another time.",
+  },
   // ── tournaments (docs/design/tournaments/build-contracts-2026-10-03.md §1.10) ─
   'tournament.cancelled': {
     title: 'tournament',
@@ -516,6 +538,27 @@ const AR: Record<GuestTitleKey, GuestCopy> = {
     form: 'none',
     body: () => 'نُقلت هذه الحصة إلى ملعب آخر في الوقت نفسه.',
   },
+  'coach.lesson_request': {
+    title: 'coach',
+    form: 'none',
+    body: (v) =>
+      v.when ? `وصلك طلب حصة في ${v.when}. الرد بنعم أو لا من التطبيق.` : 'وصلك طلب حصة. الرد بنعم أو لا من التطبيق.',
+  },
+  'lesson.request_accepted': {
+    title: 'lesson',
+    form: 'none',
+    body: (v) => (v.when ? `وافق المدرّب، والملعب محجوز لك في ${v.when}.` : 'وافق المدرّب، والملعب محجوز لك.'),
+  },
+  'lesson.request_declined': {
+    title: 'lesson',
+    form: 'none',
+    body: () => 'لا يمكن إقامة هذه الحصة في الوقت المطلوب. يمكنك طلب وقت آخر.',
+  },
+  'lesson.request_expired': {
+    title: 'lesson',
+    form: 'none',
+    body: () => 'لم يصل رد المدرّب في الوقت المحدد. يمكنك طلب وقت آخر.',
+  },
   // ── tournaments: «بطولة»; every line DRAFT-AR ───────────────────────────────
   'tournament.cancelled': {
     title: 'tournament',
@@ -557,7 +600,7 @@ const TITLES: Record<Lang, Record<GuestTitle, (when: string, branch: string) => 
 };
 
 /** The routes whose payload must name an id (`tickets` and `coach_statements` need none). */
-const ROUTES_WITH_ID: ReadonlySet<string> = new Set(['match', 'lesson', 'coach_lesson', 'tournament']);
+const ROUTES_WITH_ID: ReadonlySet<string> = new Set(['match', 'lesson', 'coach_lesson', 'coach_request', 'lesson_request', 'tournament']);
 
 // ── plurals ─────────────────────────────────────────────────────────────────
 // A copy of packages/i18n's pluralForm (Deno cannot import a workspace

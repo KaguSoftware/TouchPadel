@@ -529,6 +529,8 @@ const GUEST_DATA: Record<string, Record<string, Field>> = {
     price_iqd: { category: 'Purchase history', why: 'what the lesson place cost', onDelete: 'keep' },
     first_session_no: n, sessions_covered: n, payment_mode: n, status: n, hold_expires_at: n, cancel_kind: n,
     cancelled_at: n, link_confirmed_at: n,
+    // 0461: when the person said "Not me", a time.
+    link_declined_at: n,
     refunded_outside_iqd: {
       category: 'Purchase history',
       why: 'lesson money handed back outside the till when the card could not take a second refund (R75)',
@@ -549,6 +551,13 @@ const GUEST_DATA: Record<string, Record<string, Field>> = {
   lesson_events: {
     id: n, venue_id: n, lesson_id: n, course_id: n, enrolment_id: n, type: n, actor: n, actor_profile_id: n,
     actor_staff_id: n, code: n, data: n, at: n,
+  },
+  // 0463: a player asks a coach for a time.
+  lesson_requests: {
+    id: n, venue_id: n, coach_id: n, lesson_type_id: n, guest_id: n, start_at: n, end_at: n, party_size: n,
+    friend_names: { category: 'Name', why: 'the friends a player would bring to the lesson they ask for', onDelete: 'empty' },
+    price_iqd: { category: 'Purchase history', why: 'the price a lesson request was made at', onDelete: 'keep' },
+    status: n, expires_at: n, answered_at: n, lesson_id: n, idempotency_key: n, created_at: n,
   },
   // Tournaments (build-contracts-2026-10-03 §1.2): ids, codes, a seed and times only. The guest
   // link survives deletion (the 0290 tombstone keeps guest_id; the sweep withdraws a deleted
@@ -744,6 +753,18 @@ const COACH_DATA: Record<string, Record<string, Field>> = {
     share_bp: n,
     coach_iqd: { category: 'Financial info', why: 'a coach’s monthly pay, per lesson', onDelete: 'keep' },
     is_adjustment: n, created_at: n,
+  },
+  // 0461: people a coach typed onto their own student list. The list goes with
+  // the coach's account; a number goes 365 days after it was typed.
+  coach_students: {
+    id: n, coach_id: n,
+    name: { category: 'Name', why: 'a student a coach added to their own list by hand', onDelete: 'row' },
+    phone: {
+      category: 'Phone number',
+      why: 'a student’s number a coach typed, so their lessons join the account made with it later; purged after 365 days',
+      onDelete: 'row',
+    },
+    created_at: n, removed_at: n,
   },
 };
 
@@ -1257,8 +1278,8 @@ describe.skipIf(!up)('SEC-20 stored-field allowlist', () => {
       for (const c of actual.filter((c) => !declared.includes(c))) drift.push(`${table}.${c} exists but is not declared`);
       for (const c of declared.filter((c) => !actual.includes(c))) drift.push(`${table}.${c} is declared but no longer exists`);
       for (const [col, f] of Object.entries(fields)) {
-        if (f.category && (!f.why || !f.onDelete || !['empty', 'keep'].includes(f.onDelete))) {
-          drift.push(`${table}.${col} needs a purpose and 'empty' or 'keep'`);
+        if (f.category && (!f.why || !f.onDelete || !['empty', 'keep', 'row'].includes(f.onDelete))) {
+          drift.push(`${table}.${col} needs a purpose and 'empty', 'keep' or 'row'`);
         }
       }
     }

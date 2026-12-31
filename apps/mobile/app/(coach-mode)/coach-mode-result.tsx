@@ -10,7 +10,14 @@ import { RequireCoach } from '../../src/features/coach/RequireCoach';
 import { mapErrorToKey } from '../../src/features/booking/errors';
 import { useCoachRecord } from '../../src/features/ranks/hooks';
 import { PlayerField, SetsInput } from '../../src/features/ranks/PlayerField';
-import { buildScore, coachSeatsReady, normaliseUsername, type CoachWinner, type SetInput } from '../../src/features/ranks/logic';
+import {
+  buildScore,
+  coachSeatsReady,
+  normaliseUsername,
+  type CoachWinner,
+  type SetInput,
+} from '../../src/features/ranks/logic';
+import { useCoachHomeHref } from '../../src/features/coach/coachApp';
 import { useBack } from '../../src/navigation/back';
 import { useBlueHeaderOptions } from '../../src/navigation/blueHeader';
 
@@ -27,7 +34,7 @@ function CoachModeResultScreen() {
   const { t } = useLocale();
   const { colors, fonts } = useTheme();
   const toast = useToast();
-  const back = useBack('/coach-mode');
+  const back = useBack(useCoachHomeHref());
   const headerOptions = useBlueHeaderOptions(t('coaching.coach.result.title'));
   const record = useCoachRecord();
 

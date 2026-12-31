@@ -336,7 +336,8 @@ export function CustomerRecordScreen() {
                       {tr('ws.customerRules.ban.action')}
                     </Button>
                   )}
-                  {lessons && coachCaps.manageCoaches && !params.attach && (
+                  {/* A coach is added under Courts › Coaches (0460); from here a coach is only opened. */}
+                  {lessons?.coach && coachCaps.manageCoaches && !params.attach && (
                     <Button
                       size="sm"
                       kind="ghost"
@@ -344,11 +345,11 @@ export function CustomerRecordScreen() {
                       onClick={() =>
                         void navigate({
                           to: '/admin/coaches',
-                          search: (lessons.coach ? { coach: lessons.coach.coach_id } : { tab: 'coaches', promote: id }) as never,
+                          search: { coach: lessons.coach!.coach_id } as never,
                         })
                       }
                     >
-                      {lessons.coach ? tr('ws.coaching.customers.openInCoaches') : tr('ws.coaching.customers.makeCoach')}
+                      {tr('ws.coaching.customers.openInCoaches')}
                     </Button>
                   )}
                 </div>

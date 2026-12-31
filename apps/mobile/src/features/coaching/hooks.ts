@@ -9,8 +9,8 @@
  *
  * After every write the phone refetches what shows lessons (`my_lesson`,
  * `my_lessons`, the offer): one invalidation of the `['coaching']` root does
- * all three. A private booking takes a court, so it refreshes the court grid
- * too.
+ * all three. A private lesson is asked for (0463), so the request takes no
+ * court; cancelling one frees its court and refreshes the court grid too.
  */
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,7 +19,6 @@ import { clearLessonIntentKey, lessonIntentKey } from '../../lib/idempotency';
 import { useAuth } from '../auth/context';
 import { useGuestVenue, useVenueSettings } from '../availability/hooks';
 import {
-  bookPrivate,
   cancelMyLesson,
   confirmLessonLink,
   fetchCoachingPublic,
@@ -28,11 +27,14 @@ import {
   fetchCoachSlots,
   fetchLessonOffer,
   fetchMyLesson,
+  fetchMyLessonRequests,
   fetchMyLessons,
   joinCourse,
   joinLesson,
-  type BookPrivateArgs,
+  requestLesson,
+  withdrawLessonRequest,
   type JoinArgs,
+  type RequestLessonArgs,
 } from './api';
 import { keepsLessonKey } from './errors';
 import { coachingKeys, type ClassKind, type LessonScope } from './keys';
@@ -40,9 +42,9 @@ import {
   coachingEnabled,
   courseJoinIntent,
   joinIntent,
-  privateIntent,
   writeOnceMore,
 } from './logic';
+import { requestIntent } from './requests';
 
 export { coachingKeys };
 
@@ -142,6 +144,17 @@ export function useMyLessons(scope: LessonScope, opts: { enabled?: boolean } = {
   });
 }
 
+/** The guest's lesson requests (0463): My lessons, above the upcoming ones. */
+export function useMyLessonRequests(opts: { enabled?: boolean } = {}) {
+  const { session } = useAuth();
+  return useQuery({
+    queryKey: coachingKeys.requests,
+    queryFn: () => fetchMyLessonRequests(supabase),
+    enabled: (opts.enabled ?? true) && !!session,
+    staleTime: 15_000,
+  });
+}
+
 /** One enrolment, with the server's cancel preview and actions. */
 export function useMyLesson(enrolmentId: string | null) {
   const { session } = useAuth();
@@ -155,43 +168,47 @@ export function useMyLesson(enrolmentId: string | null) {
 
 // ── Writes ──────────────────────────────────────────────────────────────────
 
-export type BookPrivateVars = Omit<BookPrivateArgs, 'idempotencyKey'>;
+export type RequestLessonVars = Omit<RequestLessonArgs, 'idempotencyKey'>;
 
 /**
- * Book a private lesson (§4.9.1). The key is `lessonIntentKey` of the
+ * Ask a coach for a private lesson (0463). The key is `lessonIntentKey` of the
  * intent, reused by every retry of it; it survives PHONE_REQUIRED,
  * TERMS_REQUIRED, PRICE_CHANGED and a dropped connection, and is cleared on
- * success (booked or held) and on any other refusal. A replay that answers
- * a cancelled or expired enrolment (the key was spent on a place since gone)
- * runs once more with a fresh key, so it is never shown as "Booked"
- * (writeOnceMore, MB-10); the joins below do the same.
+ * success and on any other refusal. A replay that answers a request since taken
+ * back (the key was spent on it) asks once more with a fresh key; any other
+ * replay is what the coach already answered, and is shown as such. The joins
+ * below do the same for a spent place (writeOnceMore, MB-10).
  */
-export function useBookPrivate() {
+export function useRequestLesson() {
   const invalidate = useInvalidateLessons();
-  const intentOf = (v: BookPrivateVars) =>
-    privateIntent({
-      coachId: v.coachId,
-      lessonTypeId: v.lessonTypeId,
-      startAt: v.startAt,
-      partySize: v.partySize,
-      mode: v.mode,
-    });
   return useMutation({
-    mutationKey: coachingKeys.mutation('book'),
-    mutationFn: (vars: BookPrivateVars) =>
-      writeOnceMore(
-        () =>
-          bookPrivate(supabase, {
-            ...vars,
-            idempotencyKey: lessonIntentKey(intentOf(vars), 'book_private'),
-          }),
-        () => clearLessonIntentKey(intentOf(vars)),
-      ),
-    onSuccess: (_data, vars) => clearLessonIntentKey(intentOf(vars)),
-    onError: (error, vars) => {
-      if (!keepsLessonKey(error)) clearLessonIntentKey(intentOf(vars));
+    mutationKey: coachingKeys.mutation('request'),
+    mutationFn: async (vars: RequestLessonVars) => {
+      const send = () =>
+        requestLesson(supabase, {
+          ...vars,
+          idempotencyKey: lessonIntentKey(requestIntent(vars), 'request'),
+        });
+      const first = await send();
+      if (!first.duplicate || first.status !== 'withdrawn') return first;
+      clearLessonIntentKey(requestIntent(vars));
+      return send();
     },
-    onSettled: () => invalidate(true),
+    onSuccess: (_data, vars) => clearLessonIntentKey(requestIntent(vars)),
+    onError: (error, vars) => {
+      if (!keepsLessonKey(error)) clearLessonIntentKey(requestIntent(vars));
+    },
+    onSettled: () => invalidate(),
+  });
+}
+
+/** Take a waiting request back (0463): state-idempotent, no key. */
+export function useWithdrawRequest() {
+  const invalidate = useInvalidateLessons();
+  return useMutation({
+    mutationKey: coachingKeys.mutation('withdraw'),
+    mutationFn: (requestId: string) => withdrawLessonRequest(supabase, requestId),
+    onSettled: () => invalidate(),
   });
 }
 

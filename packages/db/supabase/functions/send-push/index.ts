@@ -71,6 +71,8 @@ const GUEST_ROUTES: ReadonlySet<string> = new Set(guestPush.routes);
 const GUEST_KEY_KINDS: Readonly<Record<string, string>> = guestPush.title_keys;
 /** The coaching routes (guest.md §4.6.3): only a row on one of these reads lessons or statements. */
 const LESSON_ROUTES: ReadonlySet<string> = new Set(['lesson', 'coach_lesson', 'coach_statements']);
+/** 0463: a lesson request, to its coach or its player; the payload's id is the request. */
+const REQUEST_ROUTES: ReadonlySet<string> = new Set(['coach_request', 'lesson_request']);
 /** The tournament route (tournaments build contracts §1.10): only a row on it reads tournaments. */
 const TOURNAMENT_ROUTE = 'tournament';
 const DEFAULT_TZ = 'Asia/Baghdad';
@@ -237,6 +239,7 @@ Deno.serve(handle('send-push', async (req) => {
   type MatchRow = { id: string; start_at: string; venue_id: string; category: string };
   type VenueRow = { id: string; name_en: string; name_ar: string; timezone: string; is_active: boolean };
   type LessonRow = { id: string; start_at: string; venue_id: string; status: string };
+  type RequestRow = { id: string; start_at: string; venue_id: string };
   type StatementRow = { id: string; month: string; venue_id: string };
   type TournamentRow = { id: string; venue_id: string; starts_at: string; status: string };
   const guestRows = rows.filter((r) => GUEST_KINDS.has(r.kind));
@@ -244,6 +247,7 @@ Deno.serve(handle('send-push', async (req) => {
   const venues = new Map<string, VenueRow>();
   const genders = new Map<string, string | null>();
   const lessons = new Map<string, LessonRow>();
+  const requests = new Map<string, RequestRow>();
   const statements = new Map<string, StatementRow>();
   const reminderEnrolments = new Map<string, ReminderEnrolment>();
   const tournaments = new Map<string, TournamentRow>();
@@ -263,6 +267,11 @@ Deno.serve(handle('send-push', async (req) => {
   /** The tournament a tournament row is about: its id (app.tournament_notify). */
   const tournamentIdOf = (r: OutboxRow): string | null =>
     r.payload.route === TOURNAMENT_ROUTE && typeof r.payload.id === 'string' && r.payload.id ? r.payload.id : null;
+  /** The lesson request a coach_request or lesson_request row is about: its id (app.lesson_notify, 0463). */
+  const requestIdOf = (r: OutboxRow): string | null =>
+    typeof r.payload.route === 'string' && REQUEST_ROUTES.has(r.payload.route) && typeof r.payload.id === 'string' && r.payload.id
+      ? r.payload.id
+      : null;
   const statementIdOf = (r: OutboxRow): string | null =>
     r.payload.route === 'coach_statements' && typeof r.payload.id === 'string' && r.payload.id
       ? r.payload.id
@@ -326,6 +335,15 @@ Deno.serve(handle('send-push', async (req) => {
       for (const l of (lessonsRes.data ?? []) as LessonRow[]) lessons.set(l.id, l);
       for (const s of (statementsRes.data ?? []) as StatementRow[]) statements.set(s.id, s);
       for (const e of (enrolmentsRes.data ?? []) as ReminderEnrolment[]) reminderEnrolments.set(e.id, e);
+    }
+
+    // Lesson requests (0463): read only when such a row was claimed, so this
+    // function may ship before the table exists.
+    const requestIds = [...new Set(guestRows.map(requestIdOf).filter((id): id is string => isUuid(id)))];
+    if (requestIds.length > 0) {
+      const requestsRes = await db.from('lesson_requests').select('id, start_at, venue_id').in('id', requestIds);
+      if (requestsRes.error) return readFailed('lesson_requests', requestsRes.error);
+      for (const q of (requestsRes.data ?? []) as RequestRow[]) requests.set(q.id, q);
     }
 
     // Tournament rows (§1.10): one more batch read, only when such a row was
@@ -412,6 +430,14 @@ Deno.serve(handle('send-push', async (req) => {
         await stamp(row.id, { last_error: 'REMINDER_STALE', attempts: RETRY_CAP });
         continue;
       }
+      // A request row names its request; one that no longer exists is terminal.
+      const requestId = requestIdOf(row);
+      const request = requestId ? requests.get(requestId) : undefined;
+      if (requestId && !request) {
+        failed++;
+        await stamp(row.id, { last_error: 'REQUEST_GONE', attempts: RETRY_CAP });
+        continue;
+      }
       const statementId = statementIdOf(row);
       const statement = statementId ? statements.get(statementId) : undefined;
       if (statementId && !statement) {
@@ -427,9 +453,9 @@ Deno.serve(handle('send-push', async (req) => {
         await stamp(row.id, { last_error: 'TOURNAMENT_GONE', attempts: RETRY_CAP });
         continue;
       }
-      const startAt = match?.start_at ?? lesson?.start_at ?? tournament?.starts_at ?? null;
+      const startAt = match?.start_at ?? lesson?.start_at ?? request?.start_at ?? tournament?.starts_at ?? null;
       const venueId =
-        match?.venue_id ?? lesson?.venue_id ?? statement?.venue_id ?? tournament?.venue_id ?? null;
+        match?.venue_id ?? lesson?.venue_id ?? request?.venue_id ?? statement?.venue_id ?? tournament?.venue_id ?? null;
       const venue = venueId ? venues.get(venueId) : undefined;
       const tz = venue?.timezone || DEFAULT_TZ;
       const g = guestMessage(

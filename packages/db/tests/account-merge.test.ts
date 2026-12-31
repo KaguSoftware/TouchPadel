@@ -491,6 +491,12 @@ describe.skipIf(!docker)('03XX account identity: refusals', () => {
                      'created_at', now(), 'updated_at', now()))).*
              from lesson_enrolments e where e.guest_id = {{a}}`),
       KEEP('a_place', `select id from lesson_enrolments where guest_id = {{a}}`),
+      // 0463: both asked the same coach for the same time, and a for another time too.
+      X(`insert into lesson_requests (venue_id, coach_id, lesson_type_id, guest_id, start_at, end_at, price_iqd,
+                                      expires_at, idempotency_key)
+         select {{v}}, {{c1}}, {{lt_p}}, x.g, x.s, x.s + interval '1 hour', 30000, now() + interval '1 hour', x.k
+           from (values ({{a}}::uuid, ${cAt(4, 4)}, 'k-rq-a'), ({{b}}::uuid, ${cAt(4, 4)}, 'k-rq-b'),
+                        ({{a}}::uuid, ${cAt(5, 4)}, 'k-rq-a2')) x (g, s, k)`),
       // A guest with a lesson place folded into another: the booked place moves and beats b's
       // hold; a staff keep takes a guest drop.
       `select pg_temp.e('lesson', null, $q$select app.merge_profiles_internal({{b}}, {{a}}, 't')$q$);`,
@@ -499,6 +505,7 @@ describe.skipIf(!docker)('03XX account identity: refusals', () => {
         `select jsonb_agg(jsonb_build_object('a', id = {{a_place}}, 'status', status) order by status)
            from lesson_enrolments where guest_id = {{b}}`,
       ),
+      Q('b_requests', `select jsonb_object_agg(idempotency_key, status) from lesson_requests where guest_id = {{b}}`),
       `select pg_temp.e('staff_keep', null, $q$select app.merge_profiles_internal({{s1}}, {{b}}, 't')$q$);`,
       // 0307 (c0): a staff keep never receives another account's login, even when the pair is
       // proven one person (here: an Apple login on each guest carrying s2's verified email).
@@ -545,6 +552,7 @@ describe.skipIf(!docker)('03XX account identity: refusals', () => {
       { a: true, status: 'booked' },
       { a: false, status: 'expired' },
     ]);
+    expect(ok(r, 'b_requests')).toEqual({ 'k-rq-a': 'withdrawn', 'k-rq-b': 'pending', 'k-rq-a2': 'pending' });
     ok(r, 'staff_keep');
     expect(refused(r, 'staff_keep_auth')).toBe('MERGE_REFUSED:staff_keep_auth');
     expect(refused(r, 'staff_keep_oauth')).toBe('MERGE_REFUSED:staff_keep_auth');

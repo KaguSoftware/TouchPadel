@@ -51,4 +51,11 @@ export const opErrorsCoachingAr: DeepMessages<typeof opErrorsCoachingEn> = {
   COACH_ADD_LIMIT: 'بلغ هذا المدرّب الحدّ المسموح لإضافة المتدرّبين.',
   STATEMENT_NOT_APPROVED: 'يُرجى الموافقة على الكشف أولًا ثم تسجيله مدفوعًا.',
   STATEMENT_REFERENCE_REQUIRED: 'يُرجى إدخال مرجع الدفع.',
+  STAFF_ACCOUNT: 'هذا البريد يعود إلى حساب موظف. يُرجى استخدام بريد آخر للمدرّب.',
+  COACH_PROFILE_INCOMPLETE: 'يُرجى إضافة الاسم وحصة واحدة على الأقل قبل ظهور الملف للجميع.',
+  LESSON_TYPE_LOCKED: 'حدّد النادي سعرًا لهذه الحصة، فلا يمكن حذفها إلا من النادي.',
+  LESSON_REQUEST_REQUIRED: 'تبدأ الحصص هنا بطلب إلى المدرّب. يُرجى تحديث التطبيق لإرسال الطلب.',
+  LESSON_REQUEST_LIMIT: 'عدد طلبات الحصص كبير حاليًا. يُرجى انتظار الرد أو سحب أحد الطلبات.',
+  LESSON_REQUEST_OPEN: 'سبق أن أُرسل طلب إلى هذا المدرّب في هذا الوقت.',
+  LESSON_REQUEST_NOT_FOUND: 'تعذّر العثور على طلب الحصة هذا.',
 };

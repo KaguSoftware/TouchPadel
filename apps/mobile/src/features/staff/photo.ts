@@ -203,7 +203,11 @@ export const AVATAR_PICK_OPTIONS: ImagePickerOptions = {
   aspect: [1, 1],
 };
 
-export async function pickAvatarPhoto(source: PhotoSource): Promise<PickedPhoto | null> {
+export async function pickAvatarPhoto(
+  source: PhotoSource,
+  /** A coach's public photo is drawn wider (features/coach/photo.ts). */
+  maxEdge: number = AVATAR_EDGE,
+): Promise<PickedPhoto | null> {
   const n = getNative();
   if (!n) throw new PhotoError('unavailable');
   if (source === 'camera') {
@@ -216,7 +220,7 @@ export async function pickAvatarPhoto(source: PhotoSource): Promise<PickedPhoto 
       : await n.picker.launchImageLibraryAsync(AVATAR_PICK_OPTIONS);
   const asset: ImagePickerAsset | undefined = result.canceled ? undefined : result.assets[0];
   if (!asset) return null;
-  const out = await n.reencode(asset.uri, fitWithin(asset.width, asset.height, AVATAR_EDGE), JPEG_QUALITY);
+  const out = await n.reencode(asset.uri, fitWithin(asset.width, asset.height, maxEdge), JPEG_QUALITY);
   return { uri: out.uri, width: out.width, height: out.height, mime: 'image/jpeg' };
 }
 

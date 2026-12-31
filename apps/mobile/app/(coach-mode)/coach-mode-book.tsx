@@ -35,7 +35,7 @@ import { DateTimeField } from '../../src/components/DateTimeField';
 import { CoachBanners, SHEET_RADIUS, StepBadge } from '../../src/components/coachMode';
 import { RequireCoach } from '../../src/features/coach/RequireCoach';
 import { useCoachStatus } from '../../src/features/coach/CoachStatusProvider';
-import { useCoachBook, useSavedStudents } from '../../src/features/coach/hooks';
+import { useCoachBook, useCoachStudents } from '../../src/features/coach/hooks';
 import { coachErrorText, isSlotRefusal } from '../../src/features/coach/errors';
 import {
   DEFAULT_TZ,
@@ -55,6 +55,7 @@ import {
   type CoachMe,
 } from '../../src/features/coach/logic';
 import { DEFAULT_ISO, composePhone, validatePhone } from '../../src/features/profile/phone';
+import { useCoachHomeHref } from '../../src/features/coach/coachApp';
 import { useBack } from '../../src/navigation/back';
 import { useBlueHeaderOptions } from '../../src/navigation/blueHeader';
 import { useReduceMotion } from '../../src/lib/useReduceMotion';
@@ -105,14 +106,17 @@ function CoachBookBody({ coach }: { coach: CoachMe }) {
   const { colors, fonts, appearance } = useTheme();
   const headerOptions = useBlueHeaderOptions(t('coaching.coach.book.title'));
   const router = useRouter();
-  const back = useBack('/coach-mode');
+  const back = useBack(useCoachHomeHref());
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const book = useCoachBook();
-  // A past student picked from the saved list (0335): the name is filled in and
-  // the phone stays with the server (R54); typing a phone replaces it.
-  const saved = useSavedStudents(canBookOrCreate(coach));
-  const savedList = saved.data ?? [];
+  // One of the coach's students (0461): the name is filled in and the phone
+  // stays with the server (R54), named by the row's `book_key`; typing a phone
+  // replaces it. A student with no number on file has no key: the name is
+  // filled in and the phone is still to type.
+  const saved = useCoachStudents(canBookOrCreate(coach));
+  const savedList = (saved.data ?? []).filter((x) => x.name !== '');
+  const [pickedStudent, setPickedStudent] = useState<string | null>(null);
   const [savedKey, setSavedKey] = useState<string | null>(null);
 
   const branches = bookableBranches(coach);
@@ -284,8 +288,11 @@ function CoachBookBody({ coach }: { coach: CoachMe }) {
     if (sheet === 'saved') {
       const pick = savedList.find((x) => x.key === staged);
       if (pick) {
-        setSavedKey(pick.key);
+        setPickedStudent(pick.key);
+        setSavedKey(pick.bookKey);
         setName(pick.name);
+        if (!pick.bookKey)
+          toast(t('coaching.coach.book.savedNoPhone', { name: isolate(pick.name) }), 'info');
         setNational('');
         if (error?.at === 'students') setError(null);
       }
@@ -310,6 +317,7 @@ function CoachBookBody({ coach }: { coach: CoachMe }) {
       if (patch.name !== undefined) {
         setName(patch.name);
         setSavedKey(null);
+        setPickedStudent(null);
       }
       if (patch.iso !== undefined) setIso(patch.iso);
       if (patch.national !== undefined) setNational(patch.national);
@@ -916,7 +924,7 @@ function CoachBookBody({ coach }: { coach: CoachMe }) {
                           <Pressable
                             testID="coach-mode-book.saved"
                             accessibilityRole="button"
-                            onPress={() => openSheet('saved', savedKey ?? savedList[0]!.key)}
+                            onPress={() => openSheet('saved', pickedStudent ?? savedList[0]!.key)}
                             style={({ pressed }) => ({
                               flexDirection: 'row',
                               alignItems: 'center',

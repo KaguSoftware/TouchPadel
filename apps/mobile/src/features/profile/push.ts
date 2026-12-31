@@ -358,6 +358,10 @@ export function installNotificationHandler(opts: {
   onOpenCoachLesson?: (lessonId: string) => void;
   /** A `coach_statements` push tapped: open the coach's statements. */
   onOpenCoachStatements?: () => void;
+  /** A `coach_request` push tapped (0463): open the coach's waiting requests. */
+  onOpenCoachRequests?: () => void;
+  /** A `lesson_request` push tapped (0463): open My lessons, where the answer shows. */
+  onOpenLessonRequests?: () => void;
   /** A coaching push arrived while the app was in the foreground. */
   onLessonNotice?: () => void;
   /** A `tournament` push tapped (tournaments build contracts §1.10): open that tournament. */
@@ -415,6 +419,12 @@ export function installNotificationHandler(opts: {
           } else if (dest?.kind === 'coachStatements' && opts.onOpenCoachStatements) {
             addBreadcrumb('push.open', { kind: data?.kind, route: 'coach_statements' });
             opts.onOpenCoachStatements();
+          } else if (dest?.kind === 'coachRequests' && opts.onOpenCoachRequests) {
+            addBreadcrumb('push.open', { kind: data?.kind, route: 'coach_request' });
+            opts.onOpenCoachRequests();
+          } else if (dest?.kind === 'lessonRequests' && opts.onOpenLessonRequests) {
+            addBreadcrumb('push.open', { kind: data?.kind, route: 'lesson_request' });
+            opts.onOpenLessonRequests();
           } else if (dest?.kind === 'tournament' && opts.onOpenTournament) {
             addBreadcrumb('push.open', { kind: data?.kind, route: 'tournament' });
             opts.onOpenTournament(dest.id);

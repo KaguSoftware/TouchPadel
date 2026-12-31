@@ -302,14 +302,14 @@ describe('CustomerRecord ▸ lessons', () => {
     expect(screen.queryByRole('button', { name: 'Make coach' })).toBeNull();
   });
 
-  it('not a coach: a manager makes one, and books a lesson', async () => {
+  it('not a coach: a lesson can be booked, and nobody is made a coach here (0460)', async () => {
     const user = userEvent.setup();
     lessonsRead = () => lessons();
     mount();
-    await user.click(await screen.findByRole('button', { name: 'Make coach' }));
-    expect(navigate).toHaveBeenCalledWith({ to: '/admin/coaches', search: { tab: 'coaches', promote: 'c1' } });
-    await user.click(screen.getByRole('button', { name: 'Book a lesson' }));
+    await user.click(await screen.findByRole('button', { name: 'Book a lesson' }));
     expect(navigate).toHaveBeenLastCalledWith({ to: '/desk', search: { customer: 'c1', kind: 'lesson' } });
+    expect(screen.queryByRole('button', { name: 'Make coach' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open in Coaches' })).toBeNull();
   });
 
   it('the Lessons panel: counts, strikes, upcoming then recent; a row here opens its lesson, a row elsewhere names the branch', async () => {

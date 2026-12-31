@@ -7,8 +7,9 @@ import { LocaleProvider } from '../../../lib/i18n';
 import { ConfirmProvider } from '../../../components/ConfirmDialog';
 import type * as StorageModule from '../../../lib/storage';
 
-// /admin/coaches › Coaches (coaching operator.md §5.13.1, §5.21): Make a coach
-// with a picked customer and a random-folder photo path (R43), the
+// /admin/coaches › Coaches (coaching operator.md §5.13.1, §5.21): Add coach with
+// an email and a password (0460), a retired coach made one again, the counts and
+// warnings (0462), what the club owes, a random-folder photo path (R43), the
 // waiting-to-accept badge (C-22, R61), the retire confirm that names what it
 // cancels and is never refused (C-25, R45), an account-deleted row (R63), the
 // coach-price confirm when a type is unticked (R46), and the server-missing
@@ -87,10 +88,17 @@ vi.mock('../../../lib/appRpc', async (importOriginal) => ({
   appRpc: vi.fn(),
 }));
 
+vi.mock('../../../lib/edge', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  callEdge: vi.fn(),
+}));
+
 import { AppRpcError, appRpc } from '../../../lib/appRpc';
+import { EdgeError, callEdge } from '../../../lib/edge';
 import { CoachesAdmin } from './CoachesAdmin';
 
 const rpc = vi.mocked(appRpc);
+const edge = vi.mocked(callEdge);
 const plain = (s: string | null | undefined) => (s ?? '').replace(/[⁦-⁩‎‏]/g, '');
 const calls = (fn: string) => rpc.mock.calls.filter(([name]) => name === fn);
 const PHOTO_PATH = /^coaches\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/;
@@ -177,6 +185,7 @@ function mount() {
 
 beforeEach(() => {
   rpc.mockReset();
+  edge.mockReset();
   nav.navigate.mockReset();
   nav.search = {};
   toast.ok.mockReset();
@@ -207,142 +216,200 @@ async function openEditor(user: ReturnType<typeof userEvent.setup>, step: string
 }
 
 describe('CoachesAdmin ▸ Coaches', () => {
-  it("Make a coach with the record's customer picked: a random-folder photo, then the ticked lesson types", async () => {
+  it('Add coach asks for an email and a password only, and opens the coach it made', async () => {
     const user = userEvent.setup();
-    nav.search = { promote: 'p9' };
-    answers.customer_record = () => ({
-      customer: { id: 'p9', full_name: 'Ali Hasan', phone: '+9647700000009' },
+    edge.mockResolvedValue({ result: 'created', coach: { coach_id: 'c9', profile_id: 'p9' } });
+    mount();
+    await user.click(await screen.findByRole('button', { name: 'Add coach' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add coach' }));
+    expect(dialog.getAllByRole('textbox')).toHaveLength(1);
+    // Nothing is sent until both are right.
+    await user.type(dialog.getByLabelText('Email'), 'ali');
+    await user.type(dialog.getByLabelText(/^Password/), 'short');
+    await user.click(dialog.getByRole('button', { name: 'Add coach' }));
+    expect(dialog.getByText('Enter an email address.')).toBeTruthy();
+    expect(dialog.getByText('Use 10 to 72 characters.')).toBeTruthy();
+    expect(edge).not.toHaveBeenCalled();
+
+    await user.type(dialog.getByLabelText('Email'), '@example.com');
+    await user.type(dialog.getByLabelText(/^Password/), '-but-longer');
+    await user.click(dialog.getByRole('button', { name: 'Add coach' }));
+    await waitFor(() => expect(edge).toHaveBeenCalledTimes(1));
+    expect(edge).toHaveBeenCalledWith('coach-admin', {
+      action: 'create',
+      email: 'ali@example.com',
+      password: 'short-but-longer',
+      venue_id: 'v1',
     });
+    await waitFor(() =>
+      expect(nav.navigate).toHaveBeenLastCalledWith({
+        to: '/admin/coaches',
+        search: { coach: 'c9' },
+        replace: true,
+      }),
+    );
+  });
+
+  it("an email that already has an account names it, and links it without the typed password", async () => {
+    const user = userEvent.setup();
+    edge.mockRejectedValueOnce(
+      new EdgeError(409, 'UNKNOWN', 'taken', 'EMAIL_IN_USE', {
+        error: 'EMAIL_IN_USE',
+        account: { profile_id: 'p5', name: 'Huda Salim' },
+      }),
+    );
+    edge.mockResolvedValueOnce({ result: 'linked', coach: { coach_id: 'c5' } });
+    mount();
+    await user.click(await screen.findByRole('button', { name: 'Add coach' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add coach' }));
+    await user.type(dialog.getByLabelText('Email'), 'huda@example.com');
+    await user.type(dialog.getByLabelText(/^Password/), 'long-enough-1');
+    await user.click(dialog.getByRole('button', { name: 'Add coach' }));
+    expect(plain((await dialog.findByTestId('add-coach.found')).textContent)).toContain('Huda Salim already uses this email');
+    await user.click(dialog.getByRole('button', { name: 'Make this account a coach' }));
+    await waitFor(() => expect(edge).toHaveBeenCalledTimes(2));
+    expect(edge).toHaveBeenLastCalledWith('coach-admin', { action: 'link', profile_id: 'p5', venue_id: 'v1' });
+  });
+
+  it('a staff email is refused, and an email that is already a coach opens that coach', async () => {
+    const user = userEvent.setup();
+    edge.mockRejectedValueOnce(new EdgeError(409, 'UNKNOWN', 'no', 'STAFF_ACCOUNT', { code: 'STAFF_ACCOUNT' }));
+    edge.mockRejectedValueOnce(
+      new EdgeError(409, 'UNKNOWN', 'no', 'ALREADY_COACH', { code: 'ALREADY_COACH', coach_id: 'c1' }),
+    );
+    mount();
+    await user.click(await screen.findByRole('button', { name: 'Add coach' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add coach' }));
+    await user.type(dialog.getByLabelText('Email'), 'desk@example.com');
+    await user.type(dialog.getByLabelText(/^Password/), 'long-enough-1');
+    await user.click(dialog.getByRole('button', { name: 'Add coach' }));
+    expect(await dialog.findByText(/belongs to a staff account/)).toBeTruthy();
+    await user.click(dialog.getByRole('button', { name: 'Add coach' }));
+    await user.click(await dialog.findByRole('button', { name: 'Open that coach' }));
+    expect(nav.navigate).toHaveBeenLastCalledWith({ to: '/admin/coaches', search: { coach: 'c1' }, replace: true });
+  });
+
+  it('counts the coaches, each one’s students, and warns about what a profile lacks', async () => {
+    admin = () => ({
+      coaching_enabled: true,
+      server_now: null,
+      coaches: [coach(), coach({ coach_id: 'c2', profile_id: 'p2', full_name: null, display_name_en: '', display_name_ar: '' })],
+      lesson_types: [lessonType()],
+    });
+    answers.coach_directory = () => ({
+      coach_count: 2,
+      incomplete_count: 1,
+      coaches: [
+        { coach_id: 'c1', display_name_en: 'Coach Sara', display_name_ar: 'سارة', students: 7, missing: [] },
+        { coach_id: 'c2', display_name_en: '', display_name_ar: '', email: 'new@example.com', students: 0, missing: ['name', 'hours'] },
+      ],
+    });
+    mount();
+    await waitFor(() => expect(plain(screen.getByTestId('coaches.count').textContent)).toBe('2 coaches · 1 profile needs filling in'));
+    const rows = screen.getAllByRole('row').map((r) => plain(r.textContent));
+    expect(rows.find((r) => r.includes('Coach Sara'))).toContain('7');
+    // No name yet: the email they were added with tells two new coaches apart.
+    expect(rows.find((r) => r.includes('new@example.com'))).toContain('Missing: name, hours');
+  });
+
+  it('a coach’s details: what is missing, the students, and what the club owes; the desk’s role never asks for money', async () => {
+    nav.search = { coach: 'c1' };
+    answers.coach_directory = () => ({
+      coach_count: 1,
+      incomplete_count: 1,
+      coaches: [{ coach_id: 'c1', display_name_en: 'Coach Sara', display_name_ar: 'سارة', students: 1, missing: ['photo'] }],
+    });
+    answers.coach_students_list = () => ({
+      students: [{ key: 'k1', name: 'Noor Ali', customer_id: 'p7', added_by_hand: false, lessons_done: 3, lessons_ahead: 1, last_at: null, next_at: null }],
+    });
+    answers.report_coach_owed = () => ({
+      owed_total_iqd: 60000,
+      coaches: [
+        { coach_id: 'c1', venue_id: 'v1', collected_iqd: 100000, club_keeps_iqd: 25000, coach_earned_iqd: 75000, paid_iqd: 15000, owed_iqd: 60000 },
+      ],
+    });
+    mount();
+    const pay = await screen.findByTestId('coach-pay');
+    expect(plain(pay.textContent)).toContain('The club owes60,000 IQD');
+    expect(plain(pay.textContent)).toContain('Students paid the club100,000 IQD');
+    expect(calls('report_coach_owed')[0]![1]).toEqual({ p_coach_id: 'c1' });
+    expect(screen.getByTestId('coach-missing').textContent).toContain('No photo.');
+    expect(await screen.findByRole('button', { name: 'Noor Ali' })).toBeTruthy();
+  });
+
+  /** A retired coach's details, then Make a coach again. */
+  async function revive(user: ReturnType<typeof userEvent.setup>, over: Record<string, unknown> = {}) {
+    nav.search = { coach: 'c9' };
+    nav.navigate.mockImplementation((to: { search?: Record<string, unknown> }) => {
+      nav.search = to.search ?? {};
+    });
+    admin = () => ({
+      coaching_enabled: true,
+      server_now: null,
+      coaches: [
+        coach({ coach_id: 'c9', profile_id: 'p9', full_name: 'Ali Hasan', phone: null, display_name_en: 'Coach Ali', display_name_ar: 'علي', status: 'retired', lesson_type_ids: [], prices: [], ...over }),
+      ],
+      lesson_types: [lessonType()],
+    });
+    mount();
+    await user.click(await screen.findByRole('button', { name: 'Make a coach again' }));
+    return within(await screen.findByRole('dialog', { name: 'Make a coach again' }));
+  }
+
+  it('Make a coach again: the retired coach’s own account and names, then the ticked lesson types', async () => {
+    const user = userEvent.setup();
     answers.coach_promote = () => ({ coach_id: 'c9' });
     answers.set_coach_lesson_types = (args) => ({ lesson_type_ids: args.p_lesson_type_ids });
-    mount();
-    const dialog = within(await screen.findByRole('dialog', { name: 'Make a coach' }));
-    // The record's customer, read and picked.
-    expect(await dialog.findByText(/Ali Hasan/)).toBeTruthy();
-    await user.click(dialog.getByTestId('promote-coach.step.profile'));
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (English)' }), 'Coach Ali');
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (Arabic)' }), 'المدرّب علي');
+    const dialog = await revive(user);
     await user.click(dialog.getByRole('button', { name: 'Photo' }));
     await user.click(dialog.getByTestId('promote-coach.step.teaching'));
     await user.click(dialog.getByRole('checkbox', { name: /Private 60/ }));
-    // The rail's branch comes ticked.
-    expect((dialog.getByRole('checkbox', { name: 'Karrada' }) as HTMLInputElement).checked).toBe(
-      true,
-    );
+    expect((dialog.getByRole('checkbox', { name: 'Karrada' }) as HTMLInputElement).checked).toBe(true);
     await user.click(dialog.getByTestId('promote-coach.step.review'));
     await user.click(dialog.getByTestId('promote-coach.submit'));
-
     await waitFor(() => expect(calls('coach_promote')).toHaveLength(1));
     const args = calls('coach_promote')[0]![1] as Record<string, unknown>;
-    expect(args).toMatchObject({
-      p_profile_id: 'p9',
-      p_display_name_en: 'Coach Ali',
-      p_display_name_ar: 'المدرّب علي',
-      p_venue_ids: ['v1'],
-    });
+    expect(args).toMatchObject({ p_profile_id: 'p9', p_display_name_en: 'Coach Ali', p_display_name_ar: 'علي', p_venue_ids: ['v1'] });
     // R43: a fresh random folder, never the profile or coach id.
     expect(String(args.p_photo_path)).toMatch(PHOTO_PATH);
     expect(String(args.p_photo_path)).not.toContain('p9');
     await waitFor(() => expect(calls('set_coach_lesson_types')).toHaveLength(1));
-    expect(calls('set_coach_lesson_types')[0]![1]).toMatchObject({
-      p_coach_id: 'c9',
-      p_lesson_type_ids: ['t1'],
-    });
+    expect(calls('set_coach_lesson_types')[0]![1]).toMatchObject({ p_coach_id: 'c9', p_lesson_type_ids: ['t1'] });
     expect(plain(toast.ok.mock.calls[0]![0] as string)).toBe('Coach Ali is now a coach.');
-    // The new coach's editor opens.
-    expect(nav.navigate).toHaveBeenLastCalledWith({
-      to: '/admin/coaches',
-      search: { coach: 'c9' },
-      replace: true,
-    });
   });
 
-  it('the lesson types refused after the promote: the coach exists, and the editor opens on them with the refusal by the types', async () => {
+  it('the lesson types refused after the coach came back: the editor opens on them with the refusal by the types', async () => {
     const user = userEvent.setup();
-    nav.search = { promote: 'p9' };
-    // The route follows the navigation, as the router would.
-    nav.navigate.mockImplementation((to: { search?: Record<string, unknown> }) => {
-      nav.search = to.search ?? {};
-    });
-    let promoted = false;
-    admin = () => ({
-      coaching_enabled: true,
-      server_now: null,
-      coaches: promoted
-        ? [
-            coach(),
-            coach({
-              coach_id: 'c9',
-              profile_id: 'p9',
-              display_name_en: 'Coach Ali',
-              lesson_type_ids: [],
-              prices: [],
-            }),
-          ]
-        : [coach()],
-      lesson_types: [lessonType()],
-    });
-    answers.customer_record = () => ({
-      customer: { id: 'p9', full_name: 'Ali Hasan', phone: null },
-    });
+    const dialog = await revive(user);
     answers.coach_promote = () => {
-      promoted = true;
+      admin = () => ({
+        coaching_enabled: true,
+        server_now: null,
+        coaches: [coach({ coach_id: 'c9', profile_id: 'p9', display_name_en: 'Coach Ali', lesson_type_ids: [], prices: [] })],
+        lesson_types: [lessonType()],
+      });
       return { coach_id: 'c9' };
     };
     answers.set_coach_lesson_types = () => {
       throw new AppRpcError('COACH_NOT_AT_BRANCH', 'COACH_NOT_AT_BRANCH');
     };
-    mount();
-    const dialog = within(await screen.findByRole('dialog', { name: 'Make a coach' }));
-    await dialog.findByText(/Ali Hasan/);
-    await user.click(dialog.getByTestId('promote-coach.step.profile'));
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (English)' }), 'Coach Ali');
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (Arabic)' }), 'علي');
     await user.click(dialog.getByTestId('promote-coach.step.teaching'));
     await user.click(dialog.getByRole('checkbox', { name: /Private 60/ }));
     await user.click(dialog.getByTestId('promote-coach.step.review'));
     await user.click(dialog.getByTestId('promote-coach.submit'));
     const editor = await openEditor(user, 'types');
-    expect(
-      plain((await editor.findByText(/is a coach now, but their lesson types/)).textContent),
-    ).toBe(
+    expect(plain((await editor.findByText(/is a coach now, but their lesson types/)).textContent)).toBe(
       "Coach Ali is a coach now, but their lesson types weren't saved. Tick them again below.",
     );
-    // The ticks the promote sent are still on screen, ready to save again.
     const types = within(editor.getByRole('group', { name: 'Lesson types here' }));
-    expect((types.getByRole('checkbox', { name: /Private 60/ }) as HTMLInputElement).checked).toBe(
-      true,
-    );
+    expect((types.getByRole('checkbox', { name: /Private 60/ }) as HTMLInputElement).checked).toBe(true);
     expect(editor.getByRole('button', { name: 'Save lesson types' })).toBeTruthy();
-  });
-
-  it('a promote with no account, names or branch is refused before anything is sent', async () => {
-    const user = userEvent.setup();
-    mount();
-    await user.click(await screen.findByRole('button', { name: 'Make a coach' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Make a coach' }));
-    // Each step holds until it is filled, and says why.
-    await user.click(dialog.getByTestId('promote-coach.step.review'));
-    expect(dialog.getByText('Step 1 of 3')).toBeTruthy();
-    expect(dialog.getByText('Pick a guest account first.')).toBeTruthy();
-    await user.click(dialog.getByTestId('promote-coach.step.profile'));
-    expect(dialog.getByText('Step 1 of 3')).toBeTruthy();
-    expect(calls('coach_promote')).toHaveLength(0);
   });
 
   it('the rail branch unticked with types ticked: the types clear and no types call is made (OP-09)', async () => {
     const user = userEvent.setup();
-    nav.search = { promote: 'p9' };
-    answers.customer_record = () => ({
-      customer: { id: 'p9', full_name: 'Ali Hasan', phone: null },
-    });
     answers.coach_promote = () => ({ coach_id: 'c9' });
-    mount();
-    const dialog = within(await screen.findByRole('dialog', { name: 'Make a coach' }));
-    await dialog.findByText(/Ali Hasan/);
-    await user.click(dialog.getByTestId('promote-coach.step.profile'));
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (English)' }), 'Coach Ali');
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (Arabic)' }), 'علي');
+    const dialog = await revive(user);
     await user.click(dialog.getByTestId('promote-coach.step.teaching'));
     const privateType = dialog.getByRole('checkbox', { name: /Private 60/ }) as HTMLInputElement;
     await user.click(privateType);
@@ -360,29 +427,16 @@ describe('CoachesAdmin ▸ Coaches', () => {
     expect(calls('set_coach_lesson_types')).toHaveLength(0);
   });
 
-  it('ALREADY_COACH offers to open that coach', async () => {
+  it('ALREADY_COACH (someone else was faster) offers to open that coach', async () => {
     const user = userEvent.setup();
-    nav.search = { promote: 'p1' };
-    answers.customer_record = () => ({
-      customer: { id: 'p1', full_name: 'Sara Karim', phone: null },
-    });
     answers.coach_promote = () => {
       throw new AppRpcError('ALREADY_COACH', 'ALREADY_COACH');
     };
-    mount();
-    const dialog = within(await screen.findByRole('dialog', { name: 'Make a coach' }));
-    await dialog.findByText(/Sara Karim/);
-    await user.click(dialog.getByTestId('promote-coach.step.profile'));
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (English)' }), 'Coach Sara');
-    await user.type(dialog.getByRole('textbox', { name: 'Display name (Arabic)' }), 'سارة');
+    const dialog = await revive(user);
     await user.click(dialog.getByTestId('promote-coach.step.review'));
     await user.click(dialog.getByTestId('promote-coach.submit'));
-    await user.click(await dialog.findByRole('button', { name: 'Open Coach Sara' }));
-    expect(nav.navigate).toHaveBeenLastCalledWith({
-      to: '/admin/coaches',
-      search: { coach: 'c1' },
-      replace: true,
-    });
+    await user.click(await dialog.findByRole('button', { name: 'Open Coach Ali' }));
+    expect(nav.navigate).toHaveBeenLastCalledWith({ to: '/admin/coaches', search: { coach: 'c9' }, replace: true });
   });
 
   it("the row's Edit button opens the wizard straight away; a row click opens the details", async () => {
@@ -705,7 +759,7 @@ describe('CoachesAdmin ▸ Coaches', () => {
         /Lessons are switched off at this branch\. Coaches and lesson types can be set up now/,
       ),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Make a coach' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add coach' })).toBeTruthy();
   });
 
   it('a server without coaching (RPC_MISSING) shows the server-update empty state', async () => {

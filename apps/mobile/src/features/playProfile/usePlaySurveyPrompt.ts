@@ -45,7 +45,8 @@ export function usePlaySurveyPrompt(): void {
     hasSession: !!user,
     isAnonymous: !!user?.is_anonymous,
     staffAnswered: answered,
-    staff: isStaffArea(status.kind),
+    // A coach's account has a profile of its own to fill in (0460).
+    staff: isStaffArea(status.kind) || user?.app_metadata?.coach === true,
     accountCreatedAt: user?.created_at,
     now,
     answeredAt: play ? play.answeredAt : undefined,

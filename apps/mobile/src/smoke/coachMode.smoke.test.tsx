@@ -23,6 +23,7 @@ import { routerState } from '../test/routerState';
 import { TEST_VENUE_ID, branchFixture, profileFixture } from '../test/fixtures';
 import { availabilityKeys } from '../features/availability/hooks';
 import { profileKeys } from '../features/profile/hooks';
+import { isCoachPlaying, setCoachPlaying } from '../features/coach/coachApp';
 import { coachKeys } from '../features/coach/keys';
 import { parseCoachStatements } from '../features/coach/logic';
 import {
@@ -34,17 +35,22 @@ import {
   coachLessonFixture,
   coachMeFixture,
   coachMeRetiredFixture,
+  coachRequestsFixture,
   coachScheduleFixture,
   coachScheduleKey,
   coachSlotsFixture,
   coachSlotsKey,
   coachStatementsFixture,
   coachStatementsRaw,
+  coachStudentsFixture,
   ENROLMENT_ID,
   ENROLMENT_2_ID,
 } from '../test/coachFixtures';
 import CoachModeLayout from '../../app/(coach-mode)/_layout';
 import CoachMode from '../../app/(coach-mode)/coach-mode';
+import CoachModeProfile from '../../app/(coach-mode)/coach-mode-profile';
+import CoachModeRequests from '../../app/(coach-mode)/coach-mode-requests';
+import CoachModeStudents from '../../app/(coach-mode)/coach-mode-students';
 import CoachModeHours from '../../app/(coach-mode)/coach-mode-hours';
 import CoachModeLesson from '../../app/(coach-mode)/coach-mode-lesson';
 import CoachModeNew from '../../app/(coach-mode)/coach-mode-new';
@@ -75,6 +81,30 @@ runSmokeCases('coach mode', [
     // The schedule is a list: its heading is the text on screen.
     nearbyKey: 'coaching.coach.home.schedule',
     options: { coach: coachMeFixture(), queryData: [scheduleSeed()] },
+  },
+  {
+    route: 'coach-mode-profile',
+    Component: CoachModeProfile,
+    labelKey: 'coaching.coach.profile.save',
+    options: { coach: coachMeFixture() },
+  },
+  {
+    route: 'coach-mode-requests',
+    Component: CoachModeRequests,
+    nearbyKey: 'coaching.coach.requests.waiting',
+    options: {
+      coach: coachMeFixture(),
+      queryData: [[coachKeys.requests, coachRequestsFixture()]],
+    },
+  },
+  {
+    route: 'coach-mode-students',
+    Component: CoachModeStudents,
+    labelKey: 'coaching.coach.students.add',
+    options: {
+      coach: coachMeFixture(),
+      queryData: [[coachKeys.students, coachStudentsFixture()]],
+    },
   },
   {
     route: 'coach-mode-hours',
@@ -395,14 +425,18 @@ describe.each(LOCALES)('coach mode’s states in %s', (locale) => {
       [availabilityKeys.branches, [branchFixture({ coaching_enabled: false })]],
       [availabilityKeys.settings(TEST_VENUE_ID), null],
     ];
+    setCoachPlaying(true);
     const coach = renderRoute(ProfileScreen, { locale, coach: coachMeFixture(), queryData: seeds });
     try {
       const row = coach.getByTestId('profile.coach-mode');
       expect(within(row).getByText(t('profile.coachMode'))).toBeTruthy();
       expect(coach.getAllByTestId('profile.coach-mode')).toHaveLength(1);
       fireEvent.press(row);
-      expect(routerState.calls).toContainEqual({ method: 'push', arg: '/coach-mode' });
+      // Back to the coach's own tabs, not a page over the player's.
+      expect(isCoachPlaying()).toBe(false);
+      expect(routerState.calls).toContainEqual({ method: 'replace', arg: '/(tabs)' });
     } finally {
+      setCoachPlaying(false);
       coach.unmount();
     }
     const retired = renderRoute(ProfileScreen, {

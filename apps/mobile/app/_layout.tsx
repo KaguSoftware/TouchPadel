@@ -541,6 +541,8 @@ function AppRoot({ prefs }: { prefs: BootPrefs }) {
         },
         onOpenCoachLesson: (id) => router.push(lessonPushHref('coach_lesson', id)),
         onOpenCoachStatements: () => router.push(lessonPushHref('coach_statements', null)),
+        onOpenCoachRequests: () => router.push(lessonPushHref('coach_request', null)),
+        onOpenLessonRequests: () => router.push(lessonPushHref('lesson_request', null)),
         onLessonNotice: () => {
           void queryClient.invalidateQueries({ queryKey: coachingKeys.all });
           // Coach mode's family (features/coach): a coach's push refreshes the

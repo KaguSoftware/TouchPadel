@@ -129,6 +129,11 @@ function CoachingSettingsFacts({ settings: s }: { settings: CoachingSettings }) 
             empty: '—',
             hint: tr(`${K}.maxOpenPrivateHint`),
           },
+          {
+            label: tr(`${K}.requestsOnly`),
+            value: tr(s.lesson_requests_only ? `${K}.on` : `${K}.off`),
+            hint: tr(`${K}.requestsOnlyHint`),
+          },
         ]}
       />
     </div>
@@ -243,6 +248,7 @@ function CoachingSettingsForm({ saved }: { saved: CoachingSettings }) {
       save.error.code === 'ONLINE_PAYMENT_OFF');
   const enabledError = errorFor('enabled');
   const publicError = errorFor('pricesPublic');
+  const requestsError = errorFor('requestsOnly');
 
   return (
     <div style={{ display: 'grid', gap: 'var(--tp-sp-4)' }}>
@@ -348,6 +354,19 @@ function CoachingSettingsForm({ saved }: { saved: CoachingSettings }) {
           {tr(`${K}.pricesPublicHint`)}
         </p>
         {publicError && <FieldLine text={publicError} />}
+      </div>
+
+      <div style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
+        <Switch
+          checked={draft.requestsOnly}
+          onChange={(v) => set('requestsOnly', v)}
+          label={tr(`${K}.requestsOnly`)}
+          disabled={save.isPending}
+        />
+        <p style={{ margin: 0, fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)' }}>
+          {tr(`${K}.requestsOnlyHint`)}
+        </p>
+        {requestsError && <FieldLine text={requestsError} />}
       </div>
 
       {dirty && (
