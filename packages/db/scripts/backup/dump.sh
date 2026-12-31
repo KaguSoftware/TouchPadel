@@ -93,6 +93,9 @@ q > "$dir/tables.txt" -c "select format('%I.%I', n.nspname, c.relname) from pg_c
 
 q -f "$here/shape.sql" > "$dir/shape.txt"
 
+# What each table holds, taken from the database itself right after the copy.
+DB_URL="$DB_URL" bash "$here/contents.sh" "$dir/tables.txt" > "$dir/contents.txt"
+
 for want in roles.sql:100 schema.sql:10000 data.sql:10000 tables.txt:20; do
   [ "$(wc -c < "$dir/${want%:*}")" -ge "${want#*:}" ] || { echo "::error::${want%:*} is too small to be a real copy"; exit 1; }
 done

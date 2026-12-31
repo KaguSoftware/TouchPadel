@@ -30,6 +30,13 @@ q -f "$here/shape.sql" > "$work/shape.txt"
 if ! diff "$dir/shape.txt" "$work/shape.txt" > "$work/diff.txt"; then
   echo "::error::Structure differs in: $(grep '^[<>]' "$work/diff.txt" | cut -c3- | cut -d'|' -f1,2 | sort -u | tr '\n' ';')"; exit 1
 fi
+# The values themselves. A table people wrote to while the copy was being made
+# differs honestly, so those are named, not failed; read the list.
+bash "$here/contents.sh" "$dir/tables.txt" > "$work/contents.txt"
+total() { awk -F'|' -v c="$2" '{ n += $c } END { print n + 0 }' "$1"; }
+changed="$(diff "$dir/contents.txt" "$work/contents.txt" | grep '^<' | cut -c3- | cut -d'|' -f1 | xargs || true)"
+echo "Contents identical to the live database in $(($(wc -l < "$dir/contents.txt") - $(echo "$changed" | wc -w))) of $(wc -l < "$dir/contents.txt") tables. Different: ${changed:-none}"
+echo "Rows with Arabic text: live $(total "$dir/contents.txt" 3), restored $(total "$work/contents.txt" 3). Rows with broken characters: live $(total "$dir/contents.txt" 4), restored $(total "$work/contents.txt" 4)"
 # The scheduled jobs load too; rolled back so that none of them ever runs here.
 want="$(grep -c '^select cron.schedule' "$dir/cron.sql" || true)"
 got="$({ echo 'begin;'; sed 's/^select cron.schedule/select '"''"' from cron.schedule/' "$dir/cron.sql"; echo "select 'jobs=' || count(*) from cron.job; rollback;"; } | q | sed -n 's/^jobs=//p')"

@@ -78,7 +78,11 @@ jobs:
           mkdir "$RUNNER_TEMP/plain"
           bash packages/db/scripts/backup/dump.sh "$RUNNER_TEMP/plain/$name" 2>&1 | grep -vE 'detail:|hint:|warning:'
           mkdir "$RUNNER_TEMP/sealed"
-          tar -C "$RUNNER_TEMP/plain" -cz "$name" | age -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/sealed/$name.tar.gz.age"
+          # A second key that lives only as long as this machine, so that the
+          # next step can open the very file that is kept.
+          age-keygen -o "$RUNNER_TEMP/test-key" 2> /dev/null
+          age-keygen -y "$RUNNER_TEMP/test-key" > "$RUNNER_TEMP/test-key.pub"
+          tar -C "$RUNNER_TEMP/plain" -cz "$name" | age -r "$AGE_RECIPIENT" -R "$RUNNER_TEMP/test-key.pub" -o "$RUNNER_TEMP/sealed/$name.tar.gz.age"
           ls -lh "$RUNNER_TEMP/sealed"
 
       - uses: actions/upload-artifact@v4
@@ -93,6 +97,9 @@ jobs:
       - name: Restore it and compare
         run: |
           set -euo pipefail
+          rm -rf "$RUNNER_TEMP/plain"; mkdir "$RUNNER_TEMP/plain"
+          age -d -i "$RUNNER_TEMP/test-key" "$RUNNER_TEMP/sealed/$NAME.tar.gz.age" | tar -xz -C "$RUNNER_TEMP/plain"
+          rm "$RUNNER_TEMP/test-key"
           mkdir -p "$RUNNER_TEMP/copy/supabase"
           printf 'project_id = "restore"\n[db]\nport = 54322\nmajor_version = 17\n' > "$RUNNER_TEMP/copy/supabase/config.toml"
           supabase --workdir "$RUNNER_TEMP/copy" db start > /dev/null 2>&1
@@ -104,4 +111,4 @@ jobs:
 
       - name: Delete the unencrypted copy
         if: always()
-        run: rm -rf "$RUNNER_TEMP/plain"
+        run: rm -rf "$RUNNER_TEMP/plain" "$RUNNER_TEMP/test-key"
