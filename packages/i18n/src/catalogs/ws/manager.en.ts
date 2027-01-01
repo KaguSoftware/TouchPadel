@@ -295,7 +295,7 @@ export const managerEn = {
       noCount: 'Enter the counted cash first.',
     },
     confirmTitle: 'Close business day {date}?',
-    confirmBody: 'Counted cash: {cash}. Card terminal: {card}. This cannot be undone, and the café cashier cannot take orders until the next day is opened.',
+    confirmBody: 'Counted cash: {cash}. Card terminal: {card}. The café cashier cannot take orders until the next day is opened. Only a manager can undo this, with a PIN.',
     notEntered: 'not entered',
     closeStep: {
       holds: 'Holds the close',
@@ -389,6 +389,19 @@ export const managerEn = {
     openingFloatInput: 'Cash float in the drawer (IQD)',
     openDayBtn: 'Open the day',
     lastClose: 'Last close',
+    // 0468: today's day is closed already, and putting it back to open.
+    reopen: {
+      closedMessage: 'Business day {date} is already closed. The next day can be opened from {time}. To keep selling now, reopen this one.',
+      closedNoTime: 'Business day {date} is already closed. To keep selling on it, reopen it.',
+      button: 'Reopen this day',
+      title: 'Reopen business day {date}?',
+      lead: 'The café can sell again on this day. The cash is counted again at the next close, and this count stays in the audit log.',
+      reason: 'Why is it reopened?',
+      confirm: 'Reopen the day',
+      pinAction: 'reopen business day {date}',
+      openSafe: 'Open the Safe page',
+      toast: 'Business day {date} is open again.',
+    },
     lastCloseLine: 'Business day {date}',
     lastCloseNone: 'No day has been closed yet.',
     // Two files in a zip: the close figures, and the authorised adjustments.
@@ -1063,6 +1076,7 @@ export const managerEn = {
       customerNoteEdit: 'Customer note edited',
       dayClose: 'Business day closed',
       dayOpen: 'Business day opened',
+      dayReopen: 'Business day reopened',
       discountApply: 'Discount given',
       discountFixOnMerge: 'Percent discount fixed when bills merged',
       discountRefresh: "Open bill's discount brought up to date",
