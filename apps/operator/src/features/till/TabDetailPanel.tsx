@@ -65,6 +65,7 @@ import { useAuth, usePermissions } from '../../lib/auth';
 import { Button, ErrorText, Field, PinReasonModal, Skeleton, inputStyle } from '../../components/ui';
 import { Kbd, MessagePresenter, Money, ReasonCodePrompt, SegmentedControl, StatusBadge, TabStatusIndicator } from '../../components/kit';
 import { Icon } from '../../components/icons';
+import { holdQueuedSettle, useQueuedSettleHeld } from '../desk/payment/queuedSettles';
 import { computeTabTotals, discountBreakdown, liveLines } from './tabTotals';
 import { useTaxContext } from './useTaxContext';
 import { BillView } from './BillView';
@@ -169,15 +170,20 @@ export function TabDetailPanel({
     setActionError(new AppRpcError(code, code, undefined, typeof detail === 'string' ? detail : undefined));
   });
   /**
-   * Payments on the queue, unanswered: localId -> localId. While any is held
-   * the due on screen is stale (the server has not taken it yet), so the pay
-   * buttons wait and a notice says why. A queued settle used to close the pane
-   * with no word, and the cashier took the same payment again.
+   * Payments on the queue, unanswered: localId -> localId, so a refusal shows
+   * as this screen's error. While any is held (settlePending below) the due on
+   * screen is stale (the server has not taken it yet), so the pay buttons wait
+   * and a notice says why. A queued settle used to close the pane with no word,
+   * and the cashier took the same payment again.
    */
   const pendingSettles = usePendingResults<string>((_localId, r) => {
     const code = resultErrorCode(r) ?? 'UNKNOWN';
     setActionError(new AppRpcError(code, code));
   });
+  // The hold itself is kept outside this screen (queuedSettles): opening another
+  // tab and coming back used to drop it, and the pay buttons with the old due
+  // were back while the payment still waited on the queue.
+  const settlePending = useQueuedSettleHeld(tabId);
   const { clear: clearPendingVoids } = pendingVoids;
   const { clear: clearPendingRefunds } = pendingRefunds;
   const { clear: clearPendingSettles } = pendingSettles;
@@ -253,7 +259,7 @@ export function TabDetailPanel({
   // money is confirmed by click only. Registered before any early return.
   const hotkeyGate = useRef({ settled: true, due: 0, held: true });
   // Held while the court fee is loading or a payment is still on the queue.
-  hotkeyGate.current = { settled: Boolean(settled), due, held: courtPending || pendingSettles.pending.size > 0 };
+  hotkeyGate.current = { settled: Boolean(settled), due, held: courtPending || settlePending };
   const unsentRef = useRef(unsentCount);
   unsentRef.current = unsentCount;
   useEffect(() => {
@@ -332,6 +338,7 @@ export function TabDetailPanel({
       // echo yet, so no change figure is claimed, and the pay buttons hold.
       setLastChange(null);
       pendingSettles.add(outcome.localId, outcome.localId);
+      holdQueuedSettle(tabId, outcome.localId);
       refresh();
       return 'queued';
     } catch (e) {
@@ -510,7 +517,6 @@ export function TabDetailPanel({
       ? tr('ws.cashier.payment.courtFailed')
       : tr('ws.cashier.payment.courtLoading')
     : undefined;
-  const settlePending = pendingSettles.pending.size > 0;
   const payHeld = courtPending || nothingDue || settlePending;
   /* An empty tab says so already — the lines list is empty and the total is
      0 IQD — so the pay buttons are simply disabled without a line of text
