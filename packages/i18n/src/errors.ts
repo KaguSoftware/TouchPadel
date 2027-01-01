@@ -72,6 +72,10 @@ export const ERROR_CODE_KEYS = {
   NO_OPEN_DAY: 'op.errors.NO_OPEN_DAY',
   PREVIOUS_DAY_OPEN: 'op.errors.PREVIOUS_DAY_OPEN',
   DAY_OPEN_TABS: 'op.errors.DAY_OPEN_TABS',
+  // 0468: today's day is closed (open_day), and what holds app.reopen_day.
+  DAY_ALREADY_CLOSED: 'op.errors.DAY_ALREADY_CLOSED',
+  DAY_NOT_REOPENABLE: 'op.errors.DAY_NOT_REOPENABLE',
+  DAY_CASH_HANDED_IN: 'op.errors.DAY_CASH_HANDED_IN',
   DAY_UNSYNCED: 'op.errors.DAY_UNSYNCED',
   TAB_NOT_OPEN: 'op.errors.TAB_NOT_OPEN',
   TAB_NOT_FOUND: 'op.errors.TAB_NOT_FOUND',

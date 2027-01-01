@@ -105,6 +105,30 @@ export function deriveDayCloseState(i: DayCloseInputs): DayCloseState {
   return 'ready';
 }
 
+/** The server code an error carries (AppRpcError), or null. */
+export function errorCodeOf(error: unknown): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : null;
+}
+
+const PIN_REFUSALS = new Set(['PIN_INVALID', 'PIN_LOCKED', 'PIN_GRANT_REQUIRED', 'PIN_OWN']);
+/** A refusal the PIN prompt answers itself. */
+export function isPinRefusal(error: unknown): boolean {
+  return PIN_REFUSALS.has(errorCodeOf(error) ?? '');
+}
+
+/**
+ * open_day refused because today's business day is closed already (0468):
+ * which day, and when the next one can be opened. Null for anything else.
+ */
+export function closedDayRefusal(error: unknown): { date: string; nextAt: Date | null } | null {
+  if (errorCodeOf(error) !== 'DAY_ALREADY_CLOSED') return null;
+  const { details, hint } = error as { details?: string; hint?: string };
+  if (!details || !/^\d{4}-\d{2}-\d{2}$/.test(details)) return null;
+  const at = new Date(hint ?? '');
+  return { date: details, nextAt: Number.isNaN(at.getTime()) ? null : at };
+}
+
 export type VarianceSign = 'over' | 'short' | 'exact';
 
 /** Sign of a server-computed variance, for the sentence that states it. */

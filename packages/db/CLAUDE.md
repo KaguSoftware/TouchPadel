@@ -17,6 +17,17 @@ is a line in that file.
 
 ## Migrations
 
+- **0468 (2027-01-01, reopen_day; the business day that would not open):** **0468 holds `open_day`**
+  (0233 no longer): its default date is `app.venue_business_date` (a day opened at 01:40 is the night
+  before), and a date whose day is closed raises `DAY_ALREADY_CLOSED` (detail the date, hint the
+  instant the next business day starts) where it answered `{duplicate: true}`; a day still open
+  answers that as before. New **`app.reopen_day(p_pin, p_reason, p_device_id, p_venue_id)`**
+  (manager, owner; PIN-gated, online only) puts the CURRENT business day back to open:
+  `DAY_NOT_REOPENABLE`, `PREVIOUS_DAY_OPEN`, `DAY_CASH_HANDED_IN` (void the day's hand-in on the
+  Safe page first), REASON_REQUIRED. The close figures are cleared and kept in the audit row
+  `day.reopen`; its till shifts stay closed. It takes `app.lock_main_cash` before the day row, the
+  order `main_cash_hand_in_day` has through its foreign key. Internal `app.next_business_day_at`.
+  `tests/reopen-day.test.ts`.
 - **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
   matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
   now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model
@@ -1356,7 +1367,7 @@ is a line in that file.
   types are `order.create`, `order.add_items`, `ticket.status`, `payment.record`,
   `reservation.create`, `reservation.update`, `waiter_call.action`, `stock.waste`, `tab.open`,
   `tab.settle`, `adjustment.apply`, `tab.cancel`, `tab.settle_zero`, `payment.refund`,
-  `order_item.void`; `merge_tabs`, `record_drawer_open`, `open_day`, `close_day` stay online-only
+  `order_item.void`; `merge_tabs`, `record_drawer_open`, `open_day`, `close_day`, `reopen_day` stay online-only
   by decision (scope ledger row in `HANDOFF.md`). A state-idempotent RPC (`set_ticket_status`,
   `void_after_send`) takes no key; every other money write takes `p_idempotency_key` +
   `app.claim_replay`.

@@ -63,6 +63,8 @@ export const PIN_GATED_RPCS = [
   // coach_statements (R4, R70): marking a coach statement paid; voiding an approved one.
   'coach_statement_mark_paid',
   'coach_statement_void',
+  // 0468: putting today's closed business day back to open.
+  'reopen_day',
 ] as const;
 export const PIN_GATED_RPC_SET: ReadonlySet<string> = new Set(PIN_GATED_RPCS);
 
