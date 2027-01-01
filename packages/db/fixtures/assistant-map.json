@@ -1,5 +1,5 @@
 {
-  "generated_from": "d2cf9561f8a266de1ff3c2ee863deeb3facb99cc",
+  "generated_from": "7464f24f55cbcf8467b58fd48718d4a31e26a9de",
   "chunks": [
     {
       "kind": "page",
@@ -6702,7 +6702,7 @@
       "ref": "action:app.marketing_insights~3",
       "lang": "en",
       "title": "app.marketing_insights (part 3 of 3)",
-      "body": "0360, re-issued by 0365 (percentages) and 0369 (people). Marketing and owner (the operator's /insights): the whole place for a business-day range against a comp\nSignature: app.marketing_insights(p_from date, p_to date, p_cmp_from date, p_cmp_to date) returns jsonb.\nGranted to: authenticated. Guard: staff role in (marketing, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_RANGE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0369 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0360, re-issued by 0365 (percentages) and 0369 (people). Marketing and owner (the operator's /insights): the whole place for a business-day range against a comp\nSignature: app.marketing_insights(p_from date, p_to date, p_cmp_from date, p_cmp_to date) returns jsonb.\nGranted to: authenticated. Guard: staff role in (marketing, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, INVALID_RANGE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0467 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
