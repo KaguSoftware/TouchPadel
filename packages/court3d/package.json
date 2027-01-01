@@ -18,9 +18,9 @@
   "devDependencies": {
     "@touch/config": "workspace:*",
     "@types/three": "0.160.0",
-    "eslint": "^9.15.0",
+    "eslint": "^9.39.5",
     "three": "0.160.0",
-    "typescript": "^5.7.2",
+    "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }
 }

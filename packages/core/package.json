@@ -22,14 +22,14 @@
   },
   "dependencies": {
     "qrcode": "^1.5.4",
-    "ulid": "^2.3.0",
-    "zod": "^3.24.1"
+    "ulid": "^2.4.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.7",
     "@touch/config": "workspace:*",
-    "eslint": "^9.15.0",
-    "@types/qrcode": "^1.5.5"
+    "@types/qrcode": "^1.5.6",
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
   }
 }

@@ -13,8 +13,8 @@
     "tsconfig"
   ],
   "devDependencies": {
-    "eslint": "^9.15.0",
-    "eslint-plugin-react-hooks": "^7.0.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "typescript-eslint": "^8.15.0"
   }
 }
