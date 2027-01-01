@@ -595,6 +595,7 @@
     "tournament_close",
     "tournament_confirm_entry",
     "tournament_context",
+    "tournament_court_holds",
     "tournament_feasibility",
     "tournament_finish",
     "tournament_mark_no_show",

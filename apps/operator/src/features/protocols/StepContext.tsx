@@ -19,12 +19,14 @@ import { useStepRead } from './api';
 import {
   lessonNumbersLines,
   readCost,
+  readCourtHolds,
   readFeasibility,
   readNumbers,
   readReadiness,
   readTestContext,
   readTournamentContext,
   type CostContext,
+  type CourtHolds,
   type Feasibility,
   type PriceNumbers,
   type Readiness,
@@ -39,6 +41,7 @@ export interface StepContexts {
   cost: CostContext | null;
   readiness: Readiness | null;
   feasibility: Feasibility | null;
+  holds: CourtHolds | null;
   tournament: TournamentContext | null;
   numbers: PriceNumbers | null;
 }
@@ -51,6 +54,8 @@ export function useStepContexts(kind: ProtocolKind, stepKey: string | null, runI
     cost: release && stepKey === 'analysis' && mgmt,
     readiness: release && stepKey === 'launch' && mgmt,
     feasibility: kind === 'tournament' && stepKey === 'feasibility' && mgmt,
+    // Management and whoever started the run; the server refuses anyone else and the block is left out.
+    holds: kind === 'tournament' && (stepKey === 'plan' || stepKey === 'feasibility'),
     tournament: kind === 'tournament' && (stepKey === 'courts' || stepKey === 'marketing'),
     numbers: kind === 'price_promo' && (stepKey === 'numbers' || stepKey === 'apply') && mgmt,
   };
@@ -58,6 +63,7 @@ export function useStepContexts(kind: ProtocolKind, stepKey: string | null, runI
   const cost = useStepRead('analysis', runId, async () => readCost(await appRpc<unknown>('release_cost', { p_run_id: runId })), on.cost);
   const readiness = useStepRead('launch', runId, async () => readReadiness(await appRpc<unknown>('release_readiness', { p_run_id: runId })), on.readiness);
   const feasibility = useStepRead('feasibility', runId, async () => readFeasibility(await appRpc<unknown>('tournament_feasibility', { p_run_id: runId })), on.feasibility);
+  const holds = useStepRead('holds', runId, async () => readCourtHolds(await appRpc<unknown>('tournament_court_holds', { p_run_id: runId })), on.holds);
   const tournament = useStepRead(
     `plan:${stepId}`,
     runId,
@@ -73,10 +79,14 @@ export function useStepContexts(kind: ProtocolKind, stepKey: string | null, runI
     cost: own(on.cost, cost.data),
     readiness: own(on.readiness, readiness.data),
     feasibility: own(on.feasibility, feasibility.data),
+    holds: own(on.holds, holds.data),
     tournament: own(on.tournament, tournament.data),
     numbers: own(on.numbers, numbers.data),
   };
 }
+
+/** The reservation kinds the holds list names; anything else reads as "Something else". */
+const HOLD_KINDS = new Set(['booking', 'lesson', 'maintenance', 'hold']);
 
 const muted = { color: 'var(--tp-muted-fg)', fontSize: 'var(--tp-fs-sm)' } as const;
 const cell = { paddingBlock: 'var(--tp-sp-1)', paddingInline: 'var(--tp-sp-1)' } as const;
@@ -187,6 +197,39 @@ export function StepContextPanel({ ctx }: { ctx: StepContexts }) {
                   lessons: formatNumber(r.lessons, locale),
                   students: formatNumber(r.students, locale),
                 })}
+              </li>
+            ))}
+          </ul>
+        )}
+      </ContextBlock>,
+    );
+  }
+
+  if (ctx.holds && ctx.holds.windows.length > 0) {
+    const h = ctx.holds;
+    const left = h.windows.filter((w) => !w.held);
+    blocks.push(
+      <ContextBlock key="holds" title={tr('ws.protocols.context.holds.title')}>
+        <p style={{ margin: 0 }} data-testid="court-holds">
+          {tr('ws.protocols.context.holds.count', { held: formatNumber(h.held, locale), total: formatNumber(h.windows.length, locale) })}
+        </p>
+        {left.length > 0 && (
+          <ul style={{ margin: 0, paddingInlineStart: '1.1rem' }}>
+            {left.map((w, i) => (
+              <li key={i}>
+                {isolate(pickText(locale, w.court_name_en, w.court_name_ar))} · {rangeText(w.from, w.to, locale, arrow)}
+                {w.in_the_way.map((r, j) => (
+                  <span key={j} style={{ ...muted, display: 'block' }}>
+                    {[
+                      tr(`ws.protocols.context.holds.kind.${HOLD_KINDS.has(r.kind) ? r.kind : 'other'}` as MessageKey),
+                      r.name ? isolate(r.name) : null,
+                      rangeText(r.from, r.to, locale, arrow),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                ))}
+                {w.in_the_way.length === 0 && <span style={{ ...muted, display: 'block' }}>{tr('ws.protocols.context.holds.notHeld')}</span>}
               </li>
             ))}
           </ul>

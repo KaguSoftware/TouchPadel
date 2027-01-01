@@ -493,6 +493,18 @@ export const protocolsAr: DeepMessages<typeof protocolsEn> = {
       row: '{court}، {when}: الحجوزات {bookings}، الضيوف {guests}',
       rowLessons: '{court}، {when}: الحجوزات {bookings}، الضيوف {guests}، الحصص {lessons}، المتدرّبون {students}',
     },
+    holds: {
+      title: 'الملاعب المحجوزة لهذه الخطة',
+      count: 'حُجز {held} من {total} من أوقات الملاعب',
+      notHeld: 'غير محجوز: لا يوجد حجز هنا. يحجزه مكتب الملاعب في خطوة الملاعب.',
+      kind: {
+        booking: 'حجز',
+        lesson: 'درس',
+        maintenance: 'وقت مغلق',
+        hold: 'حجز قيد الإتمام',
+        other: 'شيء آخر',
+      },
+    },
     tournament: {
       title: 'الخطة: {name}',
       class: 'الفئة {class}',

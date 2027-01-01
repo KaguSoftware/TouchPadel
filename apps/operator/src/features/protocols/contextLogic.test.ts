@@ -6,6 +6,7 @@ import {
   analysisPrefill,
   finalizeRecord,
   numbersFields,
+  readCourtHolds,
   readFeasibility,
   interviewsRecord,
   lessonNumbersLines,
@@ -184,6 +185,23 @@ describe('the interviews record', () => {
   it('says what is missing: no candidates yet, or none picked', () => {
     expect(interviewsRecord([]).state).toBe('none');
     expect(interviewsRecord([{ id: 'c1', picked: false }])).toEqual({ record: { candidate_ids: ['c1'], picked_id: null }, state: 'noPick' });
+  });
+});
+
+describe('tournament court holds (0471)', () => {
+  it('counts the held windows and reads what is in the way of the rest', () => {
+    const h = readCourtHolds({
+      windows: [
+        { court_name_en: 'Court 1', court_name_ar: 'الملعب 1', start_at: 'a', end_at: 'b', held: true, in_the_way: [] },
+        {
+          court_name_en: 'Court 2', court_name_ar: 'الملعب 2', start_at: 'a', end_at: 'b', held: false,
+          in_the_way: [{ kind: 'booking', start_at: 'c', end_at: 'd', name: 'Ali' }],
+        },
+      ],
+    });
+    expect(h.held).toBe(1);
+    expect(h.windows[1]!.in_the_way).toEqual([{ kind: 'booking', name: 'Ali', from: 'c', to: 'd' }]);
+    expect(readCourtHolds(undefined)).toEqual({ held: 0, windows: [] });
   });
 });
 

@@ -12,6 +12,7 @@ export const opErrorsProtocolsEn = {
   PROTOCOL_NOT_FOUND: 'That protocol could not be found.',
   PROTOCOL_NOT_READY: 'This kind of protocol is not available yet.',
   PROTOCOL_CLOSED: 'This protocol is finished or stopped, so it cannot change.',
+  PLAN_DATE_PASSED: 'The first day of this plan has already started. Choose later dates.',
   STEP_NOT_OPEN: 'This step is not open yet.',
   STEP_CLOSED: 'This step is already finished.',
   STEP_NOT_OPTIONAL: 'Only optional steps can be skipped.',

@@ -319,6 +319,9 @@ describe.skipIf(!docker)('event_court_blocks: blocking courts for a tournament',
       KEEP('booking', `insert into reservations (court_id, kind, status, start_at, end_at, guest_name, source, venue_id, created_by_staff_id)
                        values ({{court}}, 'booking', 'confirmed', ${AT('day', '19:00')}, ${AT('day', '20:00')},
                                'EV guest', 'desk', {{venue}}, {{desk}}) returning id::text`),
+      // Lessons on the second: with both courts taken, the plan holds neither (0471).
+      Q('fixture_claims', `select to_jsonb(set_config('request.jwt.claims', '', true))`),
+      ...LESSONS_ON('court2', 'day'),
       T('start', 'manager', start('type1', plan({ courts: ['court', 'court2'], day: 'day' }))),
       RES('run', 'start', 'run_id'),
       STEPK('s_plan', 'run', 'plan'),
@@ -330,12 +333,10 @@ describe.skipIf(!docker)('event_court_blocks: blocking courts for a tournament',
       RES('sub_feas', 'feas', 'submission_id'),
       T('feas_ok', 'owner', `select app.decide_step({{sub_feas}}, 'approve')`),
 
-      // 0294 (DB-34): lessons on the second court inside the window: a
+      // (Planted before the plan is sent.) 0294 (DB-34): lessons on the second court inside the window: a
       // scheduled one with a booked student (19:00), a held one whose hold is
       // live with a held student (20:00), and a held one whose hold lapsed with
       // no payment open (21:00), which counts for nothing.
-      Q('fixture_claims', `select to_jsonb(set_config('request.jwt.claims', '', true))`),
-      ...LESSONS_ON('court2', 'day'),
 
       // The reads each role gets.
       T('feasibility', 'manager', `select app.tournament_feasibility({{run}})`),
@@ -533,8 +534,12 @@ describe.skipIf(!docker)('event_court_blocks: blocking courts for a tournament',
     expect(ok(r, 'courts1')).toMatchObject({ step_status: 'submitted' });
     expect(ok(r, 'back1')).toMatchObject({ decision: 'send_back' });
     expect(ok(r, 'plan2')).toMatchObject({ auto: true });
-    expect(ok(r, 'after_move')).toEqual([{ status: 'cancelled', reason: 'Tournament moved' }]);
-    expect(ok<Context>(r, 'ctx_moved').blocked).toEqual([]);
+    // 0471: turned down, the old court goes back; sent again, the new day is held at once.
+    const moved = ok<Array<{ status: string; reason: string | null }>>(r, 'after_move');
+    expect(moved).toHaveLength(2);
+    expect(moved).toContainEqual({ status: 'cancelled', reason: 'Tournament plan turned down' });
+    expect(moved).toContainEqual({ status: 'confirmed', reason: null });
+    expect(ok<Context>(r, 'ctx_moved').blocked).toHaveLength(1);
     expect(refused(r, 'courts_old')).toBe('RECORD_INVALID:reservation_ids');
     expect(ok<BlockResult>(r, 'block2').blocked).toHaveLength(1);
     ok(r, 'courts2');

@@ -4516,6 +4516,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      protocol_pass_tournament_feasibility: {
+        Args: {
+          p_decision_data: Json
+          p_run_step_id: string
+          p_submission_id: string
+        }
+        Returns: undefined
+      }
       protocol_pass_tournament_plan: {
         Args: {
           p_decision_data: Json
@@ -4586,6 +4594,14 @@ export type Database = {
         Returns: undefined
       }
       protocol_submit_product_release_test: {
+        Args: { p_submission_id: string }
+        Returns: undefined
+      }
+      protocol_submit_tournament_feasibility: {
+        Args: { p_submission_id: string }
+        Returns: undefined
+      }
+      protocol_submit_tournament_plan: {
         Args: { p_submission_id: string }
         Returns: undefined
       }
@@ -6213,6 +6229,10 @@ export type Database = {
         Args: { p_guest_id: string; p_tournament_id: string }
         Returns: Json
       }
+      tournament_assert_not_started: {
+        Args: { p_plan: Json }
+        Returns: undefined
+      }
       tournament_cancel: {
         Args: { p_reason: string; p_tournament_id: string }
         Returns: Json
@@ -6231,6 +6251,7 @@ export type Database = {
         Returns: Json
       }
       tournament_context: { Args: { p_run_step_id: string }; Returns: Json }
+      tournament_court_holds: { Args: { p_run_id: string }; Returns: Json }
       tournament_entry_money: {
         Args: { p_entry_id: string; p_exclude_tab_id?: string }
         Returns: Json
@@ -6243,6 +6264,10 @@ export type Database = {
       tournament_finish: {
         Args: { p_reason: string; p_tournament_id: string }
         Returns: Json
+      }
+      tournament_hold_courts: {
+        Args: { p_plan: Json; p_run_id: string; p_staff: string }
+        Returns: number
       }
       tournament_int: {
         Args: {
@@ -6257,6 +6282,10 @@ export type Database = {
       tournament_line: {
         Args: { p_cap: number; p_hint: string; p_value: Json }
         Returns: Json
+      }
+      tournament_lock_held_courts: {
+        Args: { p_keep?: Json; p_run_ids: string[]; p_started?: boolean }
+        Returns: undefined
       }
       tournament_mark_no_show: {
         Args: {
@@ -6275,9 +6304,18 @@ export type Database = {
         Args: { p_allowed: string[]; p_hint: string; p_record: Json }
         Returns: undefined
       }
+      tournament_plan_expire_sweep: { Args: never; Returns: number }
       tournament_plan_has_window: {
         Args: { p_court_id: string; p_from: string; p_plan: Json; p_to: string }
         Returns: boolean
+      }
+      tournament_plan_windows: {
+        Args: { p_plan: Json }
+        Returns: {
+          court_id: string
+          end_at: string
+          start_at: string
+        }[]
       }
       tournament_promote_internal: {
         Args: { p_tournament_id: string }
@@ -6305,10 +6343,20 @@ export type Database = {
         Args: { p_note: string; p_tournament_id: string }
         Returns: number
       }
+      tournament_release_holds: {
+        Args: {
+          p_keep?: Json
+          p_reason: string
+          p_run_id: string
+          p_started?: boolean
+        }
+        Returns: number
+      }
       tournament_remove_entry: {
         Args: { p_entry_id: string; p_reason: string }
         Returns: Json
       }
+      tournament_run_plan: { Args: { p_run_id: string }; Returns: Json }
       tournament_score: {
         Args: {
           p_expected_revision: number

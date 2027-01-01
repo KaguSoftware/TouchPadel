@@ -17,6 +17,20 @@ is a line in that file.
 
 ## Migrations
 
+- **0471 (2027-01-01, tournament_plan_holds; Kemal: a plan whose date has passed stops asking, a
+  waiting plan holds its courts and a plan turned down lets them go; 0470 is on another branch):**
+  sending a tournament's plan or feasibility (submit hooks `protocol_submit_tournament_plan` /
+  `_feasibility`) holds every free court it names as the run's event blocks
+  (`app.tournament_hold_courts`), skipping, never refusing, a window that is booked, kept for a
+  waiting open match or inside an offline branch's horizon; the courts step finds them done.
+  Sent back or taken back, they go back. **0471 holds `decide_step`** (0361 no longer) **and
+  `withdraw_step`** (0164 no longer) for that; a trigger on `protocol_run_steps` would end every
+  protocol write in court locks. **0471 holds `protocol_remind_sweep`** (0394 no
+  longer: it first calls `app.tournament_plan_expire_sweep`, which stops an unapproved plan when its
+  first window starts and an approved, unfinished run after its last window, and it never reminds
+  about a tournament that has started) **and `protocol_pass_tournament_plan`** (0174 no longer).
+  `PLAN_DATE_PASSED` for a plan sent or approved too late. New `app.tournament_court_holds(p_run_id)`
+  (management, and whoever started the run). `tests/tournament-plan-holds.test.ts`.
 - **0468 (2027-01-01, reopen_day; the business day that would not open):** **0468 holds `open_day`**
   (0233 no longer): its default date is `app.venue_business_date` (a day opened at 01:40 is the night
   before), and a date whose day is closed raises `DAY_ALREADY_CLOSED` (detail the date, hint the

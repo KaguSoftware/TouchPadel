@@ -10,6 +10,8 @@
  *  - tournament `feasibility`: the bookings in the plan's windows
  *    (app.tournament_feasibility); `courts` and `marketing`: the plan the desk
  *    and marketing may see (app.tournament_context);
+ *  - tournament `plan` and `feasibility`: the courts the waiting plan holds and
+ *    what is in the way of the rest (app.tournament_court_holds, 0471);
  *  - price/promo `numbers` and `apply`: cost, margin and the last 30 days'
  *    sales of what the change touches (app.price_promo_numbers, MGMT only);
  *    for a lesson change (coaching 0285, X28) its `lesson` block: the type's
@@ -104,6 +106,36 @@ export interface Feasibility {
     lessons: number;
     students: number;
   }[];
+}
+
+/** 0471: one court and window of the plan; held, or what is booked in it. */
+export interface CourtHolds {
+  held: number;
+  windows: {
+    court_name_en: string;
+    court_name_ar: string;
+    from: string;
+    to: string;
+    held: boolean;
+    in_the_way: { kind: string; name: string | null; from: string; to: string }[];
+  }[];
+}
+
+export function readCourtHolds(raw: unknown): CourtHolds {
+  const windows = objs(isObj(raw) ? raw.windows : null).map((w) => ({
+    court_name_en: str(w.court_name_en) ?? '',
+    court_name_ar: str(w.court_name_ar) ?? '',
+    from: str(w.start_at) ?? '',
+    to: str(w.end_at) ?? '',
+    held: w.held === true,
+    in_the_way: objs(w.in_the_way).map((r) => ({
+      kind: str(r.kind) ?? '',
+      name: str(r.name),
+      from: str(r.start_at) ?? '',
+      to: str(r.end_at) ?? '',
+    })),
+  }));
+  return { held: windows.filter((w) => w.held).length, windows };
 }
 
 export function readFeasibility(raw: unknown): Feasibility {

@@ -514,6 +514,18 @@ export const protocolsEn = {
       // OP-21 (DB-34): lessons in the window are in the way too.
       rowLessons: '{court}, {when}: {bookings} bookings, {guests} guests, {lessons} lessons, {students} students',
     },
+    holds: {
+      title: 'Courts held for this plan',
+      count: '{held} of {total} court times held',
+      notHeld: 'Not held: nothing is booked here. The court desk blocks it at the courts step.',
+      kind: {
+        booking: 'Booking',
+        lesson: 'Lesson',
+        maintenance: 'Blocked time',
+        hold: 'Booking in progress',
+        other: 'Something else',
+      },
+    },
     tournament: {
       title: 'The plan: {name}',
       class: 'Type {class}',

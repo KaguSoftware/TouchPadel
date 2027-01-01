@@ -3432,6 +3432,12 @@ export const matrix: MatrixRule[] = [
     drop: 17,
   },
   {
+    kind: 'rpc', schema: 'app', name: 'tournament_court_holds',
+    args: { p_run_id: NIL_UUID }, expect: STAFF_ANY,
+    note: '0471: MGMT at the run\'s venue, and whoever started the run: courts held and what is in the way',
+    drop: 17,
+  },
+  {
     kind: 'rpc', schema: 'app', name: 'tournament_feasibility',
     args: { p_run_id: NIL_UUID }, expect: MANAGER_UP,
     note: 'MGMT at the run\'s venue: bookings and guests in the plan\'s windows',

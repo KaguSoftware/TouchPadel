@@ -10,6 +10,7 @@ export const opErrorsProtocolsAr: DeepMessages<typeof opErrorsProtocolsEn> = {
   PROTOCOL_NOT_FOUND: 'تعذّر العثور على هذا البروتوكول.',
   PROTOCOL_NOT_READY: 'هذا النوع من البروتوكولات غير متاح بعد.',
   PROTOCOL_CLOSED: 'انتهى هذا البروتوكول أو أُوقف، فلا يمكن تغييره.',
+  PLAN_DATE_PASSED: 'بدأ اليوم الأول من هذه الخطة بالفعل. اختر تواريخ لاحقة.',
   STEP_NOT_OPEN: 'لم تُفتح هذه الخطوة بعد.',
   STEP_CLOSED: 'انتهت هذه الخطوة بالفعل.',
   STEP_NOT_OPTIONAL: 'يمكن تخطّي الخطوات الاختيارية فقط.',
