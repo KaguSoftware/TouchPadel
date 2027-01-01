@@ -1,8 +1,8 @@
 /**
- * The owner assistant's calls from the phone.
+ * The assistant's calls from the phone (the owner's, and a manager's since 0475).
  *
- *  - Reads go straight through `supabase.from('assistant_*')` under RLS (owner
- *    only; the policies are the wall, migration 0108).
+ *  - Reads go straight through `supabase.from('assistant_*')` under RLS (0108;
+ *    a manager reads their own chats alone, 0475).
  *  - A scope change is the one RPC, `app.assistant_set_scopes`.
  *  - A question is `POST /functions/v1/assistant-chat`, answered as
  *    `text/event-stream`. React Native's own `fetch` buffers a whole response;
@@ -10,6 +10,8 @@
  *    word. Same JWT header and refusal mapping as the operator's `streamEdge`;
  *    never cached, never retried (repeating a billed model call behind the
  *    owner's back is not a retry).
+ *  - A press on an action card is `POST /functions/v1/assistant-action`, a plain
+ *    JSON answer (decideAction).
  *  - The free guide is `POST /functions/v1/assistant-free` (sendFreeQuestion),
  *    the same stream for any staff role; it reads no data and stores nothing.
  *
@@ -18,6 +20,7 @@
  * `done`/`error`, or sends nothing for 45 s, is a lost connection (stream.ts).
  */
 import { fetch as streamingFetch } from 'expo/fetch';
+import type { ActionProposal } from '@touch/core/assistant/actions';
 import type { AssistantScope } from '@touch/core/assistant/tools';
 import { FREE_ASSISTANT_FN, type FreeAskBody } from '@touch/core/assistant/free';
 import { asModelsPayload, refusalCode, type ModelsPayload } from '@touch/core/assistant/client';
@@ -47,10 +50,16 @@ export const assistantKeys = {
 
 const CONVERSATION_COLUMNS = 'id, title, scopes, model, tokens, updated_at, created_at';
 
+/**
+ * The person's own chats, newest first. Always asked by person: the owner may
+ * read a manager's chats under RLS (0475), and this list is not where they go.
+ */
 export async function fetchConversations(): Promise<ConversationRow[]> {
+  const { data: auth } = await supabase.auth.getSession();
   const { data, error } = await supabase
     .from('assistant_conversations')
     .select(CONVERSATION_COLUMNS)
+    .eq('owner_id', auth.session?.user.id ?? '')
     .is('archived_at', null)
     .order('updated_at', { ascending: false })
     .limit(100);
@@ -123,7 +132,7 @@ export async function fetchModels(): Promise<ModelsPayload> {
   return asModelsPayload(data);
 }
 
-/** The month's spend so far and the cap (`assistant_usage`, owner only, read-only). */
+/** The month's spend so far and the cap (`assistant_usage`, read-only). */
 export async function fetchUsage(): Promise<UsageSummary> {
   const { data, error } = await supabase.schema('app').rpc('assistant_usage', {});
   if (error) throw error;
@@ -192,6 +201,64 @@ export async function sendMessage(req: ChatRequest, opts: StreamOptions): Promis
     throw new AssistantStreamError(refusalCode(res.status, await readJson(res)));
   }
   await readStream(res, opts, link);
+}
+
+/** A press on a card is a handful of RPCs; past this the stored card is read again instead. */
+const ACTION_TIMEOUT_MS = 60_000;
+
+/** `assistant-action` said no. `code` is the server's own, so mapErrorToKey finds its words. */
+export class ActionRefused extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.name = 'ActionRefused';
+    this.code = code;
+  }
+}
+
+/**
+ * A press on an action card. Confirm runs the card's steps as the person who
+ * pressed; Cancel closes it. Answers the card as stored after the press.
+ * Refused with ACTION_NOT_PENDING when another press won, ACTION_EXPIRED after
+ * a day, PIN_REQUIRED, PIN_INVALID (the card keeps waiting) or PIN_LOCKED.
+ * Never retried: the card itself says whether the first press went through.
+ */
+export async function decideAction(press: {
+  messageId: string;
+  proposalId: string;
+  decision: 'confirm' | 'cancel';
+  pin?: string;
+  venueId: string | null;
+}): Promise<{ status: string; proposal: ActionProposal }> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new ActionRefused('AUTH_REQUIRED');
+
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), ACTION_TIMEOUT_MS);
+  try {
+    const res = await streamingFetch(`${supabaseUrl}/functions/v1/assistant-action`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: supabaseAnonKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        action: press.decision,
+        message_id: press.messageId,
+        proposal_id: press.proposalId,
+        ...(press.pin ? { pin: press.pin } : {}),
+        ...(press.venueId ? { venue_scope: press.venueId } : {}),
+      }),
+      signal: ac.signal,
+    });
+    const body = (await readJson(res)) as { code?: unknown; status?: unknown; proposal?: unknown } | null;
+    if (!res.ok) throw new ActionRefused(typeof body?.code === 'string' ? body.code : 'INTERNAL');
+    return body as { status: string; proposal: ActionProposal };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

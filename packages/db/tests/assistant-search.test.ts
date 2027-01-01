@@ -216,11 +216,12 @@ describe.skipIf(!up)('0110 assistant search and index queue', () => {
       expect(res.ok, fn).toBe(false);
       expect(res.errorMessage, fn).toMatch(/permission denied|not find the function|PGRST202/i);
     }
-    const manager = await signedInClient(SEED_STAFF.manager);
-    const res = await appRpc(manager, 'assistant_search', { p_query: 'drawer', p_embedding: null }).then(outcome);
+    // 0475: a manager searches too; the till does not.
+    const cashier = await signedInClient(SEED_STAFF.cashier);
+    const res = await appRpc(cashier, 'assistant_search', { p_query: 'drawer', p_embedding: null }).then(outcome);
     expect(res.ok).toBe(false);
     expect(res.errorMessage).toMatch(/FORBIDDEN/);
-    await manager.auth.signOut();
+    await cashier.auth.signOut();
   });
 
   describe.skipIf(!docker)('the trigger never fails the parent write (needs docker)', () => {

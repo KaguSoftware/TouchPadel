@@ -74,6 +74,11 @@ const EN = {
     title: 'Purchase to receive',
     body: () => 'Receive it in Stock ▸ Goods in on the operator.',
   },
+  // 0473: a receipt photographed on the phone. No supplier and no amount on a lock screen.
+  receipt_to_check: {
+    title: 'Receipt to check',
+    body: () => 'A supplier receipt is waiting in Stock ▸ Goods in on the operator.',
+  },
   // Role spec (2026-09-25, §2.21): eleven keys, no new kind or route. `title`
   // is the idea's name, the teaching's title or the request's title; `step`
   // is the item's or prepared ingredient's name on a recipe change.
@@ -175,6 +180,11 @@ const EN = {
   run_withdrawn: { title: 'Withdrawn', body: named },
   run_scheduled: { title: 'Scheduled', body: named },
   decision_waiting: { title: 'Still waiting on you', body: subject },
+  // 0476: a manager confirmed an action in the assistant. Who, never what or how much, on a lock screen.
+  assistant_action: {
+    title: 'Done with the assistant',
+    body: (v) => (v.name ? `${v.name} made a change with the assistant. The audit log says what.` : ''),
+  },
 } satisfies Record<string, StaffCopy>;
 
 export type StaffTitleKey = keyof typeof EN;
@@ -208,6 +218,10 @@ const AR: Record<StaffTitleKey, StaffCopy> = {
   purchase_to_receive: {
     title: 'مشتريات بانتظار الاستلام',
     body: () => 'يمكنك استلامها من المخزون ← استلام البضائع في تطبيق التشغيل.',
+  },
+  receipt_to_check: {
+    title: 'إيصال بانتظار المراجعة',
+    body: () => 'إيصال مورّد ينتظر المراجعة في المخزون ← استلام البضائع في تطبيق التشغيل.',
   },
   idea_submitted: { title: 'فكرة صنف جديد', body: (v) => pair(v.name, v.title) },
   idea_started: {
@@ -285,6 +299,10 @@ const AR: Record<StaffTitleKey, StaffCopy> = {
   run_withdrawn: { title: 'سُحب', body: named },
   run_scheduled: { title: 'تمت الجدولة', body: named },
   decision_waiting: { title: 'ما زال بانتظارك', body: subject },
+  assistant_action: {
+    title: 'تغيير عبر المساعد',
+    body: (v) => (v.name ? `نُفّذ تغيير عبر المساعد من حساب ${v.name}. التفاصيل في سجل التدقيق.` : ''),
+  },
 };
 
 export const STAFF_STRINGS: Record<Lang, Record<StaffTitleKey, StaffCopy>> = { en: EN, ar: AR };

@@ -431,8 +431,8 @@ const MONITORING: NavItem = { to: '/monitoring', labelKey: 'monitoring', icon: '
  * Management's own rail, above the section buttons. The owner's is Overview
  * (the panel, with "Needs you" and the live floor on top since 2026-10-17,
  * when the owner's Floor now page folded into it), Analytics and the assistant,
- * which read across every section. The manager can open none of those three
- * and gets Today instead: the landing screen of what needs them now.
+ * which read across every section. The manager gets Today, the landing screen
+ * of what needs them now, in place of the first two, and the assistant (0475).
  */
 const MANAGEMENT_PRIMARY: readonly NavItem[] = [
   { to: '/panel', labelKey: 'panel', icon: 'dashboard' },

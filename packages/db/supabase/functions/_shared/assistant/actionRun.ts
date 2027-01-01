@@ -43,6 +43,28 @@ export function confirmRefusal(p: ActionProposal, pin: string | null, now: numbe
   return null;
 }
 
+/** What a typed PIN is worth: null when it proved a manager's, else the refusal. */
+export type PinRefusal = 'PIN_INVALID' | 'PIN_LOCKED' | 'UPSTREAM';
+
+/**
+ * Prove the card's PIN before anything is claimed or run (0475). The money
+ * RPCs do not read `p_pin`: they take the single-use grant that
+ * app.verify_manager_pin mints in its own transaction (0115), as the pages
+ * do. Without this call every PIN card ended PIN_GRANT_REQUIRED. A wrong PIN
+ * leaves the card waiting, so it can be typed again; the lockout after five is
+ * the database's.
+ */
+export async function provePin(pin: string, rpc: ActionRunDeps['rpc']): Promise<PinRefusal | null> {
+  let out: { data: unknown; error: RpcError | null };
+  try {
+    out = await rpc('verify_manager_pin', { p_pin: pin });
+  } catch {
+    return 'UPSTREAM';
+  }
+  if (out.error) return out.error.code === 'PIN_LOCKED' ? 'PIN_LOCKED' : 'UPSTREAM';
+  return typeof out.data === 'string' && out.data ? null : 'PIN_INVALID'; // it RETURNS null for a wrong PIN
+}
+
 /** The parameters that carry a PIN: filled from the card, never stored. */
 const PIN_PARAMS = new Set(['p_pin']);
 

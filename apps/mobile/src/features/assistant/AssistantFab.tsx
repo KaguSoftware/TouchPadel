@@ -1,10 +1,10 @@
 /**
  * The assistant, one tap from every staff screen: a round button over the
  * bottom-right corner (the bottom-left in Arabic). Every staff role gets it
- * (owner call 2026-10-16): the owner opens the paid assistant (or the free
- * one, if they picked it), everyone else the free assistant only, which finds
+ * (owner call 2026-10-16): the owner and a manager (0475) open the paid
+ * assistant (or the free one, if they picked it), everyone else the free assistant only, which finds
  * pages and explains how things work and reads no data; the edge functions
- * are the wall either way (`assistant-chat` is owner-only). It stays off the assistant's own screens and off every screen outside the
+ * are the wall either way (`assistant-chat` refuses everyone else). It stays off the assistant's own screens and off every screen outside the
  * staff area (sign-in, the guest tabs), where it would cover the work. The
  * main panel (`/staff`) carries it in its header instead (AssistantButton),
  * where the floating one sat over Sign out.
@@ -31,6 +31,7 @@ import { brand, radius, space, useTheme } from '../../theme';
 import { SparkIcon } from '../../components/icons';
 import { useStaffStatus } from '../staff/StaffStatusProvider';
 import { loadFreeMode } from './freeMode';
+import { hasPaidAssistant } from './paid';
 import { GlassAssistantButton } from './GlassAssistantButton';
 
 const SIZE = 56;
@@ -164,13 +165,13 @@ export function AssistantButton({
   const { t } = useLocale();
   const { fonts } = useTheme();
   const { status } = useStaffStatus();
-  const owner = status.kind === 'staff' && status.staff.role === 'owner';
-  // The owner's paid-or-free choice, read before the tap so the screen opens on it.
+  const paid = status.kind === 'staff' && hasPaidAssistant(status.staff);
+  // The paid-or-free choice, read before the tap so the screen opens on it.
   useEffect(() => {
-    if (owner) loadFreeMode();
-  }, [owner]);
+    if (paid) loadFreeMode();
+  }, [paid]);
   if (status.kind !== 'staff') return null;
-  const hint = owner ? t('staff.assistant.entry.hint') : t('staff.assistant.free.entryHint');
+  const hint = paid ? t('staff.assistant.entry.hint') : t('staff.assistant.free.entryHint');
   const open = () =>
     router.push(from ? { pathname: '/staff-assistant', params: { from } } : '/staff-assistant');
   if (glass) {

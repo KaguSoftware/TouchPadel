@@ -16,7 +16,7 @@ import { normaliseScopes } from '../../src/features/assistant/chat';
 import { usePullRefresh } from '../../src/lib/usePullRefresh';
 
 /**
- * The owner's earlier assistant chats, newest first. A row opens that chat on
+ * The person's own earlier assistant chats (the owner's, a manager's), newest first. A row opens that chat on
  * the assistant screen (`dismissTo` brings the existing screen forward with the
  * id rather than stacking a second one). Archiving stays on the desktop.
  */
@@ -137,7 +137,7 @@ function ChatsScreen() {
 
 export default function StaffAssistantChatsRoute() {
   return (
-    <RequireStaff page="staff-assistant-chats" roles={['owner']}>
+    <RequireStaff page="staff-assistant-chats" roles={['owner', 'manager']}>
       <ChatsScreen />
     </RequireStaff>
   );

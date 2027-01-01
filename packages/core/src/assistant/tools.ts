@@ -136,6 +136,8 @@ export interface ToolSpec {
   description: string;
   /** Where the same numbers appear in the operator app, or null. */
   route: string | null;
+  /** Only the owner reads it (0475): left out of a manager's tool list, and refused by the dispatcher. */
+  owner_only?: true;
   /**
    * The `app.*` function the dispatcher calls, or null when the tool is served
    * by the edge function itself (knowledge, meta, and `posthog`, which the
@@ -712,6 +714,7 @@ export const ASSISTANT_TOOLS: readonly ToolSpec[] = [
     description:
       'Wages for the pay months a range touches (at most 12), as the Wages page: salary, deductions, lateness penalties, bonuses, advances, net, paid, still to pay, statuses, paid from safe or bank, per branch and month and per person in name order. detail=true adds each person\'s deductions, lateness and advances with their notes. Never rank people by these figures.',
     route: '/wages',
+    owner_only: true,
     rpc: 'assistant_wages_summary',
     args: { ...RANGE, detail: { type: 'boolean', description: 'Also each person\'s deduction, lateness and advance lines (default false).' } },
     result: { rows_path: 'people', id_keys: ['staff_id'] },
@@ -1209,6 +1212,26 @@ export function toolsForScopes(scopes: readonly AssistantScope[]): readonly Tool
   // `howto` carries the meta tools; the knowledge tools are always callable so
   // the model can say where something is even in a money-only chat.
   return ASSISTANT_TOOLS.filter((t) => set.has(t.scope) || t.kind === 'knowledge' || t.kind === 'meta');
+}
+
+/**
+ * The tools a manager's chat is given (0475, Majed 2026-12-29): all but the
+ * wages, with "the owner" read as "the manager" where a description
+ * speaks of the person asking. The owner's list is untouched, so its cached
+ * prefix is too.
+ */
+export function toolsForManager(specs: readonly ToolSpec[] = ASSISTANT_TOOLS): readonly ToolSpec[] {
+  return specs
+    .filter((t) => !t.owner_only)
+    .map((t) => (ASKER_TOOLS.has(t.name) ? { ...t, description: managerWords(t.description), args: Object.fromEntries(Object.entries(t.args).map(([k, a]) => [k, { ...a, description: managerWords(a.description) }])) } : t));
+}
+
+/** The tools whose descriptions call the person asking "the owner". */
+const ASKER_TOOLS: ReadonlySet<string> = new Set(['propose_job', 'find_actions', 'lookup', 'propose_action']);
+
+/** "the owner" → "the manager", for text that means the person asking. */
+export function managerWords(text: string): string {
+  return text.replace(/\b([Tt])he owner\b/g, '$1he manager').replace('set a salary, ', '');
 }
 
 export function isToolAllowed(name: string, scopes: readonly AssistantScope[]): boolean {

@@ -96,9 +96,9 @@ function msg(lang: Lang, key: string, params: Record<string, unknown> = {}) {
 }
 
 describe('staff-push.json', () => {
-  it('lists the four staff kinds, fifty-two title keys and eight routes, each once', () => {
+  it('lists the four staff kinds, fifty-three title keys and eight routes, each once', () => {
     expect(staffPush.kinds).toEqual(['staff_task', 'staff_decide', 'staff_decided', 'staff_info']);
-    expect(staffPush.title_keys).toHaveLength(52);
+    expect(staffPush.title_keys).toHaveLength(54);
     expect(new Set(staffPush.title_keys).size).toBe(staffPush.title_keys.length);
     expect(staffPush.title_keys.slice(15, 26)).toEqual(ROLE_SPEC_KEYS);
     expect(staffPush.title_keys.slice(26, 37)).toEqual(WAVE5_KEYS);
@@ -111,6 +111,8 @@ describe('staff-push.json', () => {
       ...REWARD_KEYS,
       ...PLAN_KEYS,
       ...WATCH_KEYS,
+      'receipt_to_check',
+      'assistant_action',
     ]);
     expect(staffPush.routes).toEqual([
       'staff',
@@ -289,6 +291,8 @@ describe('staffMessage — the EN copy of §2.21', () => {
     ['run_withdrawn', { title: 'Rose latte' }, 'Withdrawn', iso('Rose latte')],
     ['run_scheduled', { title: 'Rose latte' }, 'Scheduled', iso('Rose latte')],
     ['decision_waiting', { step: STEP, title: 'Rose latte' }, 'Still waiting on you', `${iso('Price')}: ${iso('Rose latte')}`],
+    ['receipt_to_check', {}, 'Receipt to check', 'A supplier receipt is waiting in Stock ▸ Goods in on the operator.'],
+    ['assistant_action', { name: 'Rana' }, 'Done with the assistant', `${iso('Rana')} made a change with the assistant. The audit log says what.`],
   ];
 
   it('loyalty_gift without the manager’s name still says what happened', () => {

@@ -29,6 +29,7 @@ import { describe as mapDescribe, pageLookup } from './map.ts';
 import { buildChunkExtractPrompt, buildJobSystem, type Lang } from './prompt.ts';
 import { providerFromEnv, type Provider } from './provider.ts';
 import { checkScope, searchKindsFor } from './scopes.ts';
+import type { ActionAudience } from './actions.ts';
 import { ASSISTANT_TOOLS, LIST_ROW_CAP, rpcArgs, toolByName, validateToolInput, type AssistantScope, type ToolSpec } from './tools.ts';
 
 const POSTHOG_FN = 'analytics-posthog';
@@ -62,6 +63,9 @@ export interface DispatchCtx {
   resultRows?: number;
   /** The branch in scope (0228), or null for the default branch's settings. */
   venueScope?: string | null;
+  /** Who is asking (0475): a manager is offered a manager's tools and actions. Absent: the owner. `asOwner` is this person's own client either way. */
+  audience?: ActionAudience;
+  userId?: string;
   /** The turn's abort signal (the 50 s wall, or the re-check's time box), passed into every RPC and fetch (F1). */
   signal?: AbortSignal;
 }
@@ -370,6 +374,7 @@ export async function runProposeJob(ctx: DispatchCtx, provider: Provider, input:
     extract: typeof steps.extract === 'string' ? steps.extract : undefined,
     reduce: typeof steps.reduce === 'string' ? steps.reduce : undefined,
     aggregate_alternative: altCalls.length ? { calls: altCalls } : null,
+    ...(ctx.audience === 'manager' ? { audience: 'manager' as const } : {}),
     lang,
   };
 
@@ -423,7 +428,7 @@ export async function runProposeJob(ctx: DispatchCtx, provider: Provider, input:
     }
   }
 
-  const summary = `Job proposed: ${body.rows} rows in ${body.chunks} chunks; the owner sees the estimate and decides. Do not call tools for this question again.`;
+  const summary = `Job proposed: ${body.rows} rows in ${body.chunks} chunks; the ${ctx.audience ?? 'owner'} sees the estimate and decides. Do not call tools for this question again.`;
   return {
     cleaned: cleanedNotice(summary),
     isError: false,

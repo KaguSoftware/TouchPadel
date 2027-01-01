@@ -66,6 +66,7 @@ import { SK, fetchIngredients, fetchSuppliers, fetchUnfinishedCounts } from './s
 import { beingCounted, type StockLocation } from './storeLogic';
 import { decimalKeystroke } from './decimalInput';
 import { SupplierField } from './SupplierField';
+import { Doubles } from './receipts/ReceiptReview';
 import { NewProductFromPurchase } from './products/NewProductFromPurchase';
 import {
   deliveredWhen,
@@ -237,6 +238,9 @@ export function DriverPurchaseReceive({ purchaseId, onBack }: { purchaseId: stri
   /** A Mark checked that failed, shown under that line rather than beside a button it did not come from. */
   const [ackFailed, setAckFailed] = useState<{ lineId: string; error: unknown } | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
+  /** 0474: the manager said the receipt that looks like this purchase is another one. */
+  const [different, setDifferent] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   if (q.isPending) {
     return (
@@ -298,7 +302,10 @@ export function DriverPurchaseReceive({ purchaseId, onBack }: { purchaseId: stri
   const invalid = [...problems.values()].some((p) => p !== null);
   const shopLine = purchaseHasShopLine(stockLines, kindOf);
   const counted = beingCounted(countsQ.data, location);
-  const blockReason = switchedOff
+  const inStockAlready = purchase.doubles.length > 0;
+  const blockReason = inStockAlready && !different
+    ? tr('ws.supplies.purchase.receiveDisabled.double')
+    : switchedOff
     ? tr('ws.supplies.purchase.receiveDisabled.switchedOff')
     : invalid
       ? tr('ws.supplies.purchase.receiveDisabled.invalid')
@@ -374,6 +381,25 @@ export function DriverPurchaseReceive({ purchaseId, onBack }: { purchaseId: stri
     }
   }
 
+  /** The same shopping as a scanned receipt: every line is marked checked and nothing enters stock again. */
+  async function closeAsReceipt() {
+    if (!purchase) return;
+    setClosing(true);
+    setError(null);
+    try {
+      for (const l of pending) await appRpc('acknowledge_purchase_line', { p_line_id: l.id });
+      toast.ok(tr('ws.supplies.purchase.doubleClosed'));
+      refresh();
+      onBack();
+    } catch (e) {
+      // Lines already marked stay marked; the list is read again and the rest can be closed.
+      setError(e);
+      refresh();
+    } finally {
+      setClosing(false);
+    }
+  }
+
   const errorIsSwitchedOff = error instanceof AppRpcError && error.code === 'INGREDIENT_NOT_FOUND' && error.hint === 'lines';
 
   /** A line that is only marked checked: not stock, or stock switched off since it was bought. */
@@ -440,6 +466,23 @@ export function DriverPurchaseReceive({ purchaseId, onBack }: { purchaseId: stri
           ]}
         />
       </Panel>
+
+      {inStockAlready && (
+        <Doubles
+          items={purchase.doubles}
+          different={different}
+          onDifferent={setDifferent}
+          disabled={busy || closing}
+          differentLabel={tr('ws.supplies.purchase.doubleDifferent')}
+        >
+          {!different && (
+            <Button size="sm" icon="check" busy={closing} disabled={busy || ackBusy !== null} onClick={() => void closeAsReceipt()} data-testid="purchase.close-as-receipt">
+              {tr('ws.supplies.purchase.doubleClose')}
+            </Button>
+          )}
+          {stockLines.length === 0 && <ErrorText error={error} />}
+        </Doubles>
+      )}
 
       {stockLines.length > 0 && (
         <Panel title={tr('ws.supplies.purchase.stockTitle')}>
@@ -552,7 +595,7 @@ export function DriverPurchaseReceive({ purchaseId, onBack }: { purchaseId: stri
             <ErrorText error={error} />
           )}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button kind="primary" icon="box" busy={busy} disabled={Boolean(blockReason) || ackBusy !== null} disabledReason={blockReason} onClick={() => void receive()}>
+            <Button kind="primary" icon="box" busy={busy} disabled={Boolean(blockReason) || ackBusy !== null || closing} disabledReason={blockReason} onClick={() => void receive()}>
               {tr('ws.supplies.purchase.receiveBtn')}
             </Button>
           </div>

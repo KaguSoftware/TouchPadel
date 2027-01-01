@@ -17,6 +17,49 @@ is a line in that file.
 
 ## Migrations
 
+- **0472–0474 (2026-12-29, the scanned receipt and the safe; Majed: "it automatically adds and
+  deducts the price from the safe ... this feature must be very solid"):** `connect.ts` sends no
+  `temperature` (Haiku 5.5 answers 400 to any sampling setting, so no paper was ever read), leaves
+  16,000 output tokens (thinking counts toward them) and maps an account out of credit to
+  `NO_CREDIT`; `NO_CREDIT` and `NOT_CONFIGURED` give the paper back so its three readings are kept.
+  **0472 holds `confirm_receipt`** (0240 no longer; ten arguments, the six-argument one is dropped),
+  `receipt_detail` (0240 no longer), **`receive_delivery_internal`** (0389 no longer: source
+  `receipt` splits shop lines too) and **`stock_today`**. A caller that names `p_paid_from` (safe,
+  bank, later, already) accounts for every read line (`p_lines` or `p_not_stock`, else
+  `RECEIPT_LINES_LEFT`), books stock and one `main_cash_entries` row (source `receipt`, category
+  supplier) in one transaction, and is refused `RECEIPT_LOOKS_DOUBLE` without `p_accept_double`; a
+  caller that does not (an older station) books stock only and the receipt waits as owed. The safe
+  may go below zero here, as in `main_cash_pay` and unlike `main_cash_record_payment`. New
+  `pay_receipt`, `undo_receipt` (stock and payment back together: goods_in movements below zero,
+  reason `receipt_undo`, `deliveries.undone_at`; a report of deliveries must leave undone ones out)
+  and `receipts_booked`. 0473 added `receipt_to_check` to `notify_staff` (0476 holds it now); **0473 holds**
+  `receipt_store_reading` and `receipt_fail_reading` (0240 no longer): the managers are told once
+  that a phone receipt waits. Deploy send-push before 0473. **0474
+  holds `purchases_to_receive` and `acknowledge_purchase_line`** (0186 and 0166 no longer): a
+  driver's purchase whose receipt was scanned first carries `doubles`, and its lines may be
+  acknowledged so the same goods are not received twice. `tests/receipt-payment.test.ts`,
+  `apps/operator/src/features/stock/receipts/receiptLogic.test.ts`.
+- **0475–0476 (2026-12-29, the manager's assistant; Majed: "Most of the stuff that are operational,
+  we allow him fully. And then it would mention to the owner, and that is enough."):** a manager uses
+  the owner's assistant, actions included, within a manager's rights. **0475 holds
+  `assistant_run_tool`**, `assistant_costs_summary` and `assistant_history_figures` (0424 no longer),
+  `assistant_count` and the 0420–0421 list tools, `assistant_table_read`, `assistant_search`, the
+  chat functions (`assistant_set_scopes`, `_set_model`, `_models`, `_archive_conversation`,
+  `_job_cancel`, `_rate_message`, `_usage`; 0458, 0423, 0422 and 0324 no longer),
+  **`analytics_guard`** (0360 no longer), `reports_guard`, `marketing_overview` and **`set_staff_access`** (0447 no longer: + the `assistant`
+  area). `app.assistant_user()` is who may open it; the inner readers' guard is
+  `app.assistant_reader()`: the owner, or a manager while the transaction-local `app.assistant_read`
+  is on, which only the dispatcher and the counter set, so nothing opens outside the assistant. A new
+  tool function guards with `assistant_reader()` and holds a manager to `report_venues()` or
+  `visible_venue_ids()`; a new readable table is closed to a manager
+  (`ASSISTANT_OWNER_ONLY`) until `app.assistant_manager_scope` names it. The owner's alone: wages
+  (tool, audit rows, whose wage a safe row paid), owner-only files, the cap, the default model, pins.
+  Core `managerRefusal` says on the card what the RPC would refuse. **0476 holds `notify_staff`**
+  (0473 no longer; key `assistant_action`) and adds `app.assistant_action_done`, called by
+  `assistant-action` after a manager's card ran: one audit row and one push to the owners. That
+  function now also proves the card's PIN (`app.verify_manager_pin`) before it runs: refund, void and
+  points could not succeed from a card before. Deploy send-push before 0476.
+  `tests/assistant-manager.test.ts`.
 - **0471 (2027-01-01, tournament_plan_holds; Kemal: a plan whose date has passed stops asking, a
   waiting plan holds its courts and a plan turned down lets them go; 0470 is on another branch):**
   sending a tournament's plan or feasibility (submit hooks `protocol_submit_tournament_plan` /
@@ -47,7 +90,7 @@ is a line in that file.
   `mkt_bucket_trends`** (0369 no longer): each row carries its `list`, and last period is matched on
   list and bucket. A helper that looks a row up by name in concatenated lists has the same trap.
   `tests/marketing-insights.test.ts`.
-- **0465 (2026-12-30, report_speed; 0460–0464 are on `starting-changes`, 0466 on `fixes/2026-12-30`):** **0465 holds
+- **0465 (2026-12-30, report_speed; Majed's 0460–0464 became 0472–0476, 0466 on `fixes/2026-12-30`):** **0465 holds
   `cafe_net_lines`** (0095 no longer): the same query, now `language plpgsql` with
   `plan_cache_mode = force_custom_plan` and `#variable_conflict use_column`. As `language sql` it
   was planned for 10 bills whatever `p_tab_ids` held and joined bills to lines pair by pair, so
@@ -1218,7 +1261,7 @@ is a line in that file.
   `_shared/staff-push.json`; the guest kinds of open matches take their copy from
   `send-push/guestStrings.ts` and `_shared/guest-push.json`, not `STRINGS`.
   `tests/outbox-kinds.test.ts` holds the CHECK to the three lists. A new staff title key also
-  joins `app.notify_staff`'s `c_title_keys` (latest `0363`, 52 keys, which appended `step_passed`,
+  joins `app.notify_staff`'s `c_title_keys` (latest `0476`, 54 keys, which appended `assistant_action` after 0473's `receipt_to_check`, itself after 0363's `step_passed`,
   `decision_waiting`, `run_scheduled`, `run_done` and `run_withdrawn` after 0362's `plan_submitted`,
   `plan_approved` and `plan_changes`, themselves after 0333's `reward_unlocked` and the route
   `staff-rewards`, after 0323's `checklist_due` and `checklist_overdue`, themselves after 0322's `shop_price_changed`, itself after 0313's `screenshot_taken`, itself after 0308's `loyalty_gift` and 0261's `match_report_new`) in

@@ -71,6 +71,7 @@ export const AREA_ROLES = {
   suggestions: ['manager'],
   deductions: ['manager'],
   attendance: ['manager'],
+  assistant: ['manager'],
 } as const satisfies Record<AccessArea, readonly StaffRole[]>;
 
 const PROTOCOL_WORK = ['tasks', 'protocols'] as const;

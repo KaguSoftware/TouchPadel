@@ -11,7 +11,7 @@
  *     a system-only range has no history.
  *   * costs_summary: no cash result over old-till days (old_till_revenue_iqd
  *     says how much), one over a November range with a cost planted.
- *   * cafe_history: the old till's page RPC through the dispatcher, owner only.
+ *   * cafe_history: the old till's page RPC through the dispatcher; a manager reads the same (0475).
  *
  * ONE rolled-back psql transaction (tests/psql-scenario.ts). Each history and
  * panel pair is read in ONE statement, so both see the same snapshot while
@@ -168,13 +168,12 @@ describe.skipIf(!up || !docker)('0424 assistant figures and the old café till',
     expect(nov.note ?? '').not.toMatch(/old café till/);
   });
 
-  it('cafe_history: the old till\'s products through the dispatcher, owner only', () => {
+  it('cafe_history: the old till\'s products through the dispatcher, the same for a manager (0475)', () => {
     const res = ok<{ data: { totals: { days: number; net: number }; months: unknown[]; products: unknown[] }; row_count: number }>('ch_owner');
     expect(Number(res.data.totals.net)).toBe(Number(ok<{ net: number }>('t_july').net));
     expect(res.data.months).toHaveLength(1);
     expect(res.row_count).toBe(res.data.products.length);
     expect(res.row_count).toBeGreaterThan(0);
-    expect(r.ch_mgr?.ok).toBe(false);
-    expect(r.ch_mgr?.code).toMatch(/FORBIDDEN/);
+    expect(ok<typeof res>('ch_mgr').data).toEqual(res.data);
   });
 });

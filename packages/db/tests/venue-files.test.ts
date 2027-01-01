@@ -207,7 +207,7 @@ describe.skipIf(!up)('venue_files', () => {
     expect((await appRpc(owner, 'venue_file_delete', { p_id: owners.id })).error).toBeNull();
   });
 
-  it('the assistant reads files through the wall, owner only', async (ctx) => {
+  it('the assistant reads files through the wall: a manager’s without the owner-only ones (0475)', async (ctx) => {
     if (!storageUp) ctx.skip();
     const f = await addFile(manager, { p_name: 'Water supplier price list.pdf', p_note: 'prices from October' });
     const listed = await appRpc(owner, 'assistant_run_tool', { p_tool: 'assistant_files_list', p_args: { p_query: 'water' } });
@@ -222,8 +222,22 @@ describe.skipIf(!up)('venue_files', () => {
 
     const missing = await appRpc(owner, 'assistant_run_tool', { p_tool: 'assistant_file_get', p_args: { p_file_id: NIL } });
     expect(missing.error?.message).toMatch(/FILE_NOT_FOUND/);
-    expect((await appRpc(manager, 'assistant_run_tool', { p_tool: 'assistant_files_list', p_args: {} })).error?.message).toMatch(/FORBIDDEN/);
+
+    const secret = await addFile(owner, { p_name: 'Water supplier owner terms.pdf', p_owner_only: true });
+    const ids = async (c: SupabaseClient) => {
+      const r = await appRpc(c, 'assistant_run_tool', { p_tool: 'assistant_files_list', p_args: { p_query: 'water supplier' } });
+      expect(r.error, r.error?.message).toBeNull();
+      return (r.data as { data: { files: Array<{ id: string }> } }).data.files.map((x) => x.id);
+    };
+    expect(await ids(owner)).toEqual(expect.arrayContaining([f.id, secret.id]));
+    const managers = await ids(manager);
+    expect(managers).toContain(f.id);
+    expect(managers).not.toContain(secret.id);
+    const hidden = await appRpc(manager, 'assistant_run_tool', { p_tool: 'assistant_file_get', p_args: { p_file_id: secret.id } });
+    expect(hidden.error?.message).toMatch(/FILE_NOT_FOUND/);
+    // Only through the wall, and nobody below a manager.
     expect((await appRpc(manager, 'assistant_files_list', {})).error?.message).toMatch(/FORBIDDEN/);
+    expect((await appRpc(cashier, 'assistant_run_tool', { p_tool: 'assistant_files_list', p_args: {} })).error?.message).toMatch(/FORBIDDEN/);
   });
 
   it('keeps no client grant on the table', async () => {

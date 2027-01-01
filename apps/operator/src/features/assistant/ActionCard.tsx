@@ -1,16 +1,17 @@
 /**
  * An action the assistant proposed (Majed 2026-12-17: the assistant does the
- * owner's errands, every one confirmed first). The card lists exactly what
+ * owner's errands, every one confirmed first; a manager's too since 0475). The card lists exactly what
  * will change, read by the server from the records themselves; nothing runs
- * until Confirm, which calls assistant-action and runs the steps as the owner
- * through the same RPCs the pages call. A PIN card (a refund, a void) takes
- * the owner's PIN here; it goes to the server once and is never kept.
+ * until Confirm, which calls assistant-action and runs the steps as
+ * whoever pressed, through the same RPCs the pages call. A PIN card (a refund,
+ * a void) takes their PIN here; it goes to the server once and is never kept.
  */
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ActionProposal } from '@touch/core/assistant/actions';
 import { useLocale } from '../../lib/i18n';
 import { Button, inputStyle } from '../../components/ui';
+import { digitsOnly } from '../../components/inputs';
 import { errorToMessageKey, errorCodeToMessageKey } from '../../lib/errors';
 import { QK, decideAction } from './api';
 import { cardView, pinOk, statusKey } from './actionCardLogic';
@@ -35,7 +36,8 @@ export function ActionCard({ messageId, conversationId, proposal }: { messageId:
       setPin('');
       // What changed may be on any page; the chat's own rows first.
       if (conversationId) void qc.invalidateQueries({ queryKey: QK.messages(conversationId) });
-      if (decision === 'confirm' && res.status === 'done') void qc.invalidateQueries();
+      // A run that stopped half-way changed something too.
+      if (decision === 'confirm') void qc.invalidateQueries();
     } catch (e) {
       setError(e);
       if (conversationId) void qc.invalidateQueries({ queryKey: QK.messages(conversationId) });
@@ -104,7 +106,7 @@ export function ActionCard({ messageId, conversationId, proposal }: { messageId:
                 inputMode="numeric"
                 autoComplete="off"
                 value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                onChange={(e) => setPin(digitsOnly(e.target.value).slice(0, 12))}
                 style={inputStyle}
               />
             </label>

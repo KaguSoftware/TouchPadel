@@ -1,8 +1,9 @@
 /**
  * 0108–0112 — who may touch the assistant's tables and RPCs.
  *
- * Owner-only, by decision 5. Guest (anonymous session), cashier and manager
- * see RLS silence on the four tables and FORBIDDEN from every granted RPC;
+ * Owner-only by decision 5, until 0475 gave a manager the assistant too, over
+ * their own chats. Guest (anonymous session) and cashier get FORBIDDEN from
+ * every granted RPC; they and a manager see RLS silence on the owner's rows;
  * the owner reads, inserts a conversation, archives it, sets scopes, and may
  * call each granted function. Messages and calls have no update/delete grant
  * for anyone; jobs are written by the service role only. Since 0329 messages
@@ -29,18 +30,18 @@ const NIL = '00000000-0000-4000-8000-000000000000';
 const TABLES = ['assistant_conversations', 'assistant_messages', 'assistant_calls', 'assistant_jobs'] as const;
 
 /** Every function 0108–0112 grants to authenticated, with owner-safe arguments. */
-const GRANTED: { name: string; args: Record<string, unknown>; ownerOk: RegExp | null }[] = [
+const GRANTED: { name: string; args: Record<string, unknown>; ownerOk: RegExp | null; ownerOnly?: true }[] = [
   { name: 'assistant_archive_conversation', args: { p_id: NIL }, ownerOk: /CONVERSATION_NOT_FOUND/ },
   { name: 'assistant_set_scopes', args: { p_id: NIL, p_scopes: ['howto'] }, ownerOk: /CONVERSATION_NOT_FOUND/ },
   { name: 'assistant_run_tool', args: { p_tool: 'list_staff', p_args: {} }, ownerOk: null },
   { name: 'assistant_count', args: { p_tool: 'list_staff', p_args: {} }, ownerOk: null },
   { name: 'assistant_search', args: { p_query: 'day close', p_embedding: null, p_kinds: null, p_limit: 3 }, ownerOk: null },
-  { name: 'llm_price_micros', args: { p_model: 'claude-opus-5', p_input: 1, p_cache_write: 0, p_cache_read: 0, p_output: 0 }, ownerOk: null },
+  { name: 'llm_price_micros', args: { p_model: 'claude-opus-5', p_input: 1, p_cache_write: 0, p_cache_read: 0, p_output: 0 }, ownerOk: null, ownerOnly: true },
   { name: 'assistant_usage', args: {}, ownerOk: null },
   { name: 'assistant_job_cancel', args: { p_id: NIL }, ownerOk: /JOB_NOT_FOUND/ },
 ];
 
-describe.skipIf(!up)('assistant tables and RPCs are owner-only', () => {
+describe.skipIf(!up)('assistant tables and RPCs: the owner, and a manager on their own chats (0475)', () => {
   let svc: SupabaseClient;
   let owner: SupabaseClient;
   let manager: SupabaseClient;
@@ -195,8 +196,9 @@ describe.skipIf(!up)('assistant tables and RPCs are owner-only', () => {
   // ── granted RPCs ──────────────────────────────────────────────────────────
 
   for (const fn of GRANTED) {
-    it(`app.${fn.name}: guest, cashier and manager get FORBIDDEN; the owner passes the guard`, async () => {
-      for (const [who, c] of [['guest', guest], ['cashier', cashier], ['manager', manager]] as const) {
+    it(`app.${fn.name}: ${fn.ownerOnly ? 'guest, cashier and manager' : 'guest and cashier'} get FORBIDDEN; the owner${fn.ownerOnly ? '' : ' and a manager'} passes the guard`, async () => {
+      const refused = [['guest', guest], ['cashier', cashier], ...(fn.ownerOnly ? [['manager', manager] as const] : [])] as const;
+      for (const [who, c] of refused) {
         const res = await appRpc(c, fn.name, fn.args).then(outcome);
         expect(res.ok, `${who} must not pass ${fn.name}`).toBe(false);
         expect(res.errorMessage, `${who} ${fn.name}`).toMatch(/FORBIDDEN/);

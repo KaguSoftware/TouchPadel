@@ -97,12 +97,12 @@ describe.skipIf(!up)('0109 assistant read-only wall', () => {
     expect(res.errorMessage).toMatch(/ASSISTANT_UNKNOWN_TOOL/);
   });
 
-  it('refuses everyone but the owner', async () => {
-    const manager = await signedInClient(SEED_STAFF.manager);
-    const res = await appRpc(manager, 'assistant_run_tool', { p_tool: 'list_staff', p_args: {} }).then(outcome);
+  it('refuses the till (a manager may since 0475)', async () => {
+    const cashier = await signedInClient(SEED_STAFF.cashier);
+    const res = await appRpc(cashier, 'assistant_run_tool', { p_tool: 'list_staff', p_args: {} }).then(outcome);
     expect(res.ok).toBe(false);
     expect(res.errorMessage).toMatch(/FORBIDDEN/);
-    await manager.auth.signOut();
+    await cashier.auth.signOut();
   });
 
   // ── every catalog name answers inside the read-only transaction ───────────

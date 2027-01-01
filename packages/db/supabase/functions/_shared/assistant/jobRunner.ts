@@ -592,7 +592,7 @@ export class Book {
     let turn: ProviderTurn;
     try {
       turn = await this.provider.stream({
-        system: buildReduceSystem(lang),
+        system: buildReduceSystem(lang, job.plan.audience === 'manager' ? 'manager' : 'owner'),
         tools: [],
         messages: [{ role: 'user', content: buildReducePrompt(job.plan, objects) }],
         maxTokens: REDUCE_MAX_TOKENS,

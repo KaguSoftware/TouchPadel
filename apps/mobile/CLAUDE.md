@@ -38,12 +38,16 @@ recordings for every staff role except the owner (`expo-screen-capture`: Android
 cannot block a screenshot, it blanks recordings and the app switcher) and reports each screenshot it
 hears of to `log_staff_screenshot` (0313) with the page from `usePathname()`, retried a few times
 without signal. The owner reads the list at `app/(staff)/staff-screenshots.tsx` (Today's "Screenshots" tile),
-the audit log's `staff.screenshot` rows through `audit_log_page`. The owner's assistant is a
+the audit log's `staff.screenshot` rows through `audit_log_page`. The assistant is a
 floating button (`src/features/assistant/AssistantFab.tsx`, drawn inside each screen by the
 `(staff)` Stack's `screenLayout` so it moves with the page's transition) on staff
 pages other than the assistant's own and Today, which carries the same button (`AssistantButton`)
 at the end of its greeting card, where the floating one covered Sign out (owner, 2026-10-09).
 Everything under `['assistant']` (its chats and usage) stays off disk (`src/lib/queryClient.ts`).
+The one with the club's data is the owner's and, since 0475, a manager's
+(`src/features/assistant/paid.ts`, the `assistant` access area); everyone else has the free one. An
+action it proposes is a card under the stored answer (`ActionCard.tsx`, logic shared with the
+operator in `@touch/core/assistant/actionCard`): nothing runs before Confirm.
 
 Rewards (Majed, 2026-10-10; migration 0332): the owner sets each waiter's, cashier's or manager's
 rewards (a number of orders placed in a business month, for an IQD bonus, a prize or both) at

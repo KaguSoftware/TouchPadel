@@ -1,5 +1,5 @@
 /**
- * `staff.assistant.*`: the owner's assistant on the phone (app/staff-assistant*.tsx, Today's
+ * `staff.assistant.*`: the owner's and a manager's assistant on the phone (app/staff-assistant*.tsx, Today's
  * highlighted entry). The desktop's words (`ws.owner.assistant.*`) are reused in meaning, shortened
  * for a thumb: the model and the spend sit behind the chat's settings sheet; no pinning or
  * re-check on the phone yet. Mirror every key
@@ -85,6 +85,26 @@ export const staffAssistantEn = {
     cutShort: 'This answer was cut short. Ask for the rest.',
     refused: 'The assistant declined to answer this.',
   },
+  /** A change the assistant prepared: nothing happens until Confirm (`ws.owner.assistant.action`). */
+  action: {
+    lead: 'Nothing changes until you confirm.',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    pinLabel: 'Your PIN',
+    riskMoney: 'Money',
+    riskFinal: 'Hard to undo',
+    status: {
+      proposed: 'Waiting for you',
+      running: 'Running',
+      done: 'Done',
+      failed: 'Not done',
+      cancelled: 'Cancelled',
+      expired: 'Expired',
+    },
+    done: 'Done. It is in the system now.',
+    failed: 'Stopped at step {step} of {total}.',
+    partial: 'The first {done} step(s) were done before it stopped.',
+  },
   /** The thumbs under a stored answer (0422). Icon-only: these are their accessibility labels. */
   feedback: {
     good: 'Good answer',
@@ -93,10 +113,10 @@ export const staffAssistantEn = {
   },
   errors: {
     AUTH_REQUIRED: 'Your session has ended. Sign in again to ask.',
-    FORBIDDEN: 'Only the owner can use the assistant.',
+    FORBIDDEN: 'This account cannot use this assistant.',
     NOT_CONFIGURED: 'No AI key is configured for this venue, so nothing was asked or billed.',
     LLM_DAILY_QUOTA: 'Today’s question limit is reached. It resets with the business day.',
-    LLM_MONTHLY_CAP: 'This month’s AI spending cap is reached. Raise it on the assistant’s Usage and limits page in the desktop app.',
+    LLM_MONTHLY_CAP: 'This month’s AI spending cap is reached. The owner can raise it on the assistant’s Usage and limits page in the desktop app.',
     RATE_LIMITED: 'The AI vendor is busy. Wait a moment and ask again.',
     UPSTREAM: 'The AI vendor did not answer. What was read is kept; ask again.',
     TIMEOUT: 'The answer took longer than 50 seconds and was stopped. What was read is kept.',
@@ -107,8 +127,8 @@ export const staffAssistantEn = {
     CONNECTION: 'The connection was lost before the answer finished. Ask again.',
   },
   /**
-   * The free assistant (owner call 2026-10-16; `assistant-free`): every staff role's only
-   * assistant, and the owner's when they pick "The free AI" in the chat's settings. It finds
+   * The free assistant (owner call 2026-10-16; `assistant-free`): every other staff role's only
+   * assistant, and the owner's or a manager's when they pick "The free AI" in the chat's settings. It finds
    * pages and explains how things work; it reads no data. `errors.minute` is counted
    * (`countPhrase`, the six Arabic forms).
    */
@@ -150,9 +170,9 @@ export const staffAssistantEn = {
     },
   },
   /**
-   * What every role but the owner sees in place of `free.*`: the same assistant under the name
+   * What every role but the owner and managers sees in place of `free.*`: the same assistant under the name
    * "Touch AI", with no word of free or paid (owner call 2026-11-05: only the owner is to know
-   * there is a paid one). Shared pieces (starters, thinking, errors.minute) stay in `free.*`.
+   * there is a paid one; managers have it too since 2026-12-29). Shared pieces (starters, thinking, errors.minute) stay in `free.*`.
    */
   touch: {
     title: 'Touch AI',
@@ -184,7 +204,7 @@ export const staffAssistantEn = {
   aiNotice: {
     title: 'Before you ask',
     body: 'Answers here are written by AI and can be wrong: check anything important.',
-    data: 'What you type is sent to an outside AI provider to write the answer. The owner’s assistant also sends the business figures it reads. The Privacy Policy names the provider.',
+    data: 'What you type is sent to an outside AI provider to write the answer. The owner’s and managers’ assistant also sends the business figures it reads. The Privacy Policy names the provider.',
     accept: 'I understand, continue',
     later: 'Not now',
   },

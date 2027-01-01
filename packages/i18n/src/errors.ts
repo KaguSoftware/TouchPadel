@@ -341,6 +341,12 @@ export const ERROR_CODE_KEYS = {
   RECEIPT_NOT_FOUND: 'op.errors.RECEIPT_NOT_FOUND',
   RECEIPT_ALREADY_DONE: 'op.errors.RECEIPT_ALREADY_DONE',
   RECEIPT_BUSY: 'op.errors.RECEIPT_BUSY',
+  // 0472: the receipt's payment, and taking a receipt back.
+  RECEIPT_LINES_LEFT: 'op.errors.RECEIPT_LINES_LEFT',
+  RECEIPT_LOOKS_DOUBLE: 'op.errors.RECEIPT_LOOKS_DOUBLE',
+  RECEIPT_NOT_BOOKED: 'op.errors.RECEIPT_NOT_BOOKED',
+  RECEIPT_ALREADY_PAID: 'op.errors.RECEIPT_ALREADY_PAID',
+  RECEIPT_COUNTED_SINCE: 'op.errors.RECEIPT_COUNTED_SINCE',
   // 0239: the till's scanned orders.
   SLIP_NOT_FOUND: 'op.errors.SLIP_NOT_FOUND',
   SLIP_ALREADY_DONE: 'op.errors.SLIP_ALREADY_DONE',
@@ -773,6 +779,8 @@ export const ERROR_CODE_KEYS = {
   // 0422: rating an answer (assistant_rate_message).
   ASSISTANT_MESSAGE_NOT_FOUND: 'op.errors.ASSISTANT_MESSAGE_NOT_FOUND',
   ASSISTANT_NOT_RATEABLE: 'op.errors.ASSISTANT_NOT_RATEABLE',
+  // 0475: a manager's assistant asked for what only the owner reads (pay).
+  ASSISTANT_OWNER_ONLY: 'op.errors.ASSISTANT_OWNER_ONLY',
   CONVERSATION_NOT_FOUND: 'op.errors.CONVERSATION_NOT_FOUND',
   JOB_NOT_FOUND: 'op.errors.JOB_NOT_FOUND',
   // 0423: assistant-job resume refuses when the rows moved under a paused job.

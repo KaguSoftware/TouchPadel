@@ -1,7 +1,7 @@
 /**
  * `useAssistantMode()`: the paid assistant or the free AI for the signed-in
  * person (mode.ts). `canUsePaid` is the /assistant route's own check, so the
- * owner (and only who that route admits) may switch; everyone else is free,
+ * owner and a manager (who that route admits) may switch; everyone else is free,
  * always, and `setMode` does nothing for them.
  */
 import { useCallback, useSyncExternalStore } from 'react';

@@ -114,7 +114,7 @@ export interface FreeThreadProps {
   testID: string;
   /** The staff page the person came from, or null. */
   from: string | null;
-  /** The owner only: back to the paid assistant. */
+  /** The owner and a manager only (paid.ts): back to the paid assistant. */
   onUsePaid?: () => void;
 }
 
@@ -124,9 +124,8 @@ export function FreeThread({ testID, from, onUsePaid }: FreeThreadProps) {
   const insets = useSafeAreaInsets();
   const { status } = useStaffStatus();
   const who = status.kind === 'staff' ? status.staff : null;
-  const role = who?.role ?? null;
-  // Only the owner is told there is a free AI beside a paid one; everyone else has "Touch AI".
-  const ns = role === 'owner' ? 'free' : 'touch';
+  // Only who has the paid one is told there is a free AI beside it; everyone else has "Touch AI".
+  const ns = onUsePaid ? 'free' : 'touch';
   const lang = locale === 'ar' ? 'ar' : 'en';
   const pages = useMemo(() => (who ? freePages(who, (key) => t(key)) : []), [who, t]);
   const chat = useFreeChat({ route: from, lang, pages });

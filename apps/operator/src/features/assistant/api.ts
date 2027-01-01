@@ -1,5 +1,5 @@
 /**
- * The owner assistant's data layer (contracts §Lane D).
+ * The assistant's data layer, the owner's and a manager's (contracts §Lane D).
  *
  *  - Reads go straight through `supabase.from('assistant_*')` under RLS.
  *  - Scope changes and archiving are `app.*` RPCs.
@@ -156,6 +156,8 @@ export interface UsageReport {
 export const QK = {
   conversations: ['assistant', 'conversations'] as const,
   archivedConversations: ['assistant', 'conversations', 'archived'] as const,
+  /** Every chat the caller may read, for the costs page: the owner's includes the managers'. */
+  allConversations: ['assistant', 'conversations', 'all'] as const,
   conversation: (id: string) => ['assistant', 'conversation', id] as const,
   /** Pack sizes for every scope over one range (the dry-run call). */
   start: (scopes: string, model: string) => ['assistant', 'start', scopes, model] as const,
@@ -225,7 +227,30 @@ export async function assistantRpc<T>(fn: AssistantRpcName, args: Record<string,
 // Fetchers
 // ---------------------------------------------------------------------------
 
+/**
+ * The person's own chats, newest first. Always asked by person (0475): the
+ * owner may read a manager's chats under RLS, and their own list must not fill
+ * with them. The server's session names the person, never a caller's argument.
+ */
+async function myId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id ?? '';
+}
+
 export async function fetchConversations(): Promise<ConversationRow[]> {
+  const data = await rows(
+    table<ConversationRow>('assistant_conversations')
+      .select('id, owner_id, title, scopes, range, model, tokens, created_at, updated_at, archived_at')
+      .eq('owner_id', await myId())
+      .is('archived_at', null)
+      .order('updated_at', { ascending: false })
+      .limit(200),
+  );
+  return data ?? [];
+}
+
+/** Every chat the caller may read (the costs page): not the list a person works from. */
+export async function fetchAllConversations(): Promise<ConversationRow[]> {
   const data = await rows(
     table<ConversationRow>('assistant_conversations')
       .select('id, owner_id, title, scopes, range, model, tokens, created_at, updated_at, archived_at')
@@ -236,11 +261,12 @@ export async function fetchConversations(): Promise<ConversationRow[]> {
   return data ?? [];
 }
 
-/** The owner's archived chats, newest first (the chat list's "Archived", 2026-10-20). Read-only: nothing restores one yet. */
+/** The person's archived chats, newest first (the chat list's "Archived", 2026-10-20). Read-only: nothing restores one yet. */
 export async function fetchArchivedConversations(): Promise<ConversationRow[]> {
   const data = await rows(
     table<ConversationRow>('assistant_conversations')
       .select('id, owner_id, title, scopes, range, model, tokens, created_at, updated_at, archived_at')
+      .eq('owner_id', await myId())
       .not('archived_at', 'is', null)
       .order('archived_at', { ascending: false })
       .limit(200),
@@ -342,10 +368,11 @@ export function acceptJob(jobId: string, mode: JobMode): Promise<unknown> {
 }
 
 /**
- * The owner's press on an action card (assistant-action, 2026-12-17): Confirm
- * runs the card's steps as the owner, Cancel closes it. Answers the card as
+ * A press on an action card (assistant-action, 2026-12-17; a manager's too
+ * since 0475): Confirm runs the card's steps as the person who pressed, Cancel closes it. Answers the card as
  * stored after the press. 409 ACTION_NOT_PENDING when another press won,
- * ACTION_EXPIRED after a day, 400 PIN_REQUIRED without a PIN on a PIN card.
+ * ACTION_EXPIRED after a day, 400 PIN_REQUIRED without a PIN on a PIN card,
+ * 400 PIN_INVALID for a wrong one (the card keeps waiting).
  */
 export function decideAction(
   messageId: string,

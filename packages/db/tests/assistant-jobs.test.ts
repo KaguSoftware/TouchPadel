@@ -143,13 +143,18 @@ describe.skipIf(!up)('0112 assistant jobs', () => {
     }
   });
 
-  it('cancel is owner-only; transition is service-role only', async () => {
+  it('cancel answers only for a manager’s own chats (0475) and never the till; transition is service-role only', async () => {
     const id = await newJob();
     const manager = await signedInClient(SEED_STAFF.manager);
     const denied = await appRpc(manager, 'assistant_job_cancel', { p_id: id }).then(outcome);
     expect(denied.ok).toBe(false);
-    expect(denied.errorMessage).toMatch(/FORBIDDEN/);
+    expect(denied.errorMessage).toMatch(/JOB_NOT_FOUND/);
     await manager.auth.signOut();
+    const cashier = await signedInClient(SEED_STAFF.cashier);
+    const till = await appRpc(cashier, 'assistant_job_cancel', { p_id: id }).then(outcome);
+    expect(till.ok).toBe(false);
+    expect(till.errorMessage).toMatch(/FORBIDDEN/);
+    await cashier.auth.signOut();
 
     const res = await appRpc(owner, 'assistant_job_transition', { p_id: id, p_status: 'accepted' }).then(outcome);
     expect(res.ok).toBe(false);

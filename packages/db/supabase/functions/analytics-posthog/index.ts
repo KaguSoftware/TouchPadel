@@ -589,7 +589,8 @@ Deno.serve(handle('analytics-posthog', async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
 
   const service = createServiceClient();
-  const auth = await requireStaffRole(req, service, ['owner']);
+  // A manager reads it through the assistant's posthog tool (0475).
+  const auth = await requireStaffRole(req, service, ['owner', 'manager'], { areas: ['assistant'] });
   if (auth instanceof Response) return auth;
 
   const read = await readJsonBody(req, {

@@ -69,6 +69,7 @@ export const opErrorsCodesAr: DeepMessages<typeof opErrorsCodesEn> = {
   CONVERSATION_NOT_FOUND: 'لم تعد هذه المحادثة موجودة. يُرجى تحديث الصفحة.',
   ASSISTANT_MESSAGE_NOT_FOUND: 'لم تعد هذه الإجابة موجودة. يُرجى تحديث المحادثة.',
   ASSISTANT_NOT_RATEABLE: 'لا يمكن تقييم إلا إجابة مكتملة في المحادثة.',
+  ASSISTANT_OWNER_ONLY: 'هذا متاح للمالك وحده، ولم يقرأه المساعد.',
   JOB_NOT_FOUND: 'لم تعد هذه المهمة موجودة. يُرجى تحديث الصفحة.',
   JOB_DATA_CHANGED: 'تغيّرت السجلات منذ توقف المهمة، فلم تعد الأجزاء المقروءة تطابقها. يُرجى إلغاء المهمة ثم طرح السؤال مرة أخرى.',
   ACTION_NOT_PENDING: 'تم تأكيد هذه البطاقة أو إلغاؤها مسبقًا.',

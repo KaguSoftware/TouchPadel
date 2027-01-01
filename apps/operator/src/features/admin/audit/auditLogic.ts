@@ -360,6 +360,8 @@ export const ACTION_KEYS = [
   'analytics.insight.unreject',
   'analytics.insights.save',
   'analytics.patterns.save',
+  // 0476: what a manager had the assistant do.
+  'assistant.action',
   'checklist.template.save',
   'courts.create',
   'courts.delete',
@@ -547,6 +549,7 @@ export const ACTION_KEYS = [
 export const FAMILY_KEYS = [
   'account',
   'analytics',
+  'assistant',
   'checklist',
   'courts',
   'customer',

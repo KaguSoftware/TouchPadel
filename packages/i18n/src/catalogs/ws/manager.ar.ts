@@ -1000,6 +1000,7 @@ export const managerAr: DeepMessages<typeof managerEn> = {
     families: {
       account: 'حسابات الضيوف',
       analytics: 'التحليلات',
+      assistant: 'المساعد',
       courts: 'الملاعب',
       customer: 'الزبائن',
       day: 'يوم العمل',
@@ -1035,6 +1036,7 @@ export const managerAr: DeepMessages<typeof managerEn> = {
       analyticsInsightUnreject: 'استُعيد استنتاج تحليلي',
       analyticsInsightsSave: 'حُفظت الاستنتاجات التحليلية',
       analyticsPatternsSave: 'حُفظت الأنماط التحليلية',
+      assistantAction: 'نُفّذ عبر المساعد',
       courtsCreate: 'أُضيف ملعب',
       courtsDelete: 'أُزيل ملعب',
       courtsReorder: 'أُعيد ترتيب الملاعب',

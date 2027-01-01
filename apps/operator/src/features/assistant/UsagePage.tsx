@@ -11,12 +11,13 @@ import { useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { VENUE_TZ, formatDate, formatMonthYear, formatNumber } from '@touch/i18n';
 import { useLocale } from '../../lib/i18n';
+import { useAuth } from '../../lib/auth';
 import { QK as SHARED_QK, fetchVenueSettings } from '../../lib/queries';
 import { useToast } from '../../components/toast';
 import { AsyncStateWrapper, DataTable, PageHeader, Panel, ViewMore, asyncStatus, useListCap, type Column } from '../../components/kit';
 import { Button, ErrorText, Field, Modal, inputStyle } from '../../components/ui';
 import { TOKEN_KINDS, formatTokens, formatUsd, isBlendedFallback, type PricingRates } from '../../lib/assistantPricing';
-import { QK, fetchConversations, fetchModels, fetchUsage, setDefaultModel, setMonthlyCap, type UsageDay } from './api';
+import { QK, fetchAllConversations, fetchModels, fetchUsage, setDefaultModel, setMonthlyCap, type UsageDay } from './api';
 import { capInputValue, parseCapUsd } from './capLogic';
 import { currentYm, monthBounds } from './usageDates';
 import { ModelChoice, ModelError } from './ModelSwitch';
@@ -24,6 +25,10 @@ import { ModelChoice, ModelError } from './ModelSwitch';
 const iso = (s: string) => `⁨${s}⁩`;
 
 export function UsagePageScreen() {
+  // The cap and the default model are the owner's to set (assistant_set_monthly_cap,
+  // assistant_set_default_model); a manager reads what was spent (0475).
+  const { staff } = useAuth();
+  const isOwner = staff?.role === 'owner';
   const { tr, locale } = useLocale();
   const toast = useToast();
   const qc = useQueryClient();
@@ -38,7 +43,7 @@ export function UsagePageScreen() {
 
   const q = useQuery({ queryKey: QK.usage(bounds.from, bounds.to), queryFn: () => fetchUsage(bounds.from, bounds.to) });
   // Which models were used: the conversations carry the model in `tokens`.
-  const convs = useQuery({ queryKey: QK.conversations, queryFn: fetchConversations, staleTime: 60_000 });
+  const convs = useQuery({ queryKey: QK.allConversations, queryFn: fetchAllConversations, staleTime: 60_000 });
 
   const days = useMemo(() => (q.data?.days ?? []).slice().sort((a, b) => (a.usage_date < b.usage_date ? 1 : -1)), [q.data]);
   // Owner's rule (2026-10-08): the newest three days, then "View more". The totals row reads every day.
@@ -163,9 +168,11 @@ export function UsagePageScreen() {
         <Panel
           title={tr('ws.owner.assistant.usage.cap')}
           actions={
-            <Button size="sm" kind="soft" icon="sliders" onClick={() => setCapOpen(true)}>
-              {tr('ws.owner.assistant.usage.capEdit')}
-            </Button>
+            isOwner ? (
+              <Button size="sm" kind="soft" icon="sliders" onClick={() => setCapOpen(true)}>
+                {tr('ws.owner.assistant.usage.capEdit')}
+              </Button>
+            ) : undefined
           }
         >
           <div style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
@@ -184,30 +191,32 @@ export function UsagePageScreen() {
         </Panel>
       )}
 
-      <Panel title={tr('ws.owner.assistant.model.defaultTitle')}>
-        <div data-default-model="" style={{ display: 'grid', gap: 'var(--tp-sp-2)' }}>
-          <p id={defaultLeadId} style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)', margin: 0 }}>
-            {tr('ws.owner.assistant.model.defaultLead')}
-          </p>
-          {modelsQ.isLoading && <p style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)', margin: 0 }}>{tr('ws.owner.assistant.model.loading')}</p>}
-          {modelsQ.isError && <ErrorText error={modelsQ.error} />}
-          {modelsQ.isSuccess && modelsQ.data.models.length === 0 && (
-            <p style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-warn-fg)', margin: 0 }}>{tr('ws.owner.assistant.model.none')}</p>
-          )}
-          {modelsQ.data && modelsQ.data.models.length > 0 && (
-            <ModelChoice
-              models={modelsQ.data.models}
-              value={modelsQ.data.default_model}
-              onChange={(next) => {
-                if (next && next !== modelsQ.data.default_model) saveDefault.mutate(next);
-              }}
-              disabled={saveDefault.isPending}
-              aria-describedby={defaultLeadId}
-            />
-          )}
-          {saveDefault.isError && <ModelError error={saveDefault.error} />}
-        </div>
-      </Panel>
+      {isOwner && (
+        <Panel title={tr('ws.owner.assistant.model.defaultTitle')}>
+          <div data-default-model="" style={{ display: 'grid', gap: 'var(--tp-sp-2)' }}>
+            <p id={defaultLeadId} style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)', margin: 0 }}>
+              {tr('ws.owner.assistant.model.defaultLead')}
+            </p>
+            {modelsQ.isLoading && <p style={{ fontSize: 'var(--tp-fs-xs)', color: 'var(--tp-muted-fg)', margin: 0 }}>{tr('ws.owner.assistant.model.loading')}</p>}
+            {modelsQ.isError && <ErrorText error={modelsQ.error} />}
+            {modelsQ.isSuccess && modelsQ.data.models.length === 0 && (
+              <p style={{ fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-warn-fg)', margin: 0 }}>{tr('ws.owner.assistant.model.none')}</p>
+            )}
+            {modelsQ.data && modelsQ.data.models.length > 0 && (
+              <ModelChoice
+                models={modelsQ.data.models}
+                value={modelsQ.data.default_model}
+                onChange={(next) => {
+                  if (next && next !== modelsQ.data.default_model) saveDefault.mutate(next);
+                }}
+                disabled={saveDefault.isPending}
+                aria-describedby={defaultLeadId}
+              />
+            )}
+            {saveDefault.isError && <ModelError error={saveDefault.error} />}
+          </div>
+        </Panel>
+      )}
 
       {q.data && (
         <Panel title={tr('ws.owner.assistant.usage.pricingTitle')}>
@@ -224,7 +233,7 @@ export function UsagePageScreen() {
         </Panel>
       )}
 
-      {capOpen && (
+      {isOwner && capOpen && (
         <CapDialog
           currentMicros={capMicros}
           monthSpentMicros={cap?.month_cost_micros ?? 0}

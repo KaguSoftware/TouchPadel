@@ -67,6 +67,7 @@ export interface ReceiptReader {
  * Why a read failed. Stored as supplier_receipts.error_code.
  *
  *   NOT_CONFIGURED  the key or model was refused (HTTP 401/403): fix the secret
+ *   NO_CREDIT       the vendor account is out of credit: top it up, nothing to fix here
  *   RATE_LIMITED    the vendor said slow down (HTTP 429)
  *   UPSTREAM        any other HTTP or network error
  *   TIMEOUT         the call was aborted (input.signal)
@@ -75,6 +76,7 @@ export interface ReceiptReader {
  */
 export type ReceiptReaderErrorCode =
   | 'NOT_CONFIGURED'
+  | 'NO_CREDIT'
   | 'RATE_LIMITED'
   | 'UPSTREAM'
   | 'TIMEOUT'

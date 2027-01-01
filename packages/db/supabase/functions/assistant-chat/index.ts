@@ -1,5 +1,5 @@
 /**
- * assistant-chat — one owner message, streamed (plan §4.1, contracts
+ * assistant-chat — one message of the owner's, or a manager's (0475), streamed (plan §4.1, contracts
  * "assistant-chat/index.ts"). This file is the request: parsing, the owner
  * check and every refusal before the stream, then the stream's orchestration.
  * The work lives in _shared/assistant/: runners.ts (the tools, as the owner),
@@ -15,6 +15,12 @@
  *          400 INVALID_REQUEST · 401 AUTH_REQUIRED · 403 FORBIDDEN · 404 NOT_FOUND ·
  *          429 LLM_DAILY_QUOTA / LLM_MONTHLY_CAP · 503 NOT_CONFIGURED. `dry_run` answers
  *          JSON { packs: [], start: { tokens, exact, model } | null, scopes, range }.
+ *
+ * A manager (0475, Majed 2026-12-29) gets the same chat within a manager's rights: the prompt
+ * and tool list read for a manager (prompt.ts, tools.ts toolsForManager), a manager's actions
+ * (actions.ts managerRefusal), and every read through the same dispatcher under their own JWT,
+ * which holds them to their branches and refuses what is the owner's. `owner` in the names
+ * below is whoever is asking.
  *
  * The door (plan §11.0, tests/assistant-clean-door.test.ts): rows become a tool result
  * only through clean.ts; provider.ts is the only SDK importer. Two clients (§7.1):
@@ -78,9 +84,10 @@ import {
   type ProviderCapabilities,
   type ProviderMessage,
 } from '../_shared/assistant/provider.ts';
+import type { ActionAudience } from '../_shared/assistant/actions.ts';
 import { defaultRange, isRange, localDate, normaliseScopes, type DateRange } from '../_shared/assistant/scopes.ts';
 import { SSE_HEADERS, sseStream, type AssistantEvent } from '../_shared/assistant/sse.ts';
-import { toolByName, toolsForScopes, wireTools, type AssistantScope, type ToolSpec, type WireTool } from '../_shared/assistant/tools.ts';
+import { ASSISTANT_TOOLS, toolByName, toolsForManager, toolsForScopes, wireTools, type AssistantScope, type ToolSpec, type WireTool } from '../_shared/assistant/tools.ts';
 import { runFileRead, runKnowledgeOrMeta, runPosthog, runProposeJob, runRpcTool, runSearch, runStoredTool, type DispatchCtx } from '../_shared/assistant/runners.ts';
 import { latestAnswer, readConversation, readTail, recheckReads, reuseReads, tailToMessages, venueModels, venueTimezone, type ConvRow } from '../_shared/assistant/reads.ts';
 import { gateSigner, insertMessage, NOT_SAVED_CODE, persistTurn, webSearchPricer } from '../_shared/assistant/persist.ts';
@@ -173,11 +180,12 @@ function ownerClient(req: Request, venueScope: string | null = null): SupabaseCl
  * tools this chat's scopes allow, none deferred. The dry run measures this same
  * pair, so the number beside the checkboxes is the prompt that is sent.
  */
-function turnPrefix(caps: ProviderCapabilities, scopes: readonly AssistantScope[], lang: Lang): { system: string; tools: WireTool[] } {
-  const system = buildSystem({ compactMap: caps.compactMap ? compactText() : '', lang });
+function turnPrefix(caps: ProviderCapabilities, scopes: readonly AssistantScope[], lang: Lang, audience: ActionAudience): { system: string; tools: WireTool[] } {
+  const system = buildSystem({ compactMap: caps.compactMap ? compactText() : '', lang, audience });
+  const mine = (specs: readonly ToolSpec[]) => (audience === 'manager' ? toolsForManager(specs) : specs);
   const tools = caps.deferTools
-    ? wireTools() // the whole catalog in catalog order: one cache prefix for every chat
-    : wireTools(toolsForScopes(scopes)).map((t) => {
+    ? wireTools(mine(ASSISTANT_TOOLS)) // the whole catalog in catalog order: one cache prefix for every chat (a manager's is its own)
+    : wireTools(mine(toolsForScopes(scopes))).map((t) => {
         const { defer_loading: _drop, ...rest } = t;
         return rest as WireTool;
       });
@@ -196,8 +204,9 @@ async function startSize(
   lang: Lang,
   today: string,
   tz: string,
+  audience: ActionAudience,
 ): Promise<{ tokens: number; exact: boolean; model: string }> {
-  const { system, tools } = turnPrefix(provider.capabilities, scopes, lang);
+  const { system, tools } = turnPrefix(provider.capabilities, scopes, lang, audience);
   const first = buildFirstUserTurn({ today, tz, scopes });
   try {
     const tokens = await provider.countTokens(system, tools, [{ role: 'user', content: first }], { webSearch: true });
@@ -242,8 +251,9 @@ Deno.serve(handle('assistant-chat', async (req) => {
   if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED', code: 'METHOD_NOT_ALLOWED', message: 'POST only' }, 405);
 
   const service = createServiceClient();
-  const auth = await requireStaffRole(req, service, ['owner']);
+  const auth = await requireStaffRole(req, service, ['owner', 'manager'], { areas: ['assistant'] });
   if (auth instanceof Response) return auth;
+  const audience: ActionAudience = auth.role === 'owner' ? 'owner' : 'manager';
 
   const body = await readJsonBody(req, {
     maxBytes: MAX_BODY,
@@ -274,7 +284,7 @@ Deno.serve(handle('assistant-chat', async (req) => {
     const scopes = parsed.scopes ?? normaliseScopes(null);
     const range = parsed.range ?? defaultRange(today);
     const provider = providerFromEnv(env, parsed.model ?? models?.default_model ?? null);
-    const start = provider ? await startSize(provider, scopes, parsed.lang, today, tz) : null;
+    const start = provider ? await startSize(provider, scopes, parsed.lang, today, tz, audience) : null;
     // `packs` stays on the wire, always empty since 2026-10-09 (no context
     // packs): the operator's api.ts and tests/assistant-eval.test.ts read it.
     return json({ packs: [], start, scopes, range });
@@ -442,6 +452,8 @@ Deno.serve(handle('assistant-chat', async (req) => {
     authorization: req.headers.get('Authorization') ?? '',
     resultRows: provider.capabilities.resultRows,
     venueScope: parsed.venue_scope,
+    audience,
+    userId: auth.userId,
     signal: abort.signal,
   };
   // The loop's state (assistant/turn.ts TurnState): calls, sources, the gate's
@@ -568,7 +580,7 @@ Deno.serve(handle('assistant-chat', async (req) => {
       emit('tool_end', { call_id: item.call_id, name: item.name, row_count: item.row_count, ms: item.ms, route: item.route, error: item.error, stats: item.stats });
     }
 
-    const { system, tools } = turnPrefix(provider.capabilities, scopes, parsed.lang);
+    const { system, tools } = turnPrefix(provider.capabilities, scopes, parsed.lang, audience);
     // A pre-searched turn marks the end of the owner's own words with a cache
     // breakpoint (review 2026-10-08): the stored user message, and so the next
     // turn's history, holds those words without the search block, so the

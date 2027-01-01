@@ -20,7 +20,7 @@ import {
   type ScanKind,
 } from '../supabase/functions/_shared/receipts/types.ts';
 
-const CODES = new Set(['NOT_CONFIGURED', 'RATE_LIMITED', 'UPSTREAM', 'TIMEOUT', 'UNREADABLE', 'TRUNCATED']);
+const CODES = new Set(['NOT_CONFIGURED', 'NO_CREDIT', 'RATE_LIMITED', 'UPSTREAM', 'TIMEOUT', 'UNREADABLE', 'TRUNCATED']);
 // A 1x1 white JPEG: enough for a stubbed vendor, never sent anywhere real.
 const PIXEL =
   '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';

@@ -13,11 +13,16 @@
  * gate flags and turnPolicy shouldGateRetry pays a whole second answer for
  * (about 20% of the Opus bill measured on 2026-10-16).
  *
+ * A manager's chat (0475, Majed 2026-12-29) opens with the same prompt read
+ * for a manager: `asManager` swaps who is being spoken to and puts what stays
+ * the owner's on top. The owner's text does not change by a byte.
+ *
  * Pure: imports only the catalog and the Cleaned brand.
  */
 import type { Cleaned } from './clean.ts';
 import type { AssistantScope } from './tools.ts';
-import { ASSISTANT_SCOPES, LIST_ROW_CAP, MAX_TOOL_ROUNDS } from './tools.ts';
+import { ASSISTANT_SCOPES, LIST_ROW_CAP, MAX_TOOL_ROUNDS, managerWords } from './tools.ts';
+import type { ActionAudience } from './actions.ts';
 import type { JobPlan } from './estimate.ts';
 
 export type Lang = 'en' | 'ar';
@@ -104,7 +109,39 @@ function languageLine(lang: Lang): string {
   return `Language: mirror the owner. English gets English. Arabic gets Arabic in the owner's own register — formal Arabic when they write formally, Iraqi when they write Iraqi — and just as rude (Iraqi: "هالأسبوع زفت", "الكافيه بالليل خربان", "هالعرض خرا، سدّه"). When you cannot tell, answer in ${fallback}. Digits in answers are Latin (0-9).`;
 }
 
-export function buildSystem(input: { compactMap: string; lang: Lang }): string {
+/**
+ * What a manager's prompt says before anything else (Majed 2026-12-29: the
+ * manager is a partner who runs the place day to day, and the owner is told).
+ */
+const MANAGER = [
+  "You are talking to the club's MANAGER, not the owner: the partner who runs the place day to day, every shift, the café, the courts, the stock, the staff and the safe. Help them run it; the owner is told of every action they confirm here.",
+  "What stays the owner's, and you say so in one plain sentence when asked: wages, salaries and advances (what anyone earns or was paid), staff accounts, PINs and access, files marked owner only, and other branches' figures. A tool or a table that answers ASSISTANT_OWNER_ONLY or AREA_BLOCKED is one of these: never call it again, never hint at the figure, never say there is no data.",
+  "Some things a manager starts and the owner approves: a price on a product already on sale, a new café item, switching a promotion on (all on /protocols), and a pay deduction. When propose_action refuses for one of these, say who approves it and give the page; never call it an error.",
+].join('\n');
+
+/** The owner's prompt text read for a manager. */
+function asManager(text: string): string {
+  return managerWords(text)
+    .replace("You are the Touch Padel owner's right hand", "You are the right hand of Touch Padel's manager")
+    .replace(", wages and advances (wages_summary)", '')
+    .replace('costs the manager money', 'costs the club money')
+    .replace("(the manager's errands — you are their manager)", "(the manager's errands)")
+    // The voice is still the owner's order, whoever is asking.
+    .replace("The manager's explicit order", "The owner's explicit order")
+    .replace('Call the manager out too', 'Call the manager you are talking to out too');
+}
+
+export function buildSystem(input: { compactMap: string; lang: Lang; audience?: ActionAudience }): string {
+  if (input.audience === 'manager') {
+    const map = input.compactMap.trim();
+    // The map is the club's own words (pages, rules): only the prompt is re-read, never the map.
+    const text = asManager(ownerSystem({ compactMap: map ? '\u0000' : '', lang: input.lang }));
+    return `${MANAGER}\n\n${text.replace('\u0000', () => map)}`;
+  }
+  return ownerSystem(input);
+}
+
+function ownerSystem(input: { compactMap: string; lang: Lang }): string {
   const rules = HARD_RULES.map((r, i) => `${i + 1}. ${r}`).join('\n');
   const scopes = ASSISTANT_SCOPES.map((s) => `${s} (${SCOPE_TITLES[s]})`).join(', ');
   return [
@@ -208,7 +245,8 @@ export function buildChunkExtractPrompt(plan: JobPlan, chunkNo: number, chunksTo
   ].join('\n');
 }
 
-export function buildReduceSystem(lang: Lang): string {
+export function buildReduceSystem(lang: Lang, audience: ActionAudience = 'owner'): string {
+  if (audience === 'manager') return `${MANAGER}\n\n${asManager(buildReduceSystem(lang))}`;
   return [
     ROLE,
     '',

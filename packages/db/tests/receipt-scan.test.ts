@@ -209,7 +209,11 @@ describe('claudeReader', () => {
     const sent = JSON.parse(String(calls.at(-1)!.init.body));
     expect(calls.at(-1)!.url).toBe('https://api.anthropic.com/v1/messages');
     expect(sent.model).toBe('claude-haiku-5-5');
-    expect(sent.max_tokens).toBeGreaterThanOrEqual(8192);
+    // Room for the model's thinking and a 200-line answer.
+    expect(sent.max_tokens).toBeGreaterThanOrEqual(16_000);
+    // Haiku 5.5 answers 400 to any sampling setting: none may ever be sent.
+    for (const refused of ['temperature', 'top_p', 'top_k']) expect(sent).not.toHaveProperty(refused);
+    expect(sent.output_config).toEqual({ effort: 'low' });
     expect(sent.system).toHaveLength(1);
     expect(sent.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(sent.system[0].text).toContain('Al Noor');
@@ -231,6 +235,9 @@ describe('claudeReader', () => {
     [413, {}, 'UNREADABLE'],
     [400, { error: { type: 'invalid_request_error', message: 'Could not process image' } }, 'UNREADABLE'],
     [400, { error: { type: 'invalid_request_error', message: 'max_tokens too large' } }, 'UPSTREAM'],
+    // What the live account answered to every call on 2026-12-29.
+    [400, { error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, 'NO_CREDIT'],
+    [402, { error: { type: 'billing_error', message: 'x' } }, 'NO_CREDIT'],
     [500, {}, 'UPSTREAM'],
     [529, { error: { type: 'overloaded_error', message: 'Overloaded' } }, 'UPSTREAM'],
   ])('HTTP %s is %s', async (status, body, code) => {
@@ -247,6 +254,11 @@ describe('claudeReader', () => {
     expect([cut.code, cut.usage?.output]).toEqual(['TRUNCATED', 40]);
     vi.stubGlobal('fetch', vi.fn(async () => ok({ ...answer, stop_reason: 'refusal' })));
     expect((await claudeReader('k', 'm').read(input()).catch((e) => e)).code).toBe('UNREADABLE');
+  });
+
+  it('reads the answer past the thinking the model sends first', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ok({ ...answer, content: [{ type: 'thinking', thinking: '', signature: 's' }, ...answer.content] })));
+    expect(validateReading((await claudeReader('k', 'm').read(input())).reading)).toMatchObject({ ok: true });
   });
 
   it('a network error is UPSTREAM and an abort TIMEOUT', async () => {
@@ -374,6 +386,19 @@ describe('scanReceipt', () => {
     expect(await scanReceipt(ports, 'r1')).toEqual({ status: 502, body: { error: 'RECEIPT_READ_FAILED', code: 'RATE_LIMITED' } });
     expect(calls.failed).toEqual([['RATE_LIMITED', 'failed']]);
     expect(calls.usage).toEqual([['some-model', { input: 900, output: 0, cache_write: 0, cache_read: 0 }]]);
+  });
+
+  it('no credit or a refused key gives the paper back with its reason, so the reading is not used up', async () => {
+    for (const code of ['NO_CREDIT', 'NOT_CONFIGURED'] as const) {
+      const { ports, calls } = fakePorts({
+        reader: reader('some-model', async () => {
+          throw new ReceiptReaderError(code, 'HTTP 400');
+        }),
+      });
+      expect(await scanReceipt(ports, 'r1')).toEqual({ status: 502, body: { error: 'RECEIPT_READ_FAILED', code } });
+      expect(calls.failed).toEqual([[code, 'uploaded']]);
+      expect(calls.usage).toEqual([]);
+    }
   });
 
   it('a hung model times out', async () => {

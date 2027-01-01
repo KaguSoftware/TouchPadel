@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LocaleProvider } from '../../lib/i18n';
 import { ToastProvider } from '../../components/toast';
 import { ConfirmProvider } from '../../components/ConfirmDialog';
@@ -28,6 +29,7 @@ vi.mock('./FreeThread', () => ({
 }));
 
 import { AssistantDrawer, AssistantDrawerProvider, useAssistantDrawer } from './AssistantDrawer';
+import { loadSessionConversation, saveSessionConversation } from './scopes';
 
 function Opener() {
   const d = useAssistantDrawer();
@@ -45,20 +47,46 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-function renderDrawer() {
-  render(
-    <LocaleProvider>
-      <ToastProvider>
-        <ConfirmProvider>
-          <AssistantDrawerProvider>
-            <Opener />
-            <AssistantDrawer />
-          </AssistantDrawerProvider>
-        </ConfirmProvider>
-      </ToastProvider>
-    </LocaleProvider>,
+function drawer(qc: QueryClient) {
+  return (
+    <QueryClientProvider client={qc}>
+      <LocaleProvider>
+        <ToastProvider>
+          <ConfirmProvider>
+            <AssistantDrawerProvider>
+              <Opener />
+              <AssistantDrawer />
+            </AssistantDrawerProvider>
+          </ConfirmProvider>
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>
   );
 }
+
+function renderDrawer(qc = new QueryClient()) {
+  return render(drawer(qc));
+}
+
+describe('another person signs in on the same station (0475)', () => {
+  it('forgets the last person’s open chat and every chat read', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['assistant', 'conversations'], [{ id: 'c-owner', title: 'Takings' }]);
+    qc.setQueryData(['venueSettings'], { id: 'v' });
+    saveSessionConversation('c-owner');
+    const view = renderDrawer(qc);
+    expect(loadSessionConversation()).toBe('c-owner');
+    h.staff = { id: 'u2', role: 'cashier' };
+    try {
+      view.rerender(drawer(qc));
+      expect(loadSessionConversation()).toBeNull();
+      expect(qc.getQueryData(['assistant', 'conversations'])).toBeUndefined();
+      expect(qc.getQueryData(['venueSettings'])).toEqual({ id: 'v' });
+    } finally {
+      h.staff = { id: 'u1', role: 'cashier' };
+    }
+  });
+});
 
 describe('the drawer’s free chats', () => {
   it('lists this person’s saved chats, opens one, and goes back to the thread', async () => {

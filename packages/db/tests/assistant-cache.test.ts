@@ -100,11 +100,12 @@ describe.skipIf(!up)('0330 assistant stored-days cache', () => {
     const d = (res.data as { data: { rows: unknown[]; totals: Record<string, number>; cache: { on: boolean } } }).data;
     expect(Array.isArray(d.rows)).toBe(true);
     expect(d.totals).toHaveProperty('revenue');
-    const manager = await signedInClient(SEED_STAFF.manager);
-    const denied = await appRpc(manager, 'assistant_run_tool', { p_tool: 'assistant_history_figures', p_args: { p_from: FROM, p_to: TO } }).then(outcome);
+    // 0475: a manager reads it too; the till does not.
+    const cashier = await signedInClient(SEED_STAFF.cashier);
+    const denied = await appRpc(cashier, 'assistant_run_tool', { p_tool: 'assistant_history_figures', p_args: { p_from: FROM, p_to: TO } }).then(outcome);
     expect(denied.ok).toBe(false);
     expect(denied.errorMessage).toMatch(/FORBIDDEN/);
-    await manager.auth.signOut();
+    await cashier.auth.signOut();
   });
 
   it('refuses a range with more than 31 buckets and an unknown group', async () => {

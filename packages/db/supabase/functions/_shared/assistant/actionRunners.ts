@@ -13,12 +13,16 @@
  *                   message. NOTHING is written here: assistant-action runs it
  *                   when the owner presses Confirm.
  *
+ * A manager (0475) is offered a manager's actions only, and a call the pages
+ * would refuse them is refused here in one sentence (actions.ts
+ * managerRefusal), so no card is drawn that Confirm could not run.
+ *
  * Every result reaches the model through clean.ts like any other tool.
  * Deno-only (it takes the supabase client type); imported by assistant-chat.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { safePgMessage } from '../http.ts';
-import { ACTION_TTL_MS, LOOKUPS, LOOKUP_KINDS, actionByName, actionCatalogFor, checkActionArgs, idPaths, previewLines, rowReads, withDefaults, type ActionProposal, type LookupKind } from './actions.ts';
+import { ACTION_TTL_MS, LOOKUPS, LOOKUP_KINDS, actionByName, actionCatalogFor, checkActionArgs, idPaths, managerFactReads, managerLines, managerRefusal, previewLines, rowReads, withDefaults, type ActionProposal, type ActionSpec, type LookupKind, type ManagerFacts } from './actions.ts';
 import { clean, cleanedNotice, sourceForTool } from './clean.ts';
 import { isUnknownHandle, resolveHandle } from './handles.ts';
 import type { ToolSpec } from './tools.ts';
@@ -31,7 +35,7 @@ const notice = (text: string, isError = true): Dispatched => ({ cleaned: cleaned
 
 /** `find_actions`: the catalog entries the owner's words point at (at most 8), with their arguments. */
 export function runFindActions(ctx: DispatchCtx, spec: ToolSpec, input: Record<string, unknown>): Dispatched {
-  const actions = actionCatalogFor(String(input.query ?? ''));
+  const actions = actionCatalogFor(String(input.query ?? ''), ctx.audience ?? 'owner');
   const cleaned = clean(sourceForTool(spec), { actions }, { tz: ctx.tz, lang: ctx.lang, handles: ctx.handles });
   return { cleaned, isError: false, row_count: actions.length };
 }
@@ -104,6 +108,37 @@ async function readNames(client: SupabaseClient, wanted: Map<LookupKind, Set<str
   return { names, missing };
 }
 
+/**
+ * What managerRefusal needs to know, read as the manager. A row that cannot be
+ * read leaves its fact out: the refusal then errs on the side of the page's
+ * own rule (a café item, a product on sale), and the database decides anyway.
+ */
+async function readManagerFacts(client: SupabaseClient, spec: ActionSpec, args: Record<string, unknown>): Promise<ManagerFacts> {
+  const facts: ManagerFacts = {};
+  for (const { fact, arg } of managerFactReads(spec)) {
+    const id = String(args[arg]);
+    if (fact === 'category') {
+      const { data } = await client.from('menu_categories').select('kind').eq('id', id).maybeSingle();
+      facts.category_kind = (data as { kind?: string } | null)?.kind;
+    } else if (fact === 'promotion') {
+      const { data } = await client.from('promotions').select('enabled').eq('id', id).maybeSingle();
+      facts.promotion_enabled = (data as { enabled?: boolean } | null)?.enabled;
+    } else {
+      let itemId: string | undefined = id;
+      if (fact === 'variant_item') {
+        const { data } = await client.from('menu_item_variants').select('item_id, price_iqd').eq('id', id).maybeSingle();
+        const v = data as { item_id?: string; price_iqd?: number } | null;
+        itemId = v?.item_id;
+        facts.price_iqd = v?.price_iqd;
+      }
+      const { data } = await client.from('menu_items').select('is_active, launched_at').eq('id', itemId ?? '').maybeSingle();
+      const item = data as { is_active?: boolean; launched_at?: string | null } | null;
+      facts.item_sold = !item || item.is_active === true || item.launched_at != null;
+    }
+  }
+  return facts;
+}
+
 /** `propose_action`: a checked, resolved, named proposal for the owner's card; nothing runs. */
 export async function runProposeAction(ctx: DispatchCtx, input: Record<string, unknown>): Promise<Dispatched> {
   const name = String(input.action ?? '');
@@ -111,8 +146,10 @@ export async function runProposeAction(ctx: DispatchCtx, input: Record<string, u
   if (!action) return notice(`No action named ${name}; call find_actions to see what can be done`);
   const raw = input.args && typeof input.args === 'object' && !Array.isArray(input.args) ? (input.args as Record<string, unknown>) : null;
   if (!raw) return notice('args must be an object of the action\'s arguments');
+  const who = ctx.audience ?? 'owner';
+  if (who === 'manager' && action.owner_only) return notice(managerRefusal(action, raw, {})!);
   const problems = checkActionArgs(action, raw);
-  if (problems.length) return notice(`${problems.join('; ')}. Fix the arguments, or ask the owner for what is missing.`);
+  if (problems.length) return notice(`${problems.join('; ')}. Fix the arguments, or ask the ${who} for what is missing.`);
 
   // Handles → uuids, everywhere an id can sit (lines included).
   const args = withDefaults(action, structuredClone(raw));
@@ -134,6 +171,11 @@ export async function runProposeAction(ctx: DispatchCtx, input: Record<string, u
   // Ids with no lookup (a payment, a booking, an order line) show their handle; the model's sentence says what they are.
   for (const p of idPaths(action, args)) if (!p.arg.lookup) names[p.value] = handleOf[p.value] ?? p.value;
 
+  if (who === 'manager') {
+    const refused = managerRefusal(action, args, await readManagerFacts(ctx.asOwner, action, args), ctx.userId ?? null);
+    if (refused) return notice(refused);
+  }
+
   // The current values an edit keeps (change_price keeps the size's names).
   const rows: Record<string, unknown> = {};
   for (const r of rowReads(action)) {
@@ -150,6 +192,7 @@ export async function runProposeAction(ctx: DispatchCtx, input: Record<string, u
     const was = (data as { price_iqd?: number } | null)?.price_iqd;
     if (typeof was === 'number') lines.splice(1, 0, { label: 'Price now (IQD)', value: `${Math.round(was).toLocaleString('en-US')} IQD` });
   }
+  if (who === 'manager') lines.push(...managerLines(action));
   const now = new Date();
   const proposal: ActionProposal = {
     id: crypto.randomUUID(),
@@ -165,7 +208,7 @@ export async function runProposeAction(ctx: DispatchCtx, input: Record<string, u
     created_at: now.toISOString(),
     expires_at: new Date(now.getTime() + ACTION_TTL_MS).toISOString(),
   };
-  const card = { proposed: action.title_en, lines: lines.map((l) => `${l.label}: ${l.value}`), status: 'waiting for the owner to confirm on the card; nothing has run yet' };
+  const card = { proposed: action.title_en, lines: lines.map((l) => `${l.label}: ${l.value}`), status: `waiting for the ${who} to confirm on the card; nothing has run yet` };
   return {
     cleaned: clean({ kind: 'tool', name: 'propose_action', rows_path: null, id_keys: [], columns: '*', tool_kind: 'meta', route: null }, card, { tz: ctx.tz, lang: ctx.lang, handles: ctx.handles }),
     isError: false,

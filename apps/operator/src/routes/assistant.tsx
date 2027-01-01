@@ -1,5 +1,5 @@
 /**
- * `/assistant` LAYOUT route — the owner assistant (docs/design/assistant).
+ * `/assistant` LAYOUT route — the assistant, the owner's and a manager's (docs/design/assistant).
  * Children attach in main.tsx via routes/assistant/_children.ts.
  *
  * The list-and-thread page is rendered HERE, by the layout, for both `/` and

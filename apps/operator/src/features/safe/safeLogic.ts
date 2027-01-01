@@ -17,7 +17,8 @@ export type Category = PayCategory | 'wages' | 'advance' | 'coach_pay';
 export type PaidFrom = 'safe' | 'bank';
 export type Box = 'cafe' | 'desk' | 'shop';
 export type EntryKind = 'payment' | 'hand_in' | 'to_drawer' | 'owner_in' | 'owner_out' | 'bank_in' | 'bank_out' | 'count';
-export type EntrySource = 'manual' | 'day_close' | 'wage' | 'wage_advance' | 'coach_pay';
+/** Where a row came from: receipt is a supplier receipt paid as it went into stock (0472). */
+export type EntrySource = 'manual' | 'day_close' | 'wage' | 'wage_advance' | 'coach_pay' | 'receipt';
 export type MoveKind = 'hand_in' | 'to_drawer' | 'owner_in' | 'owner_out' | 'bank_in' | 'bank_out';
 
 /** The most a single row may move (0343's CHECK). */
