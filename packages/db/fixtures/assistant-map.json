@@ -1,5 +1,5 @@
 {
-  "generated_from": "d2cf9561f8a266de1ff3c2ee863deeb3facb99cc",
+  "generated_from": "2f17485a5c944177b007676ff54e64917d7f5b3d",
   "chunks": [
     {
       "kind": "page",
@@ -7206,7 +7206,7 @@
       "ref": "action:app.merge_tabs",
       "lang": "en",
       "title": "app.merge_tabs",
-      "body": "Signature: app.merge_tabs(p_donor_tab_id uuid, p_survivor_tab_id uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier,court_desk,manager,owner,shop_staff).\nAudit actions written: promotion.drop_on_merge, tab.merge.\nError codes: FORBIDDEN, VENUE_MISMATCH, MERGE_SELF, TAB_NOT_FOUND, TAB_NOT_OPEN, TAB_DAY_MISMATCH, TAB_KIND_MISMATCH, DONOR_HAS_PAYMENTS, BOOKING_TAB_DONOR.\nCalled from: apps/operator/src/features/desk/payment/AddCafeBillDialog.tsx, apps/operator/src/features/till/ChargeToBookingDialog.tsx, apps/operator/src/features/till/ManagerActions.tsx (pages /desk, /till).\nDefined in migration 0244 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "Signature: app.merge_tabs(p_donor_tab_id uuid, p_survivor_tab_id uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier,court_desk,manager,owner,shop_staff).\nAudit actions written: promotion.drop_on_merge, discount.fix_on_merge, tab.merge.\nError codes: FORBIDDEN, VENUE_MISMATCH, MERGE_SELF, TAB_NOT_FOUND, TAB_NOT_OPEN, TAB_DAY_MISMATCH, TAB_KIND_MISMATCH, DONOR_HAS_PAYMENTS, BOOKING_TAB_DONOR.\nCalled from: apps/operator/src/features/desk/payment/AddCafeBillDialog.tsx, apps/operator/src/features/till/ChargeToBookingDialog.tsx, apps/operator/src/features/till/ManagerActions.tsx (pages /desk, /till).\nDefined in migration 0470 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/desk"
     },
     {
@@ -34694,7 +34694,7 @@
       "ref": "label:ws.manager.audit#2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.analyticsInsightUnreject: استُعيد استنتاج تحليلي\nactions.analyticsInsightsSave: حُفظت الاستنتاجات التحليلية\nactions.analyticsPatternsSave: حُفظت الأنماط التحليلية\nactions.courtsCreate: أُضيف ملعب\nactions.courtsDelete: أُزيل ملعب\nactions.courtsReorder: أُعيد ترتيب الملاعب\nactions.courtsUpdate: عُدّل ملعب\nactions.customerCreate: أُضيف زبون\nactions.customerDraft: حُفظ زبون بالاسم فقط\nactions.customerFlagsSet: عُدّلت علامات زبون\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.analyticsInsightUnreject: استُعيد استنتاج تحليلي\nactions.analyticsInsightsSave: حُفظت الاستنتاجات التحليلية\nactions.analyticsPatternsSave: حُفظت الأنماط التحليلية\nactions.courtsCreate: أُضيف ملعب\nactions.courtsDelete: أُزيل ملعب\nactions.courtsReorder: أُعيد ترتيب الملاعب\nactions.courtsUpdate: عُدّل ملعب\nactions.customerCreate: أُضيف زبون\nactions.customerDraft: حُفظ زبون بالاسم فقط\nactions.customerFlagsSet: عُدّلت علامات زبون\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم",
       "route": "/admin/audit"
     },
     {
@@ -34710,7 +34710,7 @@
       "ref": "label:ws.manager.audit#2~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد\nactions.drawerShiftOpen: بدأت وردية الكاشير\nactions.drawerShiftClose: انتهت وردية الكاشير وعُدّ درج النقد\nactions.drawerShiftCloseByDay: انتهت وردية الكاشير بإغلاق اليوم دون عدّ النقد\nactions.marketingAudienceSave: حُفظ جمهور تسويقي\nactions.marketingCampaignSave: حُفظت حملة\nactions.marketingCampaignStatus: أُطلقت حملة أو أُوقفت\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو\nactions.menuCategoryPhoto: تغيّرت صورة فئة\nactions.menuCategoryReorder: أُعيد ترتيب فئات المنيو\nactions.menuCategoryUpdate: عُدّلت فئة في المنيو",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.discountFixOnMerge: ثُبّت خصم النسبة عند دمج الفواتير\nactions.discountRefresh: حُدّث خصم فاتورة مفتوحة\nactions.drawerOpen: فُتح درج النقد\nactions.drawerShiftOpen: بدأت وردية الكاشير\nactions.drawerShiftClose: انتهت وردية الكاشير وعُدّ درج النقد\nactions.drawerShiftCloseByDay: انتهت وردية الكاشير بإغلاق اليوم دون عدّ النقد\nactions.marketingAudienceSave: حُفظ جمهور تسويقي\nactions.marketingCampaignSave: حُفظت حملة\nactions.marketingCampaignStatus: أُطلقت حملة أو أُوقفت\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو",
       "route": "/admin/audit"
     },
     {
@@ -34718,7 +34718,7 @@
       "ref": "label:ws.manager.audit#2~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed\nactions.dayOpen: Business day opened\nactions.discountApply: Discount given\nactions.drawerOpen: Cash drawer opened\nactions.drawerShiftOpen: Cashier shift started\nactions.drawerShiftClose: Cashier shift ended and counted\nactions.drawerShiftCloseByDay: Cashier shift ended with the day, not counted\nactions.marketingAudienceSave: Marketing audience saved\nactions.marketingCampaignSave: Campaign saved\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered",
+      "body": "actions.accountDelete: Guest account deleted\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed\nactions.dayOpen: Business day opened\nactions.discountApply: Discount given\nactions.discountFixOnMerge: Percent discount fixed when bills merged\nactions.discountRefresh: Open bill's discount brought up to date\nactions.drawerOpen: Cash drawer opened\nactions.drawerShiftOpen: Cashier shift started\nactions.drawerShiftClose: Cashier shift ended and counted\nactions.drawerShiftCloseByDay: Cashier shift ended with the day, not counted\nactions.marketingAudienceSave: Marketing audience saved\nactions.marketingCampaignSave: Campaign saved\nactions.marketingCampaignStatus: Campaign started or stopped",
       "route": "/admin/audit"
     },
     {
@@ -34726,7 +34726,7 @@
       "ref": "label:ws.manager.audit#2~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو\nactions.menuCategoryPhoto: تغيّرت صورة فئة\nactions.menuCategoryReorder: أُعيد ترتيب فئات المنيو\nactions.menuCategoryUpdate: عُدّلت فئة في المنيو\nactions.menuItemAddons: عُدّلت إضافات صنف\nactions.menuItemAvailability: أُوقف صنف لهذا اليوم أو أُعيد تفعيله\nactions.menuItemCost: تغيّرت كلفة صنف\nactions.menuItemCreate: أُضيف صنف إلى المنيو\nactions.menuItemLinkGroup: رُبطت مجموعة إضافات أو أُلغي ربطها\nactions.menuItemPhoto: تغيّرت صورة صنف\nactions.menuItemReorder: أُعيد ترتيب أصناف المنيو\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع\nactions.menuItemUpdate: عُدّل صنف في المنيو\nactions.menuModifierCreate: أُضيف خيار إضافة\nactions.menuModifierReorder: أُعيد ترتيب خيارات الإضافة",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.marketingAudienceSave: حُفظ جمهور تسويقي\nactions.marketingCampaignSave: حُفظت حملة\nactions.marketingCampaignStatus: أُطلقت حملة أو أُوقفت\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو\nactions.menuCategoryPhoto: تغيّرت صورة فئة\nactions.menuCategoryReorder: أُعيد ترتيب فئات المنيو\nactions.menuCategoryUpdate: عُدّلت فئة في المنيو\nactions.menuItemAddons: عُدّلت إضافات صنف\nactions.menuItemAvailability: أُوقف صنف لهذا اليوم أو أُعيد تفعيله\nactions.menuItemCost: تغيّرت كلفة صنف\nactions.menuItemCreate: أُضيف صنف إلى المنيو\nactions.menuItemLinkGroup: رُبطت مجموعة إضافات أو أُلغي ربطها\nactions.menuItemPhoto: تغيّرت صورة صنف\nactions.menuItemReorder: أُعيد ترتيب أصناف المنيو\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع",
       "route": "/admin/audit"
     },
     {
@@ -34734,7 +34734,7 @@
       "ref": "label:ws.manager.audit#2~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered\nactions.menuCategoryUpdate: Menu category changed\nactions.menuItemAddons: Item add-ons changed\nactions.menuItemAvailability: Item marked off today or back on\nactions.menuItemCost: Item cost changed\nactions.menuItemCreate: Menu item added\nactions.menuItemLinkGroup: Add-on group linked or unlinked\nactions.menuItemPhoto: Item photo changed\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered",
+      "body": "actions.accountDelete: Guest account deleted\nactions.marketingAudienceSave: Marketing audience saved\nactions.marketingCampaignSave: Campaign saved\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered\nactions.menuCategoryUpdate: Menu category changed\nactions.menuItemAddons: Item add-ons changed\nactions.menuItemAvailability: Item marked off today or back on\nactions.menuItemCost: Item cost changed\nactions.menuItemCreate: Menu item added\nactions.menuItemLinkGroup: Add-on group linked or unlinked\nactions.menuItemPhoto: Item photo changed\nactions.menuItemReorder: Menu items reordered",
       "route": "/admin/audit"
     },
     {
@@ -34742,7 +34742,7 @@
       "ref": "label:ws.manager.audit#2~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع\nactions.menuItemUpdate: عُدّل صنف في المنيو\nactions.menuModifierCreate: أُضيف خيار إضافة\nactions.menuModifierReorder: أُعيد ترتيب خيارات الإضافة\nactions.menuModifierReveals: تغيّرت المجموعات الفرعية لخيار\nactions.menuModifierUpdate: عُدّل خيار إضافة\nactions.menuModifierGroupCreate: أُضيفت مجموعة إضافات\nactions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.menuItemLinkGroup: رُبطت مجموعة إضافات أو أُلغي ربطها\nactions.menuItemPhoto: تغيّرت صورة صنف\nactions.menuItemReorder: أُعيد ترتيب أصناف المنيو\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع\nactions.menuItemUpdate: عُدّل صنف في المنيو\nactions.menuModifierCreate: أُضيف خيار إضافة\nactions.menuModifierReorder: أُعيد ترتيب خيارات الإضافة\nactions.menuModifierReveals: تغيّرت المجموعات الفرعية لخيار\nactions.menuModifierUpdate: عُدّل خيار إضافة",
       "route": "/admin/audit"
     },
     {
@@ -34750,7 +34750,7 @@
       "ref": "label:ws.manager.audit#2~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered\nactions.menuModifierReveals: Option sub-groups changed\nactions.menuModifierUpdate: Add-on option changed",
+      "body": "actions.accountDelete: Guest account deleted\nactions.menuItemCreate: Menu item added\nactions.menuItemLinkGroup: Add-on group linked or unlinked\nactions.menuItemPhoto: Item photo changed\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added",
       "route": "/admin/audit"
     },
     {
@@ -34758,7 +34758,7 @@
       "ref": "label:ws.manager.audit#3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.menuVariantUpdate: عُدّل حجم أو سعر\nactions.orderItemVoid: أُلغي سطر من طلب\nactions.paymentRefund: رُدّ مبلغ\nactions.priceOverride: عُدّل سعر يدويًا\nactions.promotionApply: طُبّق عرض على فاتورة\nactions.promotionDropOnMerge: أُسقط عرض عند دمج الفواتير\nactions.promotionGenerateCode: أُنشئ رمز عرض\nactions.promotionReplace: استُبدل عرض بعرض أفضل\nactions.promotionSetEnabled: شُغّل عرض أو أُوقف\nactions.promotionUpsert: حُفظ عرض\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز",
+      "body": "actions.menuModifierGroupCreate: أُضيفت مجموعة إضافات\nactions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.menuVariantCreate: أُضيف حجم\nactions.menuVariantUpdate: عُدّل حجم أو سعر\nactions.orderItemVoid: أُلغي سطر من طلب\nactions.paymentRefund: رُدّ مبلغ\nactions.priceOverride: عُدّل سعر يدويًا\nactions.promotionApply: طُبّق عرض على فاتورة\nactions.promotionDropIneligible: أُزيل العرض من الفاتورة\nactions.promotionDropOnMerge: أُسقط عرض عند دمج الفواتير\nactions.promotionGenerateCode: أُنشئ رمز عرض\nactions.promotionReplace: استُبدل عرض بعرض أفضل\nactions.promotionSetEnabled: شُغّل عرض أو أُوقف\nactions.promotionUpsert: حُفظ عرض\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب",
       "route": "/admin/audit"
     },
     {
@@ -34766,7 +34766,7 @@
       "ref": "label:ws.manager.audit#3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.menuModifierGroupUpdate: Add-on group changed\nactions.menuVariantCreate: Size added\nactions.menuVariantUpdate: Size or price changed\nactions.orderItemVoid: Order line voided\nactions.paymentRefund: Refund given\nactions.priceOverride: Price changed by hand\nactions.promotionApply: Promotion applied to a bill\nactions.promotionDropOnMerge: Promotion dropped when tabs merged\nactions.promotionGenerateCode: Promotion code created\nactions.promotionReplace: Promotion replaced by a better one\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed",
+      "body": "actions.menuModifierReorder: Add-on options reordered\nactions.menuModifierReveals: Option sub-groups changed\nactions.menuModifierUpdate: Add-on option changed\nactions.menuModifierGroupCreate: Add-on group added\nactions.menuModifierGroupUpdate: Add-on group changed\nactions.menuVariantCreate: Size added\nactions.menuVariantUpdate: Size or price changed\nactions.orderItemVoid: Order line voided\nactions.paymentRefund: Refund given\nactions.priceOverride: Price changed by hand\nactions.promotionApply: Promotion applied to a bill\nactions.promotionDropIneligible: Promotion came off the bill\nactions.promotionDropOnMerge: Promotion dropped when tabs merged\nactions.promotionGenerateCode: Promotion code created",
       "route": "/admin/audit"
     },
     {
@@ -34774,7 +34774,7 @@
       "ref": "label:ws.manager.audit#3~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز\nactions.reservationMarkArrived: وصل الضيف\nactions.reservationMarkCompleted: اكتمل حجز\nactions.reservationMarkNoShow: سُجّل غياب\nactions.reservationMove: نُقل حجز\nactions.reservationPriceOverride: عُدّل سعر حجز يدويًا\nactions.reservationRelease: حُرّر موعد محجوز مؤقتًا\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف",
+      "body": "actions.menuModifierGroupCreate: أُضيفت مجموعة إضافات\nactions.promotionSetEnabled: شُغّل عرض أو أُوقف\nactions.promotionUpsert: حُفظ عرض\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز\nactions.reservationMarkArrived: وصل الضيف\nactions.reservationMarkCompleted: اكتمل حجز\nactions.reservationMarkNoShow: سُجّل غياب\nactions.reservationMove: نُقل حجز\nactions.reservationPriceOverride: عُدّل سعر حجز يدويًا\nactions.reservationRelease: حُرّر موعد محجوز مؤقتًا\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر",
       "route": "/admin/audit"
     },
     {
@@ -34782,7 +34782,7 @@
       "ref": "label:ws.manager.audit#3~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed\nactions.reservationCancel: Booking cancelled\nactions.reservationConfirm: Booking confirmed\nactions.reservationCreate: Booking made\nactions.reservationExtend: Booking extended\nactions.reservationHold: Slot held during booking\nactions.reservationMarkArrived: Guest arrived\nactions.reservationMarkCompleted: Booking completed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released",
+      "body": "actions.menuModifierReorder: Add-on options reordered\nactions.promotionDropIneligible: Promotion came off the bill\nactions.promotionDropOnMerge: Promotion dropped when tabs merged\nactions.promotionGenerateCode: Promotion code created\nactions.promotionReplace: Promotion replaced by a better one\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed\nactions.reservationCancel: Booking cancelled\nactions.reservationConfirm: Booking confirmed\nactions.reservationCreate: Booking made\nactions.reservationExtend: Booking extended\nactions.reservationHold: Slot held during booking\nactions.reservationMarkArrived: Guest arrived",
       "route": "/admin/audit"
     },
     {
@@ -34790,7 +34790,7 @@
       "ref": "label:ws.manager.audit#3~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف\nactions.staffPasswordReset: أُعيد تعيين كلمة مرور موظف\nactions.staffPinCleared: أُزيل الرقم السري لموظف\nactions.staffPinCollision: الرقم السري مستخدم بالفعل\nactions.staffPinLocked: قُفل الرقم السري بعد محاولات خاطئة\nactions.staffPinLockoutCleared: رُفع قفل الرقم السري\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون",
+      "body": "actions.menuModifierGroupCreate: أُضيفت مجموعة إضافات\nactions.reservationPriceOverride: عُدّل سعر حجز يدويًا\nactions.reservationRelease: حُرّر موعد محجوز مؤقتًا\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف\nactions.staffPasswordReset: أُعيد تعيين كلمة مرور موظف\nactions.staffPinCleared: أُزيل الرقم السري لموظف\nactions.staffPinCollision: الرقم السري مستخدم بالفعل\nactions.staffPinLocked: قُفل الرقم السري بعد محاولات خاطئة\nactions.staffPinLockoutCleared: رُفع قفل الرقم السري\nactions.staffPinSet: عُيّن الرقم السري لموظف",
       "route": "/admin/audit"
     },
     {
@@ -34798,7 +34798,7 @@
       "ref": "label:ws.manager.audit#3~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released\nactions.seriesCancel: Repeat booking cancelled\nactions.seriesCreate: Repeat booking made\nactions.settingsCafe: Cafe setting changed\nactions.settingsOpeningHours: Opening hours changed\nactions.settingsWaiterCooldown: Waiter-call wait changed\nactions.staffActiveSet: Staff account switched on or off\nactions.staffCreate: Staff account created\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries",
+      "body": "actions.menuModifierReorder: Add-on options reordered\nactions.reservationCreate: Booking made\nactions.reservationExtend: Booking extended\nactions.reservationHold: Slot held during booking\nactions.reservationMarkArrived: Guest arrived\nactions.reservationMarkCompleted: Booking completed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released\nactions.seriesCancel: Repeat booking cancelled\nactions.seriesCreate: Repeat booking made\nactions.settingsCafe: Cafe setting changed\nactions.settingsOpeningHours: Opening hours changed\nactions.settingsWaiterCooldown: Waiter-call wait changed\nactions.staffActiveSet: Staff account switched on or off",
       "route": "/admin/audit"
     },
     {
@@ -34806,7 +34806,7 @@
       "ref": "label:ws.manager.audit#3~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون\nactions.stockIngredientCreate: أُضيف مكوّن\nactions.stockIngredientUpdate: عُدّل مكوّن",
+      "body": "actions.menuModifierGroupCreate: أُضيفت مجموعة إضافات\nactions.staffPinLocked: قُفل الرقم السري بعد محاولات خاطئة\nactions.staffPinLockoutCleared: رُفع قفل الرقم السري\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف",
       "route": "/admin/audit"
     },
     {
@@ -34814,7 +34814,7 @@
       "ref": "label:ws.manager.audit#3~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries\nactions.staffPinLockoutCleared: PIN lock cleared\nactions.staffPinSet: Staff PIN set\nactions.staffRename: Staff member renamed\nactions.staffRoleSet: Staff role changed",
+      "body": "actions.menuModifierReorder: Add-on options reordered\nactions.settingsOpeningHours: Opening hours changed\nactions.settingsWaiterCooldown: Waiter-call wait changed\nactions.staffActiveSet: Staff account switched on or off\nactions.staffCreate: Staff account created\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use",
       "route": "/admin/audit"
     },
     {
@@ -34822,7 +34822,7 @@
       "ref": "label:ws.manager.audit#4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.stockRecipeSet: عُدّلت وصفة\nactions.stockRecordProduction: حُضّرت دفعة\nactions.stockRecordWaste: سُجّل هدر\nactions.stockStartCount: بدأ جرد المخزون\nactions.stockWriteOffExpired: شُطب مخزون منتهي الصلاحية\nactions.stockTransfer: نُقل مخزون بين المخزنين\nactions.stockLog: أضاف موظف مخزونًا\nactions.stockPriceLog: حُدّدت كلفة مخزون أضافه موظف\nactions.stockSubmitCount: أُرسل جرد من الهاتف\nactions.stockDiscardCount: أُلغي جرد مخزون\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات",
+      "body": "actions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون\nactions.stockIngredientCreate: أُضيف مكوّن\nactions.stockIngredientUpdate: عُدّل مكوّن\nactions.stockReceiveDelivery: استُلمت بضائع\nactions.stockRecipeSet: عُدّلت وصفة\nactions.stockRecordProduction: حُضّرت دفعة\nactions.stockRecordWaste: سُجّل هدر\nactions.stockStartCount: بدأ جرد المخزون\nactions.stockWriteOffExpired: شُطب مخزون منتهي الصلاحية\nactions.stockTransfer: نُقل مخزون بين المخزنين\nactions.stockLog: أضاف موظف مخزونًا\nactions.stockPriceLog: حُدّدت كلفة مخزون أضافه موظف\nactions.stockSubmitCount: أُرسل جرد من الهاتف\nactions.stockDiscardCount: أُلغي جرد مخزون\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير",
       "route": "/admin/audit"
     },
     {
@@ -34830,7 +34830,7 @@
       "ref": "label:ws.manager.audit#4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.staffRequestSubmit: Staff request sent\nactions.staffRequestWithdraw: Staff request withdrawn\nactions.stockFinalizeCount: Stock count finished\nactions.stockIngredientCreate: Ingredient added\nactions.stockIngredientUpdate: Ingredient changed\nactions.stockReceiveDelivery: Delivery received\nactions.stockRecipeSet: Recipe changed\nactions.stockRecordProduction: Batch prepared\nactions.stockRecordWaste: Waste recorded\nactions.stockStartCount: Stock count started\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock",
+      "body": "actions.staffPinLocked: PIN locked after wrong tries\nactions.staffPinLockoutCleared: PIN lock cleared\nactions.staffPinSet: Staff PIN set\nactions.staffRename: Staff member renamed\nactions.staffRoleSet: Staff role changed\nactions.staffRequestDecide: Staff request answered\nactions.staffRequestSubmit: Staff request sent\nactions.staffRequestWithdraw: Staff request withdrawn\nactions.stockFinalizeCount: Stock count finished\nactions.stockIngredientCreate: Ingredient added\nactions.stockIngredientUpdate: Ingredient changed\nactions.stockReceiveDelivery: Delivery received\nactions.stockRecipeSet: Recipe changed\nactions.stockRecordProduction: Batch prepared\nactions.stockRecordWaste: Waste recorded\nactions.stockStartCount: Stock count started",
       "route": "/admin/audit"
     },
     {
@@ -34838,7 +34838,7 @@
       "ref": "label:ws.manager.audit#4~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات\nactions.tableUpsert: حُفظت طاولة\nactions.tableTokenAcceptedPrevSecret: قُبل رمز QR قديم لطاولة\nactions.tableTokenPrevSecretCleared: أُوقفت رموز QR القديمة للطاولات\nactions.tableTokenSecretRotated: استُبدل مفتاح أمان رموز QR للطاولات\nactions.telegramStaffSet: عُدّل موظفو تيليغرام\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول",
+      "body": "actions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockSubmitCount: أُرسل جرد من الهاتف\nactions.stockDiscardCount: أُلغي جرد مخزون\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات\nactions.tableUpsert: حُفظت طاولة\nactions.tableTokenAcceptedPrevSecret: قُبل رمز QR قديم لطاولة\nactions.tableTokenPrevSecretCleared: أُوقفت رموز QR القديمة للطاولات\nactions.tableTokenSecretRotated: استُبدل مفتاح أمان رموز QR للطاولات\nactions.telegramStaffSet: عُدّل موظفو تيليغرام\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام",
       "route": "/admin/audit"
     },
     {
@@ -34846,7 +34846,7 @@
       "ref": "label:ws.manager.audit#4~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock\nactions.stockSubmitCount: Count sent from the phone\nactions.stockDiscardCount: Stock count discarded\nactions.tabCancel: Tab cancelled\nactions.tabMerge: Tabs merged\nactions.tabSettle: Tab paid and closed\nactions.tableBell: Table bell changed\nactions.tableQrTokensRead: Table QR codes viewed\nactions.tableTokenRotate: Table QR codes replaced\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired",
+      "body": "actions.staffPinLocked: PIN locked after wrong tries\nactions.stockRecipeSet: Recipe changed\nactions.stockRecordProduction: Batch prepared\nactions.stockRecordWaste: Waste recorded\nactions.stockStartCount: Stock count started\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock\nactions.stockSubmitCount: Count sent from the phone\nactions.stockDiscardCount: Stock count discarded\nactions.tabCancel: Tab cancelled\nactions.tabMerge: Tabs merged\nactions.tabSettle: Tab paid and closed\nactions.tableBell: Table bell changed\nactions.tableQrTokensRead: Table QR codes viewed\nactions.tableTokenRotate: Table QR codes replaced\nactions.tableUpsert: Table saved",
       "route": "/admin/audit"
     },
     {
@@ -34854,7 +34854,7 @@
       "ref": "label:ws.manager.audit#4~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول\nactions.protocolSubmit: أُرسلت خطوة بروتوكول\nactions.protocolAuto: اجتازت خطوة بروتوكول بقرار مرسلها\nactions.protocolWithdraw: سُحبت خطوة بروتوكول\nactions.protocolWithdrawRun: سُحب بروتوكول بواسطة من بدأه\nactions.protocolDecide: اتُّخذ قرار بشأن خطوة بروتوكول\nactions.protocolSkip: سُجّل تخطّي خطوة بروتوكول\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد",
+      "body": "actions.staffRequestWithdraw: سُحب طلب موظف\nactions.telegramStaffSet: عُدّل موظفو تيليغرام\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول\nactions.protocolSubmit: أُرسلت خطوة بروتوكول\nactions.protocolAuto: اجتازت خطوة بروتوكول بقرار مرسلها\nactions.protocolWithdraw: سُحبت خطوة بروتوكول\nactions.protocolWithdrawRun: سُحب بروتوكول بواسطة من بدأه\nactions.protocolDecide: اتُّخذ قرار بشأن خطوة بروتوكول\nactions.protocolSkip: سُجّل تخطّي خطوة بروتوكول\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول",
       "route": "/admin/audit"
     },
     {
@@ -34862,7 +34862,7 @@
       "ref": "label:ws.manager.audit#4~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired\nactions.tableTokenSecretRotated: Table QR security key replaced\nactions.telegramStaffSet: Telegram staff changed\nactions.telegramOSeen: Order seen on Telegram\nactions.telegramOServed: Order served, from Telegram\nactions.telegramOVoid: Order voided, from Telegram\nactions.telegramWAck: Waiter call answered, from Telegram\nactions.telegramWDone: Waiter call done, from Telegram\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn",
+      "body": "actions.staffPinLocked: PIN locked after wrong tries\nactions.tableBell: Table bell changed\nactions.tableQrTokensRead: Table QR codes viewed\nactions.tableTokenRotate: Table QR codes replaced\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired\nactions.tableTokenSecretRotated: Table QR security key replaced\nactions.telegramStaffSet: Telegram staff changed\nactions.telegramOSeen: Order seen on Telegram\nactions.telegramOServed: Order served, from Telegram\nactions.telegramOVoid: Order voided, from Telegram\nactions.telegramWAck: Waiter call answered, from Telegram\nactions.telegramWDone: Waiter call done, from Telegram\nactions.protocolStart: Protocol started",
       "route": "/admin/audit"
     },
     {
@@ -34870,7 +34870,7 @@
       "ref": "label:ws.manager.audit#4~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد\nactions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.protocolReleaseAccept: قُبل اقتراح صنف جديد\nactions.protocolReleaseLaunch: أُطلق صنف جديد",
+      "body": "actions.staffRequestWithdraw: سُحب طلب موظف\nactions.protocolDecide: اتُّخذ قرار بشأن خطوة بروتوكول\nactions.protocolSkip: سُجّل تخطّي خطوة بروتوكول\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد",
       "route": "/admin/audit"
     },
     {
@@ -34878,7 +34878,7 @@
       "ref": "label:ws.manager.audit#4~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn\nactions.protocolWithdrawRun: Protocol withdrawn by its starter\nactions.protocolDecide: Protocol step decided\nactions.protocolSkip: Protocol step skipped\nactions.protocolStop: Protocol stopped",
+      "body": "actions.staffPinLocked: PIN locked after wrong tries\nactions.telegramWAck: Waiter call answered, from Telegram\nactions.telegramWDone: Waiter call done, from Telegram\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider",
       "route": "/admin/audit"
     },
     {
@@ -34886,7 +34886,7 @@
       "ref": "label:ws.manager.audit#5",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.protocolReleaseReview: كُتبت مراجعة اليوم الثلاثين\nactions.protocolReleaseIdeaSubmit: أُرسلت فكرة صنف جديد\nactions.protocolReleaseIdeaWithdraw: سُحبت فكرة صنف جديد\nactions.protocolReleaseIdeaDecline: رُفضت فكرة صنف جديد\nactions.protocolReleaseIdeaStart: حُوّلت فكرة صنف جديد إلى اقتراح\nactions.protocolPriceApply: طُبّق تغيير سعر موافَق عليه\nactions.protocolPromoApply: طُبّق تغيير عرض موافَق عليه\nactions.protocolHiringCandidateSave: حُفظ مرشّح\nactions.protocolHiringCandidateDelete: أُزيل مرشّح\nactions.protocolHiringComplete: اكتمل التوظيف\nactions.protocolHiringPurge: حُذفت بيانات المرشّحين بعد 90 يومًا\nactions.stockProductTest: استُخدم مخزون في تجربة صنف\nactions.stockRecipeChangeSubmit: طُلب تغيير وصفة",
+      "body": "actions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.protocolReleaseAccept: قُبل اقتراح صنف جديد\nactions.protocolReleaseLaunch: أُطلق صنف جديد\nactions.protocolReleaseReview: كُتبت مراجعة اليوم الثلاثين\nactions.protocolReleaseIdeaSubmit: أُرسلت فكرة صنف جديد\nactions.protocolReleaseIdeaWithdraw: سُحبت فكرة صنف جديد\nactions.protocolReleaseIdeaDecline: رُفضت فكرة صنف جديد\nactions.protocolReleaseIdeaStart: حُوّلت فكرة صنف جديد إلى اقتراح\nactions.protocolPriceApply: طُبّق تغيير سعر موافَق عليه\nactions.protocolPromoApply: طُبّق تغيير عرض موافَق عليه\nactions.protocolHiringCandidateSave: حُفظ مرشّح\nactions.protocolHiringCandidateDelete: أُزيل مرشّح\nactions.protocolHiringComplete: اكتمل التوظيف",
       "route": "/admin/audit"
     },
     {
@@ -34894,7 +34894,7 @@
       "ref": "label:ws.manager.audit#5",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolRunEditItems: One run’s checklist changed\nactions.protocolRunAddStep: Step added to one run\nactions.protocolTemplateSave: How a protocol works changed\nactions.protocolReleaseAccept: New item proposal accepted\nactions.protocolReleaseLaunch: New item launched\nactions.protocolReleaseReview: 30-day review written\nactions.protocolReleaseIdeaSubmit: New item idea sent\nactions.protocolReleaseIdeaWithdraw: New item idea withdrawn\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied",
+      "body": "actions.protocolWithdraw: Protocol step withdrawn\nactions.protocolWithdrawRun: Protocol withdrawn by its starter\nactions.protocolDecide: Protocol step decided\nactions.protocolSkip: Protocol step skipped\nactions.protocolStop: Protocol stopped\nactions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolRunEditItems: One run’s checklist changed\nactions.protocolRunAddStep: Step added to one run\nactions.protocolTemplateSave: How a protocol works changed\nactions.protocolReleaseAccept: New item proposal accepted\nactions.protocolReleaseLaunch: New item launched\nactions.protocolReleaseReview: 30-day review written\nactions.protocolReleaseIdeaSubmit: New item idea sent\nactions.protocolReleaseIdeaWithdraw: New item idea withdrawn",
       "route": "/admin/audit"
     },
     {
@@ -34902,7 +34902,7 @@
       "ref": "label:ws.manager.audit#5~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.protocolReleaseReview: كُتبت مراجعة اليوم الثلاثين\nactions.protocolHiringPurge: حُذفت بيانات المرشّحين بعد 90 يومًا\nactions.stockProductTest: استُخدم مخزون في تجربة صنف\nactions.stockRecipeChangeSubmit: طُلب تغيير وصفة\nactions.stockRecipeChangeWithdraw: سُحب طلب تغيير وصفة\nactions.stockRecipeChangeApprove: اعتُمد تغيير وصفة\nactions.stockRecipeChangeDecline: رُفض تغيير وصفة\nactions.checklistTemplateSave: تغيّرت قائمة تحقق يومية\nactions.shoppingAdd: أُضيف إلى قائمة التسوق\nactions.shoppingCancel: أُزيل من قائمة التسوق\nactions.shoppingApprove: اعتُمد سطر تسوق\nactions.shoppingDecline: رُفض سطر تسوق\nactions.purchaseRecord: سُجّلت مشتريات السائق\nactions.purchaseReceive: استُلمت مشتريات السائق\nactions.purchaseAcknowledge: دُقّق سطر مشتريات\nactions.purchaseDeliver: سُجّل تسليم المشتريات",
+      "body": "actions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.protocolHiringCandidateSave: حُفظ مرشّح\nactions.protocolHiringCandidateDelete: أُزيل مرشّح\nactions.protocolHiringComplete: اكتمل التوظيف\nactions.protocolHiringPurge: حُذفت بيانات المرشّحين بعد 90 يومًا\nactions.stockProductTest: استُخدم مخزون في تجربة صنف\nactions.stockRecipeChangeSubmit: طُلب تغيير وصفة\nactions.stockRecipeChangeWithdraw: سُحب طلب تغيير وصفة\nactions.stockRecipeChangeApprove: اعتُمد تغيير وصفة\nactions.stockRecipeChangeDecline: رُفض تغيير وصفة\nactions.checklistTemplateSave: تغيّرت قائمة تحقق يومية\nactions.shoppingAdd: أُضيف إلى قائمة التسوق\nactions.shoppingCancel: أُزيل من قائمة التسوق\nactions.shoppingApprove: اعتُمد سطر تسوق\nactions.shoppingDecline: رُفض سطر تسوق\nactions.purchaseRecord: سُجّلت مشتريات السائق",
       "route": "/admin/audit"
     },
     {
@@ -34910,7 +34910,7 @@
       "ref": "label:ws.manager.audit#5~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied\nactions.protocolPromoApply: Approved promotion change applied\nactions.protocolHiringCandidateSave: Candidate saved\nactions.protocolHiringCandidateDelete: Candidate removed\nactions.protocolHiringComplete: Hire completed\nactions.protocolHiringPurge: Candidate details deleted after 90 days\nactions.stockProductTest: Stock used in a product test\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved",
+      "body": "actions.protocolWithdraw: Protocol step withdrawn\nactions.protocolReleaseReview: 30-day review written\nactions.protocolReleaseIdeaSubmit: New item idea sent\nactions.protocolReleaseIdeaWithdraw: New item idea withdrawn\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied\nactions.protocolPromoApply: Approved promotion change applied\nactions.protocolHiringCandidateSave: Candidate saved\nactions.protocolHiringCandidateDelete: Candidate removed\nactions.protocolHiringComplete: Hire completed\nactions.protocolHiringPurge: Candidate details deleted after 90 days\nactions.stockProductTest: Stock used in a product test",
       "route": "/admin/audit"
     },
     {
@@ -34918,7 +34918,7 @@
       "ref": "label:ws.manager.audit#5~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.protocolReleaseReview: كُتبت مراجعة اليوم الثلاثين\nactions.purchaseRecord: سُجّلت مشتريات السائق\nactions.purchaseReceive: استُلمت مشتريات السائق\nactions.purchaseAcknowledge: دُقّق سطر مشتريات\nactions.purchaseDeliver: سُجّل تسليم المشتريات\nactions.marketingCampaignSuggest: اقتُرحت مسودة حملة\nactions.marketingNoteAdd: أُضيفت ملاحظة تسويقية\nactions.marketingRequestAdd: أُرسل طلب إلى التسويق\nactions.marketingRequestWithdraw: سُحب طلب إلى التسويق\nactions.marketingRequestAnswer: رُدّ على طلب موجّه إلى التسويق\nactions.reservationEventBlock: حُجزت ملاعب لبطولة\nactions.teachingSave: حُفظت تعليمة\nactions.teachingArchive: أُرشفت تعليمة\nactions.staffDeductionPropose: اقتُرح خصم من الراتب\nactions.staffDeductionWithdraw: سُحب اقتراح خصم من الراتب",
+      "body": "actions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.shoppingCancel: أُزيل من قائمة التسوق\nactions.shoppingApprove: اعتُمد سطر تسوق\nactions.shoppingDecline: رُفض سطر تسوق\nactions.purchaseRecord: سُجّلت مشتريات السائق\nactions.purchaseReceive: استُلمت مشتريات السائق\nactions.purchaseAcknowledge: دُقّق سطر مشتريات\nactions.purchaseDeliver: سُجّل تسليم المشتريات\nactions.marketingCampaignSuggest: اقتُرحت مسودة حملة\nactions.marketingNoteAdd: أُضيفت ملاحظة تسويقية\nactions.marketingRequestAdd: أُرسل طلب إلى التسويق\nactions.marketingRequestWithdraw: سُحب طلب إلى التسويق\nactions.marketingRequestAnswer: رُدّ على طلب موجّه إلى التسويق\nactions.reservationEventBlock: حُجزت ملاعب لبطولة\nactions.teachingSave: حُفظت تعليمة\nactions.teachingArchive: أُرشفت تعليمة",
       "route": "/admin/audit"
     },
     {
@@ -34926,7 +34926,7 @@
       "ref": "label:ws.manager.audit#5~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved\nactions.stockRecipeChangeDecline: Recipe change declined\nactions.checklistTemplateSave: Daily checklist changed\nactions.shoppingAdd: Added to the shopping list\nactions.shoppingCancel: Removed from the shopping list\nactions.shoppingApprove: Shopping line approved\nactions.shoppingDecline: Shopping line declined\nactions.purchaseRecord: Driver’s purchase recorded\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered",
+      "body": "actions.protocolWithdraw: Protocol step withdrawn\nactions.protocolHiringComplete: Hire completed\nactions.protocolHiringPurge: Candidate details deleted after 90 days\nactions.stockProductTest: Stock used in a product test\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved\nactions.stockRecipeChangeDecline: Recipe change declined\nactions.checklistTemplateSave: Daily checklist changed\nactions.shoppingAdd: Added to the shopping list\nactions.shoppingCancel: Removed from the shopping list\nactions.shoppingApprove: Shopping line approved\nactions.shoppingDecline: Shopping line declined\nactions.purchaseRecord: Driver’s purchase recorded",
       "route": "/admin/audit"
     },
     {
@@ -34934,7 +34934,7 @@
       "ref": "label:ws.manager.audit#5~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.protocolReleaseReview: كُتبت مراجعة اليوم الثلاثين\nactions.teachingSave: حُفظت تعليمة\nactions.teachingArchive: أُرشفت تعليمة\nactions.staffDeductionPropose: اقتُرح خصم من الراتب\nactions.staffDeductionWithdraw: سُحب اقتراح خصم من الراتب\nactions.staffDeductionApprove: اعتُمد خصم من الراتب\nactions.staffDeductionDecline: رُفض خصم من الراتب\nactions.staffDeductionCancel: أُلغي خصم من الراتب",
+      "body": "actions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.marketingRequestAnswer: رُدّ على طلب موجّه إلى التسويق\nactions.reservationEventBlock: حُجزت ملاعب لبطولة\nactions.teachingSave: حُفظت تعليمة\nactions.teachingArchive: أُرشفت تعليمة\nactions.staffDeductionPropose: اقتُرح خصم من الراتب\nactions.staffDeductionWithdraw: سُحب اقتراح خصم من الراتب\nactions.staffDeductionApprove: اعتُمد خصم من الراتب",
       "route": "/admin/audit"
     },
     {
@@ -34942,15 +34942,15 @@
       "ref": "label:ws.manager.audit#5~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered\nactions.marketingCampaignSuggest: Campaign draft suggested\nactions.marketingNoteAdd: Marketing note added\nactions.marketingRequestAdd: Request to marketing sent\nactions.marketingRequestWithdraw: Request to marketing withdrawn",
+      "body": "actions.protocolWithdraw: Protocol step withdrawn\nactions.shoppingApprove: Shopping line approved\nactions.shoppingDecline: Shopping line declined\nactions.purchaseRecord: Driver’s purchase recorded\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered",
       "route": "/admin/audit"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.audit#6",
       "lang": "ar",
-      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts)",
-      "body": "actions.staffDeductionRecord: سجّل المالك خصمًا من الراتب\nactions.staffWageSet: حُدّد راتب\nactions.staffWagePaid: سُجّل دفع راتب\nactions.staffWageUndo: أُلغي تسجيل دفع راتب\nactions.staffAttendanceRecord: سُجّل يوم تأخير أو انصراف مبكر\nactions.staffAttendanceClear: حُذف يوم تأخير أو انصراف مبكر\nactions.incidentReport: بُلِّغ عن حادثة\nactions.incidentReview: رُوجع بلاغ حادثة\nactions.incidentRedact: طُمس نص بلاغ حادثة\nactions.incidentPurge: حُذف نص بلاغ بعد 365 يومًا\nactions.marketingContentSubmit: أُرسل محتوى للموافقة\nactions.marketingContentRevise: أُرسلت نسخة جديدة من المحتوى\nactions.marketingContentWithdraw: سُحب محتوى\nactions.marketingContentApprove: اعتُمد محتوى\nactions.marketingContentChanges: طُلبت تعديلات على محتوى\nactions.marketingContentDecline: رُفض محتوى",
+      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 2)",
+      "body": "actions.staffDeductionDecline: رُفض خصم من الراتب\nactions.staffDeductionCancel: أُلغي خصم من الراتب\nactions.staffDeductionRecord: سجّل المالك خصمًا من الراتب\nactions.staffWageSet: حُدّد راتب\nactions.staffWagePaid: سُجّل دفع راتب\nactions.staffWageUndo: أُلغي تسجيل دفع راتب\nactions.staffAttendanceRecord: سُجّل يوم تأخير أو انصراف مبكر\nactions.staffAttendanceClear: حُذف يوم تأخير أو انصراف مبكر\nactions.incidentReport: بُلِّغ عن حادثة\nactions.incidentReview: رُوجع بلاغ حادثة\nactions.incidentRedact: طُمس نص بلاغ حادثة\nactions.incidentPurge: حُذف نص بلاغ بعد 365 يومًا\nactions.marketingContentSubmit: أُرسل محتوى للموافقة\nactions.marketingContentRevise: أُرسلت نسخة جديدة من المحتوى\nactions.marketingContentWithdraw: سُحب محتوى",
       "route": "/admin/audit"
     },
     {
@@ -34958,7 +34958,15 @@
       "ref": "label:ws.manager.audit#6",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 3)",
-      "body": "actions.marketingRequestAnswer: Request to marketing answered\nactions.reservationEventBlock: Courts blocked for a tournament\nactions.teachingSave: Teaching saved\nactions.teachingArchive: Teaching archived\nactions.staffDeductionPropose: Pay deduction proposed\nactions.staffDeductionWithdraw: Pay deduction withdrawn\nactions.staffDeductionApprove: Pay deduction approved\nactions.staffDeductionDecline: Pay deduction declined\nactions.staffDeductionCancel: Pay deduction cancelled\nactions.staffDeductionRecord: Pay deduction recorded by the owner\nactions.staffWageSet: Wage set\nactions.staffWagePaid: Wage marked paid\nactions.staffWageUndo: Wage payment undone\nactions.staffAttendanceRecord: Late or early day recorded",
+      "body": "actions.marketingCampaignSuggest: Campaign draft suggested\nactions.marketingNoteAdd: Marketing note added\nactions.marketingRequestAdd: Request to marketing sent\nactions.marketingRequestWithdraw: Request to marketing withdrawn\nactions.marketingRequestAnswer: Request to marketing answered\nactions.reservationEventBlock: Courts blocked for a tournament\nactions.teachingSave: Teaching saved\nactions.teachingArchive: Teaching archived\nactions.staffDeductionPropose: Pay deduction proposed\nactions.staffDeductionWithdraw: Pay deduction withdrawn\nactions.staffDeductionApprove: Pay deduction approved\nactions.staffDeductionDecline: Pay deduction declined\nactions.staffDeductionCancel: Pay deduction cancelled",
+      "route": "/admin/audit"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.audit#6~2",
+      "lang": "ar",
+      "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 2)",
+      "body": "actions.staffDeductionDecline: رُفض خصم من الراتب\nactions.marketingContentSubmit: أُرسل محتوى للموافقة\nactions.marketingContentRevise: أُرسلت نسخة جديدة من المحتوى\nactions.marketingContentWithdraw: سُحب محتوى\nactions.marketingContentApprove: اعتُمد محتوى\nactions.marketingContentChanges: طُلبت تعديلات على محتوى\nactions.marketingContentDecline: رُفض محتوى",
       "route": "/admin/audit"
     },
     {
@@ -34966,7 +34974,7 @@
       "ref": "label:ws.manager.audit#6~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 3)",
-      "body": "actions.marketingRequestAnswer: Request to marketing answered\nactions.staffWageSet: Wage set\nactions.staffWagePaid: Wage marked paid\nactions.staffWageUndo: Wage payment undone\nactions.staffAttendanceRecord: Late or early day recorded\nactions.staffAttendanceClear: Late or early day cleared\nactions.incidentReport: Incident reported\nactions.incidentReview: Incident report reviewed\nactions.incidentRedact: Incident report redacted\nactions.incidentPurge: Incident text deleted after 365 days\nactions.marketingContentSubmit: Content sent for approval\nactions.marketingContentRevise: New content version sent\nactions.marketingContentWithdraw: Content withdrawn\nactions.marketingContentApprove: Content approved\nactions.marketingContentChanges: Changes asked on content",
+      "body": "actions.marketingCampaignSuggest: Campaign draft suggested\nactions.staffDeductionApprove: Pay deduction approved\nactions.staffDeductionDecline: Pay deduction declined\nactions.staffDeductionCancel: Pay deduction cancelled\nactions.staffDeductionRecord: Pay deduction recorded by the owner\nactions.staffWageSet: Wage set\nactions.staffWagePaid: Wage marked paid\nactions.staffWageUndo: Wage payment undone\nactions.staffAttendanceRecord: Late or early day recorded\nactions.staffAttendanceClear: Late or early day cleared\nactions.incidentReport: Incident reported\nactions.incidentReview: Incident report reviewed\nactions.incidentRedact: Incident report redacted\nactions.incidentPurge: Incident text deleted after 365 days\nactions.marketingContentSubmit: Content sent for approval",
       "route": "/admin/audit"
     },
     {
@@ -34974,7 +34982,7 @@
       "ref": "label:ws.manager.audit#6~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 3)",
-      "body": "actions.marketingRequestAnswer: Request to marketing answered\nactions.marketingContentWithdraw: Content withdrawn\nactions.marketingContentApprove: Content approved\nactions.marketingContentChanges: Changes asked on content\nactions.marketingContentDecline: Content declined",
+      "body": "actions.marketingCampaignSuggest: Campaign draft suggested\nactions.incidentRedact: Incident report redacted\nactions.incidentPurge: Incident text deleted after 365 days\nactions.marketingContentSubmit: Content sent for approval\nactions.marketingContentRevise: New content version sent\nactions.marketingContentWithdraw: Content withdrawn\nactions.marketingContentApprove: Content approved\nactions.marketingContentChanges: Changes asked on content\nactions.marketingContentDecline: Content declined",
       "route": "/admin/audit"
     },
     {

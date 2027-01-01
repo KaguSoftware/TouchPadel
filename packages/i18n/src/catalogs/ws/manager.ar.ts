@@ -1034,6 +1034,8 @@ export const managerAr: DeepMessages<typeof managerEn> = {
       dayClose: 'أُغلق يوم العمل',
       dayOpen: 'فُتح يوم العمل',
       discountApply: 'مُنح خصم',
+      discountFixOnMerge: 'ثُبّت خصم النسبة عند دمج الفواتير',
+      discountRefresh: 'حُدّث خصم فاتورة مفتوحة',
       drawerOpen: 'فُتح درج النقد',
       // Wave 5, till shifts (wave5-addendum-2026-09-25 §5.2).
       drawerShiftOpen: 'بدأت وردية الكاشير',
@@ -1067,6 +1069,7 @@ export const managerAr: DeepMessages<typeof managerEn> = {
       paymentRefund: 'رُدّ مبلغ',
       priceOverride: 'عُدّل سعر يدويًا',
       promotionApply: 'طُبّق عرض على فاتورة',
+      promotionDropIneligible: 'أُزيل العرض من الفاتورة',
       promotionDropOnMerge: 'أُسقط عرض عند دمج الفواتير',
       promotionGenerateCode: 'أُنشئ رمز عرض',
       promotionReplace: 'استُبدل عرض بعرض أفضل',

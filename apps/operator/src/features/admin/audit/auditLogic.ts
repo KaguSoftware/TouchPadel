@@ -372,6 +372,8 @@ export const ACTION_KEYS = [
   'day.close',
   'day.open',
   'discount.apply',
+  'discount.fix_on_merge',
+  'discount.refresh',
   'drawer.open',
   // Wave 5, till shifts (wave5-addendum-2026-09-25 §2.9.4, §5.2).
   'drawer.shift_close',
@@ -420,6 +422,7 @@ export const ACTION_KEYS = [
   'payment.refund',
   'price.override',
   'promotion.apply',
+  'promotion.drop_ineligible',
   'promotion.drop_on_merge',
   'promotion.generate_code',
   'promotion.replace',
