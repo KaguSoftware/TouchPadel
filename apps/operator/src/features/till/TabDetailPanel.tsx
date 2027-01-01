@@ -65,7 +65,7 @@ import { useAuth, usePermissions } from '../../lib/auth';
 import { Button, ErrorText, Field, PinReasonModal, Skeleton, inputStyle } from '../../components/ui';
 import { Kbd, MessagePresenter, Money, ReasonCodePrompt, SegmentedControl, StatusBadge, TabStatusIndicator } from '../../components/kit';
 import { Icon } from '../../components/icons';
-import { holdQueuedSettle, useQueuedSettleHeld } from '../desk/payment/queuedSettles';
+import { holdQueuedSettle, holdQueuedWrite, useQueuedSettleHeld, useQueuedWrites } from '../desk/payment/queuedSettles';
 import { computeTabTotals, discountBreakdown, liveLines } from './tabTotals';
 import { useTaxContext } from './useTaxContext';
 import { BillView } from './BillView';
@@ -77,7 +77,7 @@ import { UnsentLinesGuard } from './UnsentLinesGuard';
 import { chargeToBookingShown, payPressTarget } from './payGuards';
 import { canReadBookings, orderDelivery, tabDetailQuery, tabAnchorLabel, tabHasWebOrder, type OrderDelivery, type TabLineRow } from './tillData';
 import { DeliveryDialog } from './DeliveryDialog';
-import { actionButton, kvRow, muted, numeric, sectionTitle } from './tillStyles';
+import { actionButton, actionGrid, kvRow, muted, numeric, sectionTitle } from './tillStyles';
 import { DRAWER_REASONS } from './drawerReasons';
 import { useTillShiftOptional } from '../tillShift/shiftContext';
 import { MemberAttach } from '../loyalty/MemberAttach';
@@ -149,10 +149,10 @@ export function TabDetailPanel({
   /**
    * Voids that went onto the durable queue (item 9, 0120): line id -> the
    * envelope's localId, until the server answers. A pending line shows its
-   * badge and hides its actions; the ack refetches the tab (the line comes back
-   * voided) and retires the entry, a refusal retires it and lands where the
-   * synchronous one would have — VOID_REQUIRES_REFUND beside the lines,
-   * anything else as the action error. (The root also toasts it.)
+   * badge and hides its actions (held outside this screen: queuedWrites
+   * below); the ack refetches the tab (the line comes back voided), a refusal
+   * lands where the synchronous one would have — VOID_REQUIRES_REFUND beside
+   * the lines, anything else as the action error. (The root also toasts it.)
    */
   const pendingVoids = usePendingResults<string>((_lineId, r) => {
     const code = resultErrorCode(r) ?? 'UNKNOWN';
@@ -161,8 +161,9 @@ export function TabDetailPanel({
   });
   /**
    * Refunds on the queue, unanswered: payment id -> localId. The "saved on
-   * this station" notice shows while any is held and goes with the ack (the
-   * payments list refetches then) or the refusal (shown as the action error).
+   * this station" notice shows while any is held (queuedWrites below) and goes
+   * with the ack (the payments list refetches then) or the refusal (shown as
+   * the action error).
    */
   const pendingRefunds = usePendingResults<string>((_paymentId, r) => {
     const code = resultErrorCode(r) ?? 'UNKNOWN';
@@ -184,6 +185,8 @@ export function TabDetailPanel({
   // tab and coming back used to drop it, and the pay buttons with the old due
   // were back while the payment still waited on the queue.
   const settlePending = useQueuedSettleHeld(tabId);
+  // Queued voids and refunds, by line and payment id, for the same reason.
+  const queuedWrites = useQueuedWrites();
   const { clear: clearPendingVoids } = pendingVoids;
   const { clear: clearPendingRefunds } = pendingRefunds;
   const { clear: clearPendingSettles } = pendingSettles;
@@ -405,7 +408,10 @@ export function TabDetailPanel({
         reasonCode,
       });
       if (!outcome.queued) touch.pinObserved(pin);
-      else pendingVoids.add(lineId, outcome.localId);
+      else {
+        pendingVoids.add(lineId, outcome.localId);
+        holdQueuedWrite(lineId, outcome.localId);
+      }
       close();
       refresh();
     } catch (e) {
@@ -607,7 +613,7 @@ export function TabDetailPanel({
                   reasons={benefitsHere ? lineReasons(line.id, benefitsHere.lines, benefitsHere.perks) : undefined}
                   settled={Boolean(settled)}
                   busy={busy}
-                  pending={!line.voided && pendingVoids.pending.has(line.id)}
+                  pending={!line.voided && queuedWrites.has(line.id)}
                   open={openLineId === line.id}
                   onToggle={() => setOpenLineId((cur) => (cur === line.id ? null : line.id))}
                   onOverride={() => setOverlay({ kind: 'override', lineId: line.id })}
@@ -623,7 +629,7 @@ export function TabDetailPanel({
             );
           })}
           {voidRefused && <MessagePresenter tone="refused" message={tr('ws.cashier.detail.voidRefused')} />}
-          {pendingRefunds.pending.size > 0 && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.refundQueued')} />}
+          {tab.payments.some((p) => queuedWrites.has(p.id)) && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.refundQueued')} />}
           {settlePending && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.settleQueued')} />}
         </div>
 
@@ -774,20 +780,13 @@ export function TabDetailPanel({
         {/* ---- actions, most-used first ---- */}
         <div style={{ display: 'grid', gap: 'var(--tp-sp-1-5)' }}>
           <h3 style={sectionTitle}>{tr('ws.cashier.detail.actionsTitle')}</h3>
-          {/* Three to a row, so the set reads as a block of equal choices and
+          {/* Three to a row (two on a narrow panel, actionGrid), so the set reads as a block of equal choices and
               each button lands where the cashier last saw it. A wrapping flex
               row sized every button to its own label, so the grid reflowed and
               the buttons moved whenever one appeared or dropped out. The count
               varies with the tab's state; the last row simply fills from the
               start. */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-              gap: 'var(--tp-sp-1-5)',
-              alignItems: 'start',
-            }}
-          >
+          <div style={actionGrid} data-testid="tab-actions">
             <Button icon="receipt" style={actionButton} disabled={busy || courtPending} disabledReason={courtReason} onClick={() => setOverlay({ kind: 'bill' })}>
               {tr('op.till.bill')}
             </Button>
@@ -1015,7 +1014,10 @@ export function TabDetailPanel({
             refresh();
             // A refund moves the day's takings; the day panel reads QK.day.
             void queryClient.invalidateQueries({ queryKey: [...QK.day] });
-            if (outcome.queued) pendingRefunds.add(paymentId, outcome.localId);
+            if (outcome.queued) {
+              pendingRefunds.add(paymentId, outcome.localId);
+              holdQueuedWrite(paymentId, outcome.localId);
+            }
           }}
           onClose={close}
         />

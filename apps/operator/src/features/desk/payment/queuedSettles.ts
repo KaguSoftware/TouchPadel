@@ -122,4 +122,13 @@ export function useQueuedSettleHeld(tabId: string | null | undefined): boolean {
   return tabId ? tabs.has(tabId) : false;
 }
 
+/**
+ * The till's queued refunds and voids are held here too, by the payment's or
+ * the line's own id: kept in the panel, their "waiting" marks went when the
+ * cashier opened another tab, and a refund already on its way looked undone.
+ * All three are row ids, so one store serves them.
+ */
+export const holdQueuedWrite = holdQueuedSettle;
+export const useQueuedWrites = useQueuedSettleTabs;
+
 void restoreQueuedSettles();
