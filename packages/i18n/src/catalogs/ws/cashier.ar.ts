@@ -211,6 +211,7 @@ export const cashierAr: DeepMessages<typeof cashierEn> = {
     promoCodeNotEligible: 'الرمز صحيح لكنه لا ينطبق على هذه الفاتورة. يمكنك مراجعة أصنافها أو أوقاتها أو الحد الأدنى للإنفاق.',
     promoHint: 'اترك الرمز فارغًا للحصول على أفضل عرض ينطبق. عرض واحد لكل فاتورة.',
     promoAppliedRow: 'العرض',
+    promoDropped: 'أُزيل العرض: ما تبقّى في الفاتورة لا يستوفي شروطه.',
     managerDiscount: 'خصم المدير',
     actionsTitle: 'الإجراءات',
     discount: 'خصم',

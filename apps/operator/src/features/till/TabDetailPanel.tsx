@@ -144,6 +144,10 @@ export function TabDetailPanel({
   const [promoNotice, setPromoNotice] = useState<{ tone: 'success' | 'refused'; text: string } | null>(null);
   /** Where the last promotion press came from: its answer shows there (the promotion box, or the member's deal). */
   const [promoFrom, setPromoFrom] = useState<'box' | 'deal'>('box');
+  /** The server took the tab's promotion off after items were cancelled; the cashier is told. */
+  const [promoDropped, setPromoDropped] = useState(false);
+  /** The tab last seen with a promotion on it, or null. */
+  const promoSeenOn = useRef<string | null>(null);
   const [drawerNoted, setDrawerNoted] = useState(false);
   const [voidRefused, setVoidRefused] = useState(false);
   /**
@@ -281,6 +285,8 @@ export function TabDetailPanel({
   useEffect(() => {
     setLastChange(null);
     setPromoNotice(null);
+    setPromoDropped(false);
+    promoSeenOn.current = null;
     setVoidRefused(false);
     setDrawerNoted(false);
     setActionError(null);
@@ -291,6 +297,21 @@ export function TabDetailPanel({
     clearPendingRefunds();
     clearPendingSettles();
   }, [tabId, clearPendingVoids, clearPendingRefunds, clearPendingSettles]);
+
+  // Cancelling items can leave the promotion with nothing to take off, or the bill under
+  // its minimum, and the server then removes it. The total goes up, so say why.
+  // Below the reset above on purpose: a tab already loaded is marked after the reset, not before.
+  useEffect(() => {
+    if (!tab || tab.id !== tabId) return;
+    if (tab.tab_adjustments.some((a) => a.reason_code === 'promotion')) {
+      promoSeenOn.current = tab.id;
+      setPromoDropped(false);
+    } else if (promoSeenOn.current === tab.id) {
+      promoSeenOn.current = null;
+      setPromoDropped(true);
+      setPromoNotice((n) => (n?.tone === 'success' ? null : n));
+    }
+  }, [tab, tabId]);
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ['tab', tabId] });
@@ -434,6 +455,7 @@ export function TabDetailPanel({
     setBusy(true);
     setActionError(null);
     setPromoNotice(null);
+    setPromoDropped(false);
     setPromoFrom(from);
     try {
       const res = await appRpc<{ promotionId: string | null; amountIqd: number; refused?: string }>('apply_best_promotion', {
@@ -445,6 +467,7 @@ export function TabDetailPanel({
       // 0309 (c7): the tab's promotion no longer qualified and was dropped; nothing
       // replaced it, so the refusal comes back in the result (raising would undo the drop).
       if (res?.refused) {
+        promoSeenOn.current = null; // this answer already says why it came off
         setPromoNotice({ tone: 'refused', text: tr(res.refused === 'CODE_NOT_ELIGIBLE' ? 'ws.cashier.detail.promoCodeNotEligible' : 'ws.cashier.detail.promoNone') });
         refresh();
         return;
@@ -629,6 +652,7 @@ export function TabDetailPanel({
             );
           })}
           {voidRefused && <MessagePresenter tone="refused" message={tr('ws.cashier.detail.voidRefused')} />}
+          {promoDropped && !settled && <MessagePresenter tone="info" message={tr('ws.cashier.detail.promoDropped')} />}
           {tab.payments.some((p) => queuedWrites.has(p.id)) && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.refundQueued')} />}
           {settlePending && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.settleQueued')} />}
         </div>
