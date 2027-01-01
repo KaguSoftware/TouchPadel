@@ -1,0 +1,61 @@
+# TEMPORARY: removed before this branch merges.
+name: till upgrade check (temporary)
+on:
+  push:
+    branches: [claude/project-thread-t0ajb6]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - { tag: old, ref: main, version: 99.0.0 }
+          - { tag: new, ref: claude/project-thread-t0ajb6, version: 99.0.1 }
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_ANON_KEY: dummy
+      VITE_APP_VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.ref }}' }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - shell: bash
+        run: cd apps/operator-shell && npm pkg set version=${{ matrix.version }}
+      - run: pnpm --filter @touch/operator-shell dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: till-${{ matrix.tag }}
+          path: |
+            apps/operator-shell/release/Touch-Padel-Operator-Setup.exe
+            apps/operator-shell/release/win-ia32-unpacked
+          retention-days: 2
+  upgrade:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { path: dl }
+      - run: npm i --no-save --prefix .github/till-check playwright@1.62.1
+      - shell: pwsh
+        run: |
+          function Install($f) { $p = Start-Process $f -ArgumentList '/S' -PassThru; $p.WaitForExit(240000) | Out-Null; "exit $($p.ExitCode)"; Start-Sleep 5; Get-Process 'Touch Padel Operator' -ErrorAction SilentlyContinue | Stop-Process -Force }
+          $exe = (Join-Path $env:LOCALAPPDATA 'Programs')
+          Install dl/till-old/Touch-Padel-Operator-Setup.exe
+          $app = (Get-ChildItem $exe -Recurse -Filter 'Touch Padel Operator.exe')[0].FullName
+          node .github/till-check/check.cjs seed old $app; if ($LASTEXITCODE) { exit 1 }
+          Install dl/till-new/Touch-Padel-Operator-Setup.exe
+          node .github/till-check/check.cjs check new $app; if ($LASTEXITCODE) { exit 1 }
+          $ia = (Get-ChildItem dl/till-new -Recurse -Filter 'Touch Padel Operator.exe')[0].FullName
+          node .github/till-check/check.cjs check new32 $ia; if ($LASTEXITCODE) { exit 1 }
+          # The way back: the previous version installed over the new one.
+          Install dl/till-old/Touch-Padel-Operator-Setup.exe
+          node .github/till-check/check.cjs check back $app; if ($LASTEXITCODE) { exit 1 }
