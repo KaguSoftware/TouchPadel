@@ -102,7 +102,8 @@ function RewardVoucherScreen() {
 
   const body = (() => {
     if (list.isPending) return <SkeletonList rows={2} height={160} />;
-    if (list.isError) {
+    // One failed poll keeps the code on screen: the voucher is still good.
+    if (list.isError && !voucher) {
       return (
         <ErrorState
           testID="reward-voucher.error"
