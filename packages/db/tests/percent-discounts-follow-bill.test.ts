@@ -51,8 +51,8 @@ describe.skipIf(!up)('0470 percent discounts follow the bill', () => {
       .eq('orders.tab_id', tabId).eq('menu_item_id', item.itemId).eq('voided', false));
     return rows.map((r) => r.id);
   }
-  const cancel = (lineId: string) =>
-    appRpc(manager, 'void_after_send', { p_order_item_id: lineId, p_pin: DEV_PINS.manager, p_reason_code: 'guest_left' });
+  const cancel = (lineId: string, as = manager) =>
+    appRpc(as, 'void_after_send', { p_order_item_id: lineId, p_pin: DEV_PINS.manager, p_reason_code: 'guest_left' });
   const settle = (tabId: string, amount?: number) =>
     appRpc(cashier, 'settle_tab', {
       p_tab_id: tabId, p_method: 'card', ...(amount ? { p_amount_iqd: amount } : {}), p_idempotency_key: testIdemKey('payment.record'),
@@ -197,7 +197,9 @@ describe.skipIf(!up)('0470 percent discounts follow the bill', () => {
     expect((await settle(tab, 5_000)).error).toBeNull();
     const [a, b] = await lineIds(tab, food);
     expect((await cancel(a!)).error).toBeNull(); // 6,000 left to cover 5,000
-    expect((await cancel(b!)).error?.message).toBe('VOID_REQUIRES_REFUND');
+    // As the owner: a refused cancel leaves its PIN grant unspent, and the
+    // manager's would still be live for the next file (reopen-day's no_pin case).
+    expect((await cancel(b!, owner)).error?.message).toBe('VOID_REQUIRES_REFUND');
     expect(await read(tab)).toEqual({ goods: 12_000, off: 6_000, total: 6_000 });
   });
 
