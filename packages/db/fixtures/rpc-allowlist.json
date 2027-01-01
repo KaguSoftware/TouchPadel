@@ -447,6 +447,7 @@
     "release_test_context",
     "remove_plan_idea",
     "rename_staff",
+    "reopen_day",
     "reorder_courts",
     "reorder_menu_categories",
     "reorder_menu_items",

@@ -70,6 +70,7 @@ const REASON_REQUIRED = new Set([
   'reservation.move',
   'reservation.extend',
   'reservation.mark',
+  'day.reopen',
 ]);
 
 export function reasonRequired(action: string): boolean {
@@ -371,6 +372,7 @@ export const ACTION_KEYS = [
   'customer.note_edit',
   'day.close',
   'day.open',
+  'day.reopen',
   'discount.apply',
   'drawer.open',
   // Wave 5, till shifts (wave5-addendum-2026-09-25 §2.9.4, §5.2).

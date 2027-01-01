@@ -131,6 +131,10 @@ export const opErrorsCodesEn = {
   COURT_DISCOUNT_NOT_ALLOWED: 'A court discount goes on a confirmed booking only, not on an open match.',
   COURT_BILL_CLOSED: 'This booking’s bill was already closed with this discount, so it can no longer change.',
   COURT_FEE_PAID: 'The court fee for this booking is already paid, so there is nothing left to discount.',
+  // The business day (0468).
+  DAY_ALREADY_CLOSED: 'This business day is already closed. A manager can reopen it.',
+  DAY_NOT_REOPENABLE: 'Only today’s business day can be reopened, and it has not been closed.',
+  DAY_CASH_HANDED_IN: 'This day’s cash is already in the safe. Take that entry back on the Safe page first, then reopen the day.',
   // Main cash (0343) and wage advances (0344).
   MAIN_CASH_CHANGED: 'The safe changed while you were counting. Check the new figure and count again.',
   MAIN_CASH_HANDED_IN: 'This drawer was already handed in to the safe for that day. Take that entry back on the Safe page to redo it.',

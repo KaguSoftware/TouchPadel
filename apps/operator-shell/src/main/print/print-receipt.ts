@@ -44,8 +44,10 @@ async function renderToBitmap(html: string): Promise<{ bgra: Buffer; width: numb
     await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     // Let fonts settle; the receipt is local text, nothing streams in.
     await new Promise((r) => setTimeout(r, 150));
+    // The body's own height: documentElement.scrollHeight is never less than the
+    // window's 800, so a short receipt came out mostly blank paper.
     const contentHeight = (await win.webContents.executeJavaScript(
-      'document.documentElement.scrollHeight',
+      'Math.ceil(document.body.getBoundingClientRect().bottom)',
     )) as number;
     win.setContentSize(RECEIPT_WIDTH_PX, Math.max(64, Math.min(contentHeight, 20_000)));
     await new Promise((r) => setTimeout(r, 100));

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LocaleProvider } from '../../lib/i18n';
+import { ToastProvider } from '../../components/toast';
 
 // Day close's "Checklists not finished" (0165 app.checklist_day_state; plan
 // §7.3): the daily lists with a line nobody ticked on the day being closed are
@@ -10,8 +11,13 @@ import { LocaleProvider } from '../../lib/i18n';
 // the queue empty and the cash counted, "Close the day" stays open whatever
 // the lists say, and a failed read of them only offers a retry.
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
-vi.mock('../../components/ConfirmDialog', () => ({ useConfirm: () => vi.fn(async () => false) }));
+const navigate = vi.fn();
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
+/** What the close's confirm answers: no, unless a test says yes. */
+let confirmed = false;
+vi.mock('../../components/ConfirmDialog', () => ({ useConfirm: () => vi.fn(async () => confirmed) }));
+/** Whether a business day is open (fetchOpenDay): yes, unless a test says so. */
+let dayIsOpen = true;
 /** The open tabs the tabs read answers (supabase `.in`): none unless a test sets them. */
 let openTabsData: unknown[] = [];
 /** The day summary (v_day_close_summary, supabase `.maybeSingle`): none unless a test sets it. */
@@ -32,7 +38,7 @@ vi.mock('../../lib/supabase', () => {
 vi.mock('../../lib/queries', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   // Yesterday's session, closed late: the lists are that day's, not today's.
-  fetchOpenDay: vi.fn(async () => ({ id: 'ds1', status: 'open', business_date: '2026-09-24', opened_at: '2026-09-24T05:00:00Z', opening_float_iqd: 50000 })),
+  fetchOpenDay: vi.fn(async () => (dayIsOpen ? { id: 'ds1', status: 'open', business_date: '2026-09-24', opened_at: '2026-09-24T05:00:00Z', opening_float_iqd: 50000 } : null)),
 }));
 vi.mock('../../lib/auth', async (importOriginal) => {
   const actual = await importOriginal<{ permissionsFor: (role: string) => unknown }>();
@@ -79,6 +85,8 @@ let unpaid: unknown[] = [];
 let online: unknown = {};
 /** app.desk_match_states for the unpaid match rows: no state (the label falls back) unless a test sets one. */
 let matchStates: unknown = {};
+/** app.open_day, app.close_day and app.reopen_day (0468): a test sets what each answers, or throws. */
+let dayRpc: Record<string, () => unknown> = {};
 
 function mount() {
   rpc.mockImplementation(async (fn: string, args?: Record<string, unknown>) => {
@@ -100,13 +108,17 @@ function mount() {
       if (shifts instanceof Error) throw shifts;
       return shifts;
     }
+    const own = dayRpc[fn];
+    if (own) return own();
     throw new Error(`unexpected ${fn}`);
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider>
-        <DayClose />
+        <ToastProvider>
+          <DayClose />
+        </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -155,6 +167,10 @@ beforeEach(() => {
   unpaid = [];
   online = {};
   matchStates = {};
+  dayRpc = {};
+  dayIsOpen = true;
+  confirmed = false;
+  navigate.mockReset();
 });
 
 describe('Day close ▸ Checklists not finished', () => {
@@ -610,5 +626,93 @@ describe('Day close ▸ the day record', () => {
     await userEvent.click(screen.getByTestId('day-close-open-adjustments'));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('No discounts or price overrides this business day.')).toBeTruthy();
+  });
+});
+
+// 0468: a day already closed used to answer "Open the day" with nothing at all,
+// and every sale was refused until the next date.
+describe('Day close ▸ a day that is already closed', () => {
+  const alreadyClosed = () => {
+    throw new AppRpcError('DAY_ALREADY_CLOSED', 'DAY_ALREADY_CLOSED', '2026-09-25T01:00:00Z', '2026-09-24');
+  };
+
+  async function reasonAndPin(reason = 'Closed by mistake') {
+    await userEvent.type(await screen.findByLabelText(/Why is it reopened/), reason);
+    await userEvent.click(screen.getByRole('button', { name: 'Reopen the day' }));
+    await userEvent.type(await screen.findByLabelText(/PIN/), '380517');
+    await userEvent.click(screen.getByRole('button', { name: 'Authorise' }));
+  }
+
+  it('says so, with when the next day opens, and reopens it with a reason and a PIN', async () => {
+    dayIsOpen = false;
+    dayRpc = {
+      open_day: alreadyClosed,
+      reopen_day: () => {
+        dayIsOpen = true;
+        return { duplicate: false, day_session_id: 'ds1', business_date: '2026-09-24' };
+      },
+    };
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the day' }));
+    const message = await screen.findByTestId('day-already-closed');
+    expect(message.textContent).toMatch(/is already closed/);
+    expect(message.textContent).toMatch(/0?4:00/); // 01:00Z at the branch
+
+    await userEvent.click(within(message).getByRole('button', { name: 'Reopen this day' }));
+    // No reason, no PIN prompt.
+    await userEvent.click(await screen.findByRole('button', { name: 'Reopen the day' }));
+    expect(screen.getByText('A reason is required.')).toBeTruthy();
+    await reasonAndPin();
+
+    await waitFor(() => expect(calls.find((c) => c.fn === 'reopen_day')?.args).toMatchObject({ p_pin: '380517', p_reason: 'Closed by mistake' }));
+    // The day is open again: its close steps are back, and the message is gone.
+    expect(await screen.findByTestId('day-close-check-tabs')).toBeTruthy();
+    expect(screen.queryByTestId('day-already-closed')).toBeNull();
+  });
+
+  it('offers it right after the close, and starts the count afresh', async () => {
+    confirmed = true;
+    checklists = { business_date: '2026-09-24', lists: [] };
+    dayRpc = {
+      close_day: () => {
+        dayIsOpen = false;
+        return { day_session_id: 'ds1', business_date: '2026-09-24', cash_expected_iqd: 125000, cash_counted_iqd: 125000, cash_variance_iqd: 0, card_expected_iqd: 0, card_terminal_batch_iqd: null };
+      },
+      main_cash_day_boxes: () => ({ day_session_id: 'ds1', business_date: '2026-09-24', status: 'closed', opening_float_iqd: 50000, boxes: [] }),
+      reopen_day: () => {
+        dayIsOpen = true;
+        return { duplicate: false, day_session_id: 'ds1', business_date: '2026-09-24' };
+      },
+    };
+    mount();
+    await countTheCash();
+    await userEvent.click(closeButton());
+    await userEvent.click(await screen.findByRole('button', { name: 'Reopen this day' }));
+    await reasonAndPin();
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(((await screen.findByLabelText('Counted cash (IQD)')) as HTMLInputElement).value).toBe('');
+  });
+
+  it('a wrong PIN stays on the PIN prompt; cash already in the safe points to the Safe page', async () => {
+    dayIsOpen = false;
+    let refusal = 'PIN_INVALID';
+    dayRpc = {
+      open_day: alreadyClosed,
+      reopen_day: () => {
+        throw new AppRpcError(refusal, refusal);
+      },
+    };
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the day' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reopen this day' }));
+    await reasonAndPin();
+    expect(await screen.findByText(/Incorrect PIN|PIN.*(incorrect|wrong|not)/i)).toBeTruthy();
+
+    refusal = 'DAY_CASH_HANDED_IN';
+    await userEvent.type(screen.getByLabelText(/PIN/), '380517');
+    await userEvent.click(screen.getByRole('button', { name: 'Authorise' }));
+    expect(await screen.findByText(/cash is already in the safe/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Open the Safe page' }));
+    expect(navigate).toHaveBeenCalledWith({ href: '/safe' });
   });
 });

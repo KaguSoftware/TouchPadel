@@ -50,6 +50,7 @@ const FORBIDDEN = {
     'record_drawer_open',
     'open_day',
     'close_day',
+    'reopen_day',
     // ack_waiter_call and resolve_waiter_call left this list in wave 5: the
     // waiter answers guests' calls on the phone (wave5-addendum-2026-09-25
     // §2.1.8, §8 Q3), guarded to his venue by 0194.

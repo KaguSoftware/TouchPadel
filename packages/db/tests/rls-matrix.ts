@@ -988,6 +988,20 @@ export const matrix: MatrixRule[] = [
   {
     kind: 'rpc',
     schema: 'app',
+    name: 'reopen_day',
+    args: { p_pin: MANAGER_PIN, p_reason: '' },
+    expect: ex<RpcExpectation>('guarded', {
+      anon: 'denied',
+      manager: 'execute',
+      owner: 'execute',
+      branch_b_manager: 'execute',
+    }),
+    note: '0468: an empty reason fails REASON_REQUIRED past the guard and before any grant is spent — no side effect',
+    drop: 3,
+  },
+  {
+    kind: 'rpc',
+    schema: 'app',
     name: 'close_day',
     args: { p_cash_counted_iqd: -1 },
     expect: ex<RpcExpectation>('guarded', {

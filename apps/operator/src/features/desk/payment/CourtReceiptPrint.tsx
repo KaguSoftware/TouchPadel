@@ -8,7 +8,7 @@ import { useCallback } from 'react';
 import { formatDateTime, formatIQD, formatNumber, formatTime, type MessageKey } from '@touch/i18n';
 import { useLocale, pickName } from '../../../lib/i18n';
 import { Button } from '../../../components/ui';
-import { PrintStatus, usePrint } from '../../../components/PrintStatus';
+import { PrintStatus, usePrint, useReceiptCopies, type Printer } from '../../../components/PrintStatus';
 import { buildReceiptDoc } from '../../till/BillView';
 import { courtReceiptBody, courtReceiptLines, hasCourtReceipt, type ReceiptLineKey } from './courtReceipt';
 import type { BookingBill } from './deskPaymentLogic';
@@ -28,10 +28,17 @@ const LABEL: Record<Exclude<ReceiptLineKey, 'cafeItems'>, MessageKey> = {
   refunded: 'ws.courtDesk.receipt.refunded',
 };
 
-export function CourtReceiptPrint({ bill, tz }: { bill: BookingBill; tz: string }) {
+export interface CourtReceiptPrinter extends Pick<Printer, 'state'> {
+  printer: Printer;
+  /** Print this bill's receipts. `note` is a line under the heading. */
+  printBill: (bill: BookingBill, note?: string) => Promise<unknown>;
+}
+
+/** The desk's receipts: printed by a payment (CourtBillPanel) and by the button below. */
+export function useCourtReceipt(tz: string): CourtReceiptPrinter {
   const { tr, locale, dir } = useLocale();
 
-  const build = useCallback((): string | null => {
+  const build = useCallback((bill: BookingBill, note: string | undefined, copy: string | null): string | null => {
     if (!hasCourtReceipt(bill)) return null;
     const r = bill.reservation;
     const court = pickName(locale, r.court_name_en || r.court_name_ar ? { name_en: r.court_name_en ?? '', name_ar: r.court_name_ar ?? '' } : null);
@@ -40,6 +47,7 @@ export function CourtReceiptPrint({ bill, tz }: { bill: BookingBill; tz: string 
       court ? `${tr('ws.courtDesk.receipt.court')}: ${court}` : null,
       `${tr('ws.courtDesk.receipt.time')}: ${when}`,
       r.guest_name ? `${tr('ws.courtDesk.receipt.guest')}: ${r.guest_name}` : null,
+      note ?? null,
     ].filter((m): m is string => m !== null);
     const rows = courtReceiptLines(bill).map((line) => ({
       label:
@@ -57,23 +65,30 @@ export function CourtReceiptPrint({ bill, tz }: { bill: BookingBill; tz: string 
       rows,
       thanks: tr('ws.courtDesk.receipt.thanks'),
     });
-    return buildReceiptDoc(body, dir);
-  }, [bill, tz, locale, dir, tr]);
+    return buildReceiptDoc(body, dir, copy);
+  }, [tz, locale, dir, tr]);
 
   // Browser mode prints the receipt alone: the panel behind it is not a bill.
-  const printer = usePrint('court_receipt', build, 'document');
+  const printer = usePrint('court_receipt', () => null, 'document', useReceiptCopies());
+  const { print } = printer;
+  const printBill = useCallback((bill: BookingBill, note?: string) => print((copy) => build(bill, note, copy)), [print, build]);
+  return { state: printer.state, printer, printBill };
+}
+
+export function CourtReceiptPrint({ bill, receipt }: { bill: BookingBill; receipt: CourtReceiptPrinter }) {
+  const { tr } = useLocale();
   if (!hasCourtReceipt(bill)) return null;
   return (
     <div data-no-print style={{ display: 'grid', gap: 'var(--tp-sp-2)', justifyItems: 'start' }}>
       <Button
         icon="printer"
         data-testid="court-receipt-print"
-        busy={printer.state === 'printing'}
-        onClick={() => void printer.print()}
+        busy={receipt.state === 'printing'}
+        onClick={() => void receipt.printBill(bill)}
       >
         {tr('ws.courtDesk.receipt.print')}
       </Button>
-      <PrintStatus printer={printer} />
+      <PrintStatus printer={receipt.printer} />
     </div>
   );
 }

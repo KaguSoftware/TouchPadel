@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LocaleProvider } from '../../lib/i18n';
 import type { OfflineTab } from '../../lib/offlineTabs';
@@ -30,6 +30,9 @@ const h = vi.hoisted(() => ({
   appendOfflineAdjustment: vi.fn(),
   mutate: vi.fn(),
   pinOk: true,
+  electron: false,
+  print: vi.fn(),
+  toastErr: vi.fn(),
   resolveRefusedRow: vi.fn(async () => {}),
 }));
 
@@ -39,7 +42,13 @@ vi.mock('../../lib/offlineTabs', () => ({
   removeOfflineTab: h.removeOfflineTab,
   appendOfflineAdjustment: h.appendOfflineAdjustment,
 }));
+vi.mock('../../components/toast', () => ({ useToast: () => ({ ok: vi.fn(), err: h.toastErr, info: vi.fn() }) }));
+vi.mock('../../ipc/bridge', async (orig) => {
+  const real = await orig<{ touch: object }>();
+  return { ...real, touch: { ...real.touch, print: (job: unknown) => h.print(job) } };
+});
 vi.mock('../../lib/mutate', () => ({
+  isElectron: () => h.electron,
   mutate: (...args: unknown[]) => {
     h.mutate(...args);
     return Promise.resolve(h.outcome);
@@ -96,6 +105,52 @@ beforeEach(() => {
   h.mutate.mockReset();
   h.resolveRefusedRow.mockReset();
   h.pinOk = true;
+  h.electron = false;
+  h.print.mockReset();
+  h.print.mockResolvedValue({ ok: true });
+  h.toastErr.mockReset();
+});
+
+const printed = () => h.print.mock.calls.map(([job]) => (job as { data: { html: string } }).data.html);
+
+describe('receipts of a payment taken offline', () => {
+  it('prints the customer copy and the venue copy, both saying the payment waits', async () => {
+    h.electron = true;
+    mount();
+    await payByCard();
+    await waitFor(() => expect(h.print).toHaveBeenCalledTimes(2));
+    expect(printed()[0]).toContain('Customer copy');
+    expect(printed()[1]).toContain('Venue copy');
+    for (const html of printed()) {
+      expect(html).toContain('Latte');
+      expect(html).toContain('Payment saved on this station');
+    }
+    expect(h.toastErr).not.toHaveBeenCalled();
+  });
+
+  it('a failed print is said in a toast, and the settled tab can print again', async () => {
+    h.electron = true;
+    h.print.mockResolvedValue({ ok: false, error: 'paper' });
+    const onSettled = mount();
+    await payByCard();
+    await waitFor(() => expect(h.toastErr).toHaveBeenCalledWith(expect.stringContaining('did not print')));
+    expect(onSettled).toHaveBeenCalled();
+    cleanup();
+
+    h.print.mockReset();
+    h.print.mockResolvedValue({ ok: true });
+    h.tab = { ...base, settled: true, settle: { method: 'card', amountIqd: 5000, tenderedIqd: null } };
+    mount();
+    await userEvent.click(screen.getByTestId('offline-receipt-print'));
+    await waitFor(() => expect(h.print).toHaveBeenCalledTimes(2));
+  });
+
+  it('prints nothing by itself in a plain browser', async () => {
+    const onSettled = mount();
+    await payByCard();
+    await waitFor(() => expect(onSettled).toHaveBeenCalled());
+    expect(h.print).not.toHaveBeenCalled();
+  });
 });
 
 describe('OfflineTabPanel', () => {

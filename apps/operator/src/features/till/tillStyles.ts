@@ -114,4 +114,22 @@ export const actionButton: CSSProperties = {
      pressed with a thumb mid-service. "Charge to booking" — the longest label
      — no longer needs the small size to fit, because it spans two columns. */
   fontSize: 'var(--tp-fs-lg)',
+  /* A narrow screen (1366 and below) leaves less room than "Customer discount"
+     needs: the label wraps inside its button instead of running over the next
+     one. */
+  whiteSpace: 'normal',
+  lineHeight: 1.15,
+  paddingInline: 'var(--tp-sp-2)',
+};
+
+/**
+ * The grid those buttons sit in: three to a row, two when a third of the panel
+ * is narrower than a label with its icon. `auto-fill` with a floor of a third
+ * never makes a fourth column.
+ */
+export const actionGrid: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(max(7.5rem, (100% - 2 * var(--tp-sp-1-5)) / 3), 1fr))',
+  gap: 'var(--tp-sp-1-5)',
+  alignItems: 'stretch',
 };

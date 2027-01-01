@@ -21,7 +21,9 @@
  * total, so "one payment for court and cafe" reads as what it is. The receipt
  * document is built from this markup, so the line prints on paper as well.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type Ref } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { formatIQD, formatTime } from '@touch/i18n';
 import { BRAND_FAMILY, fontFaceCssFrom } from '@touch/ui';
 // The two faces the receipt sets, carried as base64 rather than as a path — see
@@ -32,7 +34,7 @@ import lamaRegularSrc from '../../../../../packages/ui/fonts/lama/woff2/LamaSans
 import lamaBoldSrc from '../../../../../packages/ui/fonts/lama/woff2/LamaSans-Bold.woff2?inline';
 import { useLocale, pickName } from '../../lib/i18n';
 import { Button, Modal } from '../../components/ui';
-import { usePrint, PrintStatus } from '../../components/PrintStatus';
+import { usePrint, useReceiptCopies, PrintStatus } from '../../components/PrintStatus';
 import type { PrintWhat } from '../../lib/print';
 import type { TabTotals } from './tabTotals';
 
@@ -75,7 +77,9 @@ const receiptFontCss = fontFaceCssFrom((face) => RECEIPT_FACE_SRC[face.file] ?? 
  * family shapes it: the printer only ever receives pixels, so whatever Chromium
  * composes here is literally what the guest is handed.
  */
-export function buildReceiptDoc(billHtml: string, dir: 'ltr' | 'rtl'): string {
+export function buildReceiptDoc(billHtml: string, dir: 'ltr' | 'rtl', copy: string | null = null): string {
+  // Whose copy it is (fixed words from the catalogs), first on the paper.
+  const label = copy ? `<div data-copy style="text-align:center;font-weight:700;margin-block-end:0.3rem">${copy}</div>` : '';
   return `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><style>
     ${receiptFontCss}
     :root { --tp-muted-fg: #444; --tp-border: #000; }
@@ -83,7 +87,7 @@ export function buildReceiptDoc(billHtml: string, dir: 'ltr' | 'rtl'): string {
     body { font-family: '${BRAND_FAMILY}', system-ui, 'Segoe UI', Tahoma, sans-serif; font-size: 26px;
            padding: 12px 16px; }
     table { inline-size: 100%; }
-  </style></head><body>${billHtml}</body></html>`;
+  </style></head><body>${label}${billHtml}</body></html>`;
 }
 
 export interface BillLine {
@@ -106,19 +110,7 @@ export interface BillOrder {
   order_items: BillLine[];
 }
 
-export function BillView({
-  venueName,
-  heading,
-  orders,
-  totals,
-  courtLabel,
-  payments,
-  taxInclusive,
-  onClose,
-  autoPrint = false,
-  note,
-  printWhat = 'till_bill',
-}: {
+interface BillPaperProps {
   venueName: string;
   /** Table number, guest name or tab label — whatever identifies this bill. */
   heading: string;
@@ -128,28 +120,142 @@ export function BillView({
   courtLabel?: string;
   payments: readonly { id: string; method: string; amount_iqd: number }[];
   taxInclusive: boolean;
-  onClose(): void;
-  /** Print once as it opens: the shop desk prints a receipt after every sale (0244). */
-  autoPrint?: boolean;
-  /** F-30: what the monitoring report calls a failed print of this bill. */
-  printWhat?: PrintWhat;
   /**
    * A line printed under the heading (F-56): a receipt for a sale the server
    * has not confirmed yet says so on the paper itself.
    */
   note?: string;
-}) {
-  const { tr, locale, dir } = useLocale();
+}
+
+type Words = Pick<ReturnType<typeof useLocale>, 'tr' | 'locale'>;
+
+/** The bill itself. No hooks: it is also drawn off the screen, for a receipt that prints by itself. */
+function BillPaper({ venueName, heading, orders, totals, courtLabel, payments, taxInclusive, note, tr, locale, paperRef }: BillPaperProps & Words & { paperRef?: Ref<HTMLDivElement> }) {
   const lines = orders
     .filter((o) => o.status !== 'voided')
     .flatMap((o) => o.order_items.filter((i) => !i.voided));
+  return (
+    // data-bill so the print stylesheet can isolate it from the shell.
+    <div data-bill ref={paperRef} style={{ fontSize: '0.9rem' }}>
+      <div style={{ textAlign: 'center', marginBlockEnd: '0.6rem' }}>
+        <div style={{ fontWeight: 700 }}>{venueName}</div>
+        <div style={{ color: 'var(--tp-muted-fg)' }}>{heading}</div>
+        <div style={{ color: 'var(--tp-muted-fg)', fontSize: '0.8rem' }}>
+          {formatTime(new Date(), locale)}
+        </div>
+        {note && (
+          <div data-testid="bill-note" style={{ fontWeight: 700, fontSize: '0.8rem', marginBlockStart: '0.3rem' }}>
+            {note}
+          </div>
+        )}
+      </div>
+
+      <table style={{ inlineSize: '100%', borderCollapse: 'collapse' }}>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.id}>
+              <td style={{ textAlign: 'start', paddingBlock: '0.15rem' }}>
+                {l.qty}× {pickName(locale, l.menu_item)}
+                {l.variant && ` (${pickName(locale, l.variant)})`}
+                {/* Modifiers are itemised: "why is this 1,000 more?" is the
+                    most common question a bill has to answer by itself. */}
+                {l.order_item_modifiers.length > 0 && (
+                  <div style={{ color: 'var(--tp-muted-fg)', fontSize: '0.8rem' }}>
+                    {l.order_item_modifiers
+                      .map((m) => pickName(locale, m.modifier))
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
+                )}
+              </td>
+              <td style={{ textAlign: 'end', whiteSpace: 'nowrap', paddingBlock: '0.15rem' }}>
+                {formatIQD(l.line_total_iqd, locale)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <hr style={{ border: 'none', borderBlockStart: '1px solid var(--tp-border)' }} />
+
+      <BillRow label={tr('common.subtotal')} value={formatIQD(totals.subtotal, locale)} />
+      {totals.discount > 0 && (
+        <BillRow label={tr('common.discount')} value={`−${formatIQD(totals.discount, locale)}`} />
+      )}
+      {totals.tax > 0 && (
+        <BillRow
+          // SOW L708-710: the rate is configurable and shown SEPARATELY on the
+          // bill. When it is inclusive it is stated as already contained
+          // rather than added again.
+          label={taxInclusive ? tr('op.till.taxIncluded') : tr('op.till.tax')}
+          value={formatIQD(totals.tax, locale)}
+        />
+      )}
+      {totals.court > 0 && (
+        <BillRow label={courtLabel ?? tr('ws.cashier.detail.courtFee')} value={formatIQD(totals.court, locale)} />
+      )}
+      <BillRow label={tr('common.total')} value={formatIQD(totals.total, locale)} strong />
+
+      {payments.map((p) => (
+        <BillRow
+          key={p.id}
+          label={tr(p.method === 'cash' ? 'op.till.payCash' : 'op.till.payCard')}
+          value={`−${formatIQD(p.amount_iqd, locale)}`}
+        />
+      ))}
+      {/* Only after a payment: before one, "still to pay" is the total on
+          the line above, printed twice. It also used to put the amount inside
+          its label with an empty value column, so it sat out of line with
+          every other figure on the bill. */}
+      {payments.length > 0 && totals.due > 0 && (
+        <BillRow label={tr('ws.cashier.payment.stillToPay')} value={formatIQD(totals.due, locale)} strong />
+      )}
+
+      <p style={{ textAlign: 'center', color: 'var(--tp-muted-fg)', marginBlockStart: '0.8rem' }}>
+        {tr('op.till.billThanks')}
+      </p>
+    </div>
+  );
+}
+
+/** The receipt document for a bill that is not on the screen (a payment just taken). */
+export function billReceiptHtml(bill: BillPaperProps, words: Words & { dir: 'ltr' | 'rtl' }, copy: string | null): string {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  flushSync(() => root.render(<BillPaper {...bill} tr={words.tr} locale={words.locale} />));
+  const html = host.innerHTML;
+  root.unmount();
+  return buildReceiptDoc(html, words.dir, copy);
+}
+
+export function BillView({
+  onClose,
+  autoPrint = false,
+  printWhat = 'till_bill',
+  ...bill
+}: BillPaperProps & {
+  onClose(): void;
+  /** Print once as it opens: the shop desk prints its receipts after every sale (0244). */
+  autoPrint?: boolean;
+  /** F-30: what the monitoring report calls a failed print of this bill. */
+  printWhat?: PrintWhat;
+}) {
+  const { tr, locale, dir } = useLocale();
+  const paper = { ...bill, tr, locale };
 
   // Thermal (SOW L425-433: Arabic as a rendered image). F-30: a missing or
   // failed printer is said under the buttons, reported to monitoring, and
   // offers Print again and the system dialog (lib/print.ts) — it no longer
   // opens the system dialog on its own. Browser mode prints with the browser.
   const billRef = useRef<HTMLDivElement>(null);
-  const printer = usePrint(printWhat, () => (billRef.current ? buildReceiptDoc(billRef.current.outerHTML, dir) : null));
+  // Paid: the customer's receipt and the venue's. Not paid yet: one bill, to show what is owed.
+  const copies = useReceiptCopies();
+  const printer = usePrint(
+    printWhat,
+    (copy) => (billRef.current ? buildReceiptDoc(billRef.current.outerHTML, dir, copy) : null),
+    'page',
+    bill.payments.length > 0 ? copies : undefined,
+  );
   async function printBill() {
     await printer.print();
   }
@@ -165,86 +271,7 @@ export function BillView({
 
   return (
     <Modal title={tr('op.till.bill')} onClose={onClose}>
-      {/* data-bill so the print stylesheet can isolate it from the shell. */}
-      <div data-bill ref={billRef} style={{ fontSize: '0.9rem' }}>
-        <div style={{ textAlign: 'center', marginBlockEnd: '0.6rem' }}>
-          <div style={{ fontWeight: 700 }}>{venueName}</div>
-          <div style={{ color: 'var(--tp-muted-fg)' }}>{heading}</div>
-          <div style={{ color: 'var(--tp-muted-fg)', fontSize: '0.8rem' }}>
-            {formatTime(new Date(), locale)}
-          </div>
-          {note && (
-            <div data-testid="bill-note" style={{ fontWeight: 700, fontSize: '0.8rem', marginBlockStart: '0.3rem' }}>
-              {note}
-            </div>
-          )}
-        </div>
-
-        <table style={{ inlineSize: '100%', borderCollapse: 'collapse' }}>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={l.id}>
-                <td style={{ textAlign: 'start', paddingBlock: '0.15rem' }}>
-                  {l.qty}× {pickName(locale, l.menu_item)}
-                  {l.variant && ` (${pickName(locale, l.variant)})`}
-                  {/* Modifiers are itemised: "why is this 1,000 more?" is the
-                      most common question a bill has to answer by itself. */}
-                  {l.order_item_modifiers.length > 0 && (
-                    <div style={{ color: 'var(--tp-muted-fg)', fontSize: '0.8rem' }}>
-                      {l.order_item_modifiers
-                        .map((m) => pickName(locale, m.modifier))
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </div>
-                  )}
-                </td>
-                <td style={{ textAlign: 'end', whiteSpace: 'nowrap', paddingBlock: '0.15rem' }}>
-                  {formatIQD(l.line_total_iqd, locale)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <hr style={{ border: 'none', borderBlockStart: '1px solid var(--tp-border)' }} />
-
-        <BillRow label={tr('common.subtotal')} value={formatIQD(totals.subtotal, locale)} />
-        {totals.discount > 0 && (
-          <BillRow label={tr('common.discount')} value={`−${formatIQD(totals.discount, locale)}`} />
-        )}
-        {totals.tax > 0 && (
-          <BillRow
-            // SOW L708-710: the rate is configurable and shown SEPARATELY on the
-            // bill. When it is inclusive it is stated as already contained
-            // rather than added again.
-            label={taxInclusive ? tr('op.till.taxIncluded') : tr('op.till.tax')}
-            value={formatIQD(totals.tax, locale)}
-          />
-        )}
-        {totals.court > 0 && (
-          <BillRow label={courtLabel ?? tr('ws.cashier.detail.courtFee')} value={formatIQD(totals.court, locale)} />
-        )}
-        <BillRow label={tr('common.total')} value={formatIQD(totals.total, locale)} strong />
-
-        {payments.map((p) => (
-          <BillRow
-            key={p.id}
-            label={tr(p.method === 'cash' ? 'op.till.payCash' : 'op.till.payCard')}
-            value={`−${formatIQD(p.amount_iqd, locale)}`}
-          />
-        ))}
-        {/* Only after a payment: before one, "still to pay" is the total on
-            the line above, printed twice. It also used to put the amount inside
-            its label with an empty value column, so it sat out of line with
-            every other figure on the bill. */}
-        {payments.length > 0 && totals.due > 0 && (
-          <BillRow label={tr('ws.cashier.payment.stillToPay')} value={formatIQD(totals.due, locale)} strong />
-        )}
-
-        <p style={{ textAlign: 'center', color: 'var(--tp-muted-fg)', marginBlockStart: '0.8rem' }}>
-          {tr('op.till.billThanks')}
-        </p>
-      </div>
+      <BillPaper paperRef={billRef} {...paper} />
 
       <div data-no-print style={{ display: 'grid', gap: '0.5rem' }}>
         <PrintStatus printer={printer} />

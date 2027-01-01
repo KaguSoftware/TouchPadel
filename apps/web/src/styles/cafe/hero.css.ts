@@ -30,6 +30,8 @@ export const heroCss = `
 .tp-hero__featured { position: relative; margin: var(--tp-space-4); border-radius: var(--tp-radius-lg); overflow: hidden; background: var(--tp-bg); box-shadow: var(--tp-shadow-card); }
 .tp-hero__badge { position: absolute; inset-block-start: var(--tp-space-3); inset-inline-start: var(--tp-space-3); background: var(--tp-cafe-green); color: var(--tp-accent-2-contrast);
   border-radius: var(--tp-radius-pill); padding-block: 0.25rem; padding-inline: 0.7rem; font-size: var(--tp-fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: var(--tp-tracking-eyebrow); }
+.tp-hero__badges { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--tp-space-2);
+  padding-block-start: var(--tp-space-3); padding-inline: var(--tp-space-4); }
 .tp-price--struck { text-decoration: line-through; color: var(--tp-muted-fg); font-weight: 400; margin-inline-end: 0.4rem; }
 .tp-price--promo { color: var(--tp-accent); font-weight: 800; }
 
@@ -44,6 +46,7 @@ button.tp-hero__featured { display: block; inline-size: calc(100% - 2 * var(--tp
 .tp-hero__discount { position: absolute; inset-block-start: var(--tp-space-3); inset-inline-end: var(--tp-space-3);
   background: var(--tp-accent); color: var(--tp-accent-contrast); border-radius: var(--tp-radius-pill);
   padding-block: 0.25rem; padding-inline: 0.7rem; font-size: var(--tp-fs-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tp-hero__badges > .tp-hero__badge, .tp-hero__badges > .tp-hero__discount { position: static; }
 
 /* Green marquee under the featured card. Content is TRIPLED by the component and
    the track travels one third of its width in the reading direction — multiplied
