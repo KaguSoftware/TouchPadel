@@ -23,8 +23,15 @@
 import type { OfflineAdjustment, OfflineTab } from '../../lib/offlineTabs';
 import { computeTabTotals, roundDiv, type TabTotals, type TaxContext, type TotalsInput } from './tabTotals';
 
-/** The offline tab as compute_tab_totals would see it after replay: one order, live lines, whole-tab discounts. */
+/**
+ * The offline tab as compute_tab_totals would see it after replay: one order,
+ * live lines, whole-tab discounts. A percent is worked out on the lines as they
+ * are NOW, not as they were when it was given: since 0470 the server refreshes
+ * it on every line that replays after it (app.tab_discounts_refresh). A typed
+ * amount stays what it was.
+ */
 export function offlineTotalsInput(tab: Pick<OfflineTab, 'lines' | 'adjustments'>): TotalsInput {
+  const subtotal = tab.lines.reduce((s, l) => s + l.priceIqd * l.qty, 0);
   return {
     orders: [
       {
@@ -36,7 +43,11 @@ export function offlineTotalsInput(tab: Pick<OfflineTab, 'lines' | 'adjustments'
         })),
       },
     ],
-    tab_adjustments: (tab.adjustments ?? []).map((a) => ({ kind: a.kind, amount_iqd: a.amountIqd, order_item_id: null })),
+    tab_adjustments: (tab.adjustments ?? []).map((a) => ({
+      kind: a.kind,
+      amount_iqd: a.kind === 'discount_percent' ? discountAmountIqd(a.kind, a.value, subtotal) : a.amountIqd,
+      order_item_id: null,
+    })),
     payments: [],
   };
 }
@@ -49,9 +60,9 @@ export function offlineTabTotals(tab: Pick<OfflineTab, 'lines' | 'adjustments'>,
 
 /**
  * The amount app.apply_discount writes for a whole-tab discount, on the base
- * it uses: the tab's goods subtotal at the moment the discount replays (every
- * line queued before it, nothing after). Percent is basis points,
- * round(base × bp / 10000); an amount is capped at the base.
+ * it uses: the tab's goods subtotal. Percent is basis points,
+ * round(base × bp / 10000), and follows later lines (offlineTotalsInput); an
+ * amount is capped at the subtotal when it was given and stays.
  */
 export function discountAmountIqd(kind: OfflineAdjustment['kind'], value: number, subtotalIqd: number): number {
   const base = Math.max(0, Math.floor(subtotalIqd));

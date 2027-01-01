@@ -226,10 +226,10 @@ describe.skipIf(!up)('0342 customer discounts', () => {
     await addDrinks(tabId, 1);   // 15,000
     const s = await state(cashier, { p_tab_id: tabId });
     expect(s.customer?.id).toBe(customerId);
-    expect(s.cafe).toMatchObject({ amount_iqd: 2000, standing: true });
-    expect(s.cafe_needs_refresh).toBe(true);
+    // 0470: the percent on the bill follows the goods by itself.
+    expect(s.cafe).toMatchObject({ amount_iqd: 3000, standing: true });
+    expect(s.cafe_needs_refresh).toBe(false);
 
-    expect((await appRpc(cashier, 'apply_customer_discount', { p_tab_id: tabId })).data).toMatchObject({ amount_iqd: 3000 });
     expect((await appRpc(cashier, 'apply_customer_discount', { p_tab_id: tabId })).data).toMatchObject({ unchanged: true });
     expect((await state(cashier, { p_tab_id: tabId })).cafe_needs_refresh).toBe(false);
     const t = await totals(tabId);

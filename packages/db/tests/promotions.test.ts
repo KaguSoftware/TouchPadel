@@ -591,10 +591,11 @@ describe.skipIf(!up)('0067 promotions', () => {
       const same = (await apply(tabId)).data as Applied;
       expect(same).toMatchObject({ promotionId: first, adjustmentId: r1.adjustmentId, unchanged: true });
 
-      // The bill grows: the same promotion is worth more, so it IS rewritten.
+      // The bill grows: the promotion grows with it (0470), so a re-apply has nothing to do.
       await addItem(tabId, itemA); // goods now 16,000
+      expect((await promoRows(tabId))[0]!.amount_iqd).toBe(pctDiscountRef(16_000, 10));
       const grown = (await apply(tabId)).data as Applied;
-      expect(grown).toMatchObject({ promotionId: first, amountIqd: pctDiscountRef(16_000, 10), unchanged: false, replacedPromotionId: first });
+      expect(grown).toMatchObject({ promotionId: first, adjustmentId: r1.adjustmentId, amountIqd: pctDiscountRef(16_000, 10), unchanged: true });
 
       const better = await mk({ p_type: 'amount', p_value: 3000 });
       const r2 = (await apply(tabId)).data as Applied;
@@ -610,8 +611,8 @@ describe.skipIf(!up)('0067 promotions', () => {
         .from('audit_log')
         .select('action, entity_id, before')
         .eq('action', 'promotion.replace')
-        .in('entity_id', [r1.adjustmentId, grown.adjustmentId]);
-      expect(audit).toHaveLength(2);
+        .eq('entity_id', r1.adjustmentId);
+      expect(audit).toHaveLength(1);
       const replaced = (audit as { entity_id: string; before: { promotion_id: string; redemption: unknown } }[])
         .find((a) => a.entity_id === grown.adjustmentId)!;
       expect(replaced.before.promotion_id).toBe(first);
@@ -725,7 +726,8 @@ describe.skipIf(!up)('0067 promotions', () => {
         .eq('action', 'promotion.drop_on_merge');
       expect(audit).toHaveLength(1);
 
-      // The survivor's snapshot is stale against 20,000 of goods; a re-apply refreshes it.
+      // 0470: the survivor's promotion already covers the 20,000 of goods; a re-apply agrees.
+      expect(rows[0]!.amount_iqd).toBe(pctDiscountRef(20_000, 10));
       const refreshed = (await apply(survivor)).data as Applied;
       expect(refreshed.amountIqd).toBe(pctDiscountRef(20_000, 10));
     });

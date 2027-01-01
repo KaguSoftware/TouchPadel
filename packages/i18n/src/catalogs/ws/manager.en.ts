@@ -1078,6 +1078,8 @@ export const managerEn = {
       dayOpen: 'Business day opened',
       dayReopen: 'Business day reopened',
       discountApply: 'Discount given',
+      discountFixOnMerge: 'Percent discount fixed when bills merged',
+      discountRefresh: "Open bill's discount brought up to date",
       drawerOpen: 'Cash drawer opened',
       // Wave 5, till shifts (wave5-addendum-2026-09-25 §5.2).
       drawerShiftOpen: 'Cashier shift started',
@@ -1111,6 +1113,7 @@ export const managerEn = {
       paymentRefund: 'Refund given',
       priceOverride: 'Price changed by hand',
       promotionApply: 'Promotion applied to a bill',
+      promotionDropIneligible: 'Promotion came off the bill',
       promotionDropOnMerge: 'Promotion dropped when tabs merged',
       promotionGenerateCode: 'Promotion code created',
       promotionReplace: 'Promotion replaced by a better one',

@@ -5990,6 +5990,8 @@ export type Database = {
       sweep_degraded_period: { Args: { p_venue: string }; Returns: undefined }
       sweep_degraded_periods: { Args: never; Returns: undefined }
       tab_customer: { Args: { p_tab_id: string }; Returns: string }
+      tab_discounts_refresh: { Args: { p_tab_id: string }; Returns: undefined }
+      tab_goods_iqd: { Args: { p_tab_id: string }; Returns: number }
       tab_is_callers: { Args: { p_tab_id: string }; Returns: boolean }
       tab_net_paid: { Args: { p_tab_id: string }; Returns: number }
       table_branch: { Args: { p_token: string }; Returns: string }
