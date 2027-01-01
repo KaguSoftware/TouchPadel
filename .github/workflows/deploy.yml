@@ -266,12 +266,19 @@ jobs:
       # staging copy and no PITR — this dump is the only "before" that exists.
       # The exclusion list is read from the live catalog on every run, so a new
       # public table is excluded by default instead of leaking by default.
+      # This repository is public and so are its artifacts, so the dump is
+      # encrypted before it is uploaded, to the key db-backup.yml uses (the owner
+      # holds the private half), and the plain file is deleted either way.
       - name: 2a. Ledger snapshot before the push
         if: env.MIGRATIONS == 'true'
         working-directory: packages/db
         continue-on-error: true
+        env:
+          AGE_RECIPIENT: age1w6zst5teqqu3slmscx5ktdlcnhce9ng8zy6ddx6l9n7nzhg33egq0vh826
         run: |
           set -euo pipefail
+          trap 'rm -f ledger-snapshot.sql' EXIT
+          sudo apt-get install -y -qq age > /dev/null
           ledgers="audit_log payments refunds stock_movements sync_replays"
           quoted=$(printf "'%s'," $ledgers); quoted=${quoted%,}
           others="from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name not in ($quoted)"
@@ -289,14 +296,15 @@ jobs:
           supabase db dump --linked --data-only --schema public \
             -x "$(printf 'public.%s,' "${exclude[@]}" | sed 's/,$//')" \
             -f ledger-snapshot.sql 2>&1 | tail -5
-          ls -lh ledger-snapshot.sql
+          age -r "$AGE_RECIPIENT" -o ledger-snapshot.sql.age ledger-snapshot.sql
+          ls -lh ledger-snapshot.sql.age
 
       - name: 2b. Upload ledger snapshot
         if: env.MIGRATIONS == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: public-ledgers-${{ needs.plan.outputs.sha }}
-          path: packages/db/ledger-snapshot.sql
+          path: packages/db/ledger-snapshot.sql.age
           retention-days: 7
           if-no-files-found: warn
 
