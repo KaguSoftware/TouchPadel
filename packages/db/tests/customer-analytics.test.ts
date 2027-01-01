@@ -275,4 +275,31 @@ describe.skipIf(!docker)('0369 the marketing people section', () => {
       expect(g.trendPct).toBeNull();
     }
   });
+
+  // 0467: 'unknown' is a bucket of genders, ages and levels alike. With ten or more such guests
+  // now and any in the comparison window, the page failed with "more than one row returned".
+  it('opens when both windows have guests nothing is known about', () => {
+    const unknowns: string[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      unknowns.push(
+        CG(`n${i}`, null, null, 'none'),
+        BK(`n${i}`, 2 + Math.floor(i / 5), 21, i % 5),
+        // Eight weeks earlier lands in the comparison window.
+        BK(`n${i}`, 10 + Math.floor(i / 5), 21, i % 5),
+      );
+    }
+    const r = scenario('ca-mkt-unknown', [
+      ...IN_OWN_BRANCH,
+      ...unknowns,
+      `update staff set role = 'marketing' where id = (select val::uuid from pg_temp.vars where name = 'cashier');`,
+      X(`delete from staff_venues where staff_id = {{cashier}}::uuid`),
+      X(`insert into staff_venues (staff_id, venue_id, role) values ({{cashier}}::uuid, {{venue}}::uuid, 'marketing')`),
+      T('marketing', 'cashier', `select ${MKT}`),
+    ]);
+    const people = (out<Record<string, unknown>>(r, 'marketing').people ?? {}) as Record<string, unknown>;
+    const growing = people.growing as { bucket: string; trend: string; trendPct: number | null }[];
+    // One row each from genders, ages and levels, every one compared with its own list.
+    const unknown = growing.filter((g) => g.bucket === 'unknown');
+    expect(unknown.map((g) => [g.trend, g.trendPct])).toEqual([['steady', 0], ['steady', 0], ['steady', 0]]);
+  });
 });
