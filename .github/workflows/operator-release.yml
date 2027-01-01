@@ -191,7 +191,7 @@ jobs:
       - name: Bundle main + preload
         run: pnpm --filter @touch/operator-shell build
 
-      # pnpm install gave better-sqlite3 the Node-22 binary; Electron 33 needs
+      # pnpm install gave better-sqlite3 the Node-22 binary; Electron 42 needs
       # its own ABI, and electron-builder's rebuild never reaches the hoisted
       # copy. This fetches the Electron prebuild and proves it opens a database
       # under electron.exe — operator-v0.2.0 skipped this and never opened a

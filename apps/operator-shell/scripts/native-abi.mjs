@@ -4,7 +4,7 @@
 //
 // Why this exists: the workspace uses pnpm with node-linker=hoisted, so the one
 // better-sqlite3 lives at the repo root. `pnpm install` gives it the binary for
-// the Node that ran the install (ABI 127 on Node 22). Electron 33 embeds ABI 130.
+// the Node that ran the install (ABI 127 on Node 22). Electron 42 embeds ABI 146.
 // electron-builder's own rebuild step runs in this package dir, finds no
 // node_modules/better-sqlite3 of its own, reports success — and the installer
 // ships the Node binary. The packaged app then throws NODE_MODULE_VERSION 127

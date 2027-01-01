@@ -24,15 +24,18 @@ async function renderToBitmap(html: string): Promise<{ bgra: Buffer; width: numb
     width: RECEIPT_WIDTH_PX,
     height: 800,
     webPreferences: {
-      offscreen: true,
+      // One CSS pixel is one printer dot, whatever scale Windows is set to.
+      // Stated rather than left to the default, which was the display's own
+      // scale until Electron 42 (a till at 150% then rendered at 864px and
+      // was shrunk back to 576, softening the text).
+      offscreen: { deviceScaleFactor: 1 },
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
   // The receipt window is offscreen-rendered, so it must never open a child
-  // window (Electron GHSA-532v-xpq5-8h95: use-after-free in the offscreen
-  // child-window paint callback, open until the Electron upgrade). It also has
+  // window and it has
   // no reason to navigate away from its own data: document or attach a webview.
   // The main window's guards (index.ts) do not cover this second window.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

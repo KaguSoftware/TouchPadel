@@ -104,6 +104,9 @@ const NAV_GUARDS = [
   { id: "will-navigate", re: /['"`]will-navigate['"`]/, why: 'stops the top-level frame moving to remote content with the preload attached' },
   { id: 'setWindowOpenHandler', re: /\bsetWindowOpenHandler\b/, why: 'filters what is handed to the OS protocol handler via shell.openExternal' },
   { id: 'will-attach-webview', re: /['"`]will-attach-webview['"`]/, why: 'a <webview> carries its own preload and its own privileges' },
+  { id: 'setPermissionRequestHandler', re: /\bsetPermissionRequestHandler\b/, why: 'without it Electron grants every camera, microphone, location and notification request' },
+  { id: 'setPermissionCheckHandler', re: /\bsetPermissionCheckHandler\b/, why: 'the silent half of the same rule' },
+  { id: 'setDevicePermissionHandler', re: /\bsetDevicePermissionHandler\b/, why: 'USB, serial and HID devices do not go through the permission handlers' },
 ];
 
 function* walk(dir) {

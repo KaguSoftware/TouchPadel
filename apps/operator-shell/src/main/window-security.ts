@@ -66,6 +66,18 @@ export function mayOpenExternally(url: string, policy: NavigationPolicy): boolea
   return allowed.has(target.protocol);
 }
 
+/**
+ * The browser permissions the operator app uses. Copy buttons write text to the
+ * clipboard; nothing else asks for anything. Camera, microphone, location,
+ * notifications, USB, serial, HID and the rest are refused: Electron grants
+ * every request when no handler is set.
+ */
+const ALLOWED_PERMISSIONS: ReadonlySet<string> = new Set(['clipboard-sanitized-write']);
+
+export function mayUsePermission(permission: string): boolean {
+  return ALLOWED_PERMISSIONS.has(permission);
+}
+
 /** Chromium's ERR_ABORTED: a load superseded by another, not a failure. */
 const ERR_ABORTED = -3;
 

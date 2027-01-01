@@ -196,8 +196,10 @@ export function makeClientRef(station: string): string {
 // Per-type payload schemas
 // ---------------------------------------------------------------------------
 
-const uuid = z.string().uuid();
-const isoDateTime = z.string().datetime({ offset: true });
+// guid, not uuid: zod 4's uuid() also checks the version and variant digits,
+// and would refuse ids Postgres accepts. An id the server would take must queue.
+const uuid = z.guid();
+const isoDateTime = z.iso.datetime({ offset: true });
 /** Integer IQD amount — money is never fractional. */
 const intIqd = z.number().int().nonnegative();
 /**
@@ -263,7 +265,7 @@ export const paymentRecordPayloadSchema = z
   .superRefine((p, ctx) => {
     if ((p.tabId !== undefined) === (p.tabClientRef !== undefined)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'exactly one of tabId or tabClientRef is required',
         path: ['tabId'],
       });
@@ -271,7 +273,7 @@ export const paymentRecordPayloadSchema = z
     if (p.method === 'card') {
       if (p.tenderedIqd !== undefined || p.changeIqd !== undefined) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'tenderedIqd/changeIqd are cash-only fields',
           path: ['tenderedIqd'],
         });
@@ -281,7 +283,7 @@ export const paymentRecordPayloadSchema = z
     // cash
     if (p.changeIqd !== undefined && p.tenderedIqd === undefined) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'changeIqd requires tenderedIqd',
         path: ['changeIqd'],
       });
@@ -289,13 +291,13 @@ export const paymentRecordPayloadSchema = z
     if (p.tenderedIqd !== undefined) {
       if (p.tenderedIqd < p.amountIqd) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'tenderedIqd must be >= amountIqd',
           path: ['tenderedIqd'],
         });
       } else if (p.changeIqd !== undefined && p.changeIqd !== p.tenderedIqd - p.amountIqd) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'changeIqd must equal tenderedIqd - amountIqd exactly',
           path: ['changeIqd'],
         });
@@ -334,14 +336,14 @@ const reservationCreateShape = z
   .superRefine((p, ctx) => {
     if (Date.parse(p.endAt) <= Date.parse(p.startAt)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'endAt must be after startAt',
         path: ['endAt'],
       });
     }
     if (p.kind === 'booking' && p.guestId === undefined && p.guestName === undefined) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'a booking needs guestId or guestName',
         path: ['guestName'],
       });
@@ -445,21 +447,21 @@ export const tabSettlePayloadSchema = z
   .superRefine((p, ctx) => {
     if ((p.tabId !== undefined) === (p.tabIdemKey !== undefined)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'exactly one of tabId or tabIdemKey is required',
         path: ['tabId'],
       });
     }
     if (p.method === 'card' && p.tenderedIqd !== undefined) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'tenderedIqd is a cash-only field',
         path: ['tenderedIqd'],
       });
     }
     if (p.tenderedIqd !== undefined && p.amountIqd !== undefined && p.tenderedIqd < p.amountIqd) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'tenderedIqd must be >= amountIqd',
         path: ['tenderedIqd'],
       });
@@ -474,7 +476,7 @@ export const tabSettlePayloadSchema = z
  */
 export const adjustmentApplyPayloadSchema = z
   .discriminatedUnion('kind', [
-    // zod v3 discriminatedUnion members must be plain ZodObjects — cross-field
+    // discriminatedUnion members are plain objects here — cross-field
     // refinements live on the union below.
     z
       .object({
@@ -501,14 +503,14 @@ export const adjustmentApplyPayloadSchema = z
   .superRefine((p, ctx) => {
     if (p.kind !== 'price_override' && (p.tabId !== undefined) === (p.tabIdemKey !== undefined)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'exactly one of tabId or tabIdemKey is required',
         path: ['tabId'],
       });
     }
     if (p.kind === 'discount_percent' && p.value > 10_000) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'discount_percent value is basis points, max 10000 (=100%)',
         path: ['value'],
       });
@@ -566,7 +568,7 @@ export const orderItemVoidPayloadSchema = z
 export const stockWastePayloadSchema = z
   .object({
     ingredientId: uuid,
-    qty: z.number().positive().finite(),
+    qty: z.number().positive(),
     movementType: z.enum(['waste_spill', 'waste_spoilage']).default('waste_spill'),
     reasonCode: reasonCodeSchema,
     location: z.enum(['cafe', 'bakery']).optional(),
@@ -661,9 +663,9 @@ export const rpcQueuedPayloadSchema = z
     const pin = p.args.p_pin;
     if (pin === undefined) return;
     if (!PIN_GATED_RPC_SET.has(p.fn)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'p_pin only rides a PIN-gated RPC', path: ['args', 'p_pin'] });
+      ctx.addIssue({ code: 'custom', message: 'p_pin only rides a PIN-gated RPC', path: ['args', 'p_pin'] });
     } else if (typeof pin !== 'string' || !MANAGER_PIN_RE.test(pin)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'pin must be 4-12 digits', path: ['args', 'p_pin'] });
+      ctx.addIssue({ code: 'custom', message: 'pin must be 4-12 digits', path: ['args', 'p_pin'] });
     }
   });
 
@@ -799,14 +801,14 @@ export const mutationEnvelopeSchema = envelopeVariants.superRefine((env, ctx) =>
   const segments = env.idempotencyKey.split(':');
   if (segments[0] !== env.deviceId) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: `idempotencyKey station '${segments[0] ?? ''}' does not match deviceId '${env.deviceId}'`,
       path: ['idempotencyKey'],
     });
   }
   if (segments[1] !== env.mutationType) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: `idempotencyKey type '${segments[1] ?? ''}' does not match mutationType '${env.mutationType}'`,
       path: ['idempotencyKey'],
     });

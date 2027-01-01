@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { withOperatorCsp } from './csp';
 
 /**
  * A `<link rel="preload" as="font">` only warms the face that follows it when
@@ -23,8 +24,28 @@ function fontPreloadWithoutCors(): Plugin {
   };
 }
 
+/**
+ * Writes the content rule (csp.ts) into the built page. Without a Supabase
+ * address there is nothing to name: that build refuses to start anyway
+ * (src/lib/supabase.ts), and CI compiles one only to prove it compiles.
+ */
+function contentRule(): Plugin {
+  let supabaseUrl = '';
+  return {
+    name: 'touch:content-rule',
+    apply: 'build',
+    configResolved(config) {
+      supabaseUrl = String(config.env.VITE_SUPABASE_URL ?? '').trim();
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => (supabaseUrl ? withOperatorCsp(html, supabaseUrl) : html),
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), fontPreloadWithoutCors()],
+  plugins: [react(), fontPreloadWithoutCors(), contentRule()],
   // base './': the built SPA is loaded from file:// inside the Electron shell —
   // locally-bundled renderer, zero-network boot (design-arch.md §2).
   base: './',

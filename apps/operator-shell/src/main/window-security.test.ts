@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   mayNavigateTo,
   mayOpenExternally,
+  mayUsePermission,
   shouldRecoverToRenderer,
   shouldShowTrafficLights,
   clampWindowMinimum,
@@ -269,4 +270,17 @@ describe('shouldRefocusOnBlur', () => {
     expect(shouldRefocusOnBlur({ ...base, destroyed: true })).toBe(false);
     expect(shouldRefocusOnBlur({ ...base, platform: 'darwin' })).toBe(false);
   });
+});
+
+describe('mayUsePermission', () => {
+  it('lets the copy buttons write text', () => {
+    expect(mayUsePermission('clipboard-sanitized-write')).toBe(true);
+  });
+
+  it.each(['media', 'geolocation', 'notifications', 'usb', 'serial', 'hid', 'clipboard-read', 'display-capture', 'unknown'])(
+    'refuses %s',
+    (permission) => {
+      expect(mayUsePermission(permission)).toBe(false);
+    },
+  );
 });

@@ -199,6 +199,12 @@ describe('mutationEnvelopeSchema', () => {
     expect(mutationEnvelopeSchema.safeParse({ ...env, createdAt: 'today' }).success).toBe(false);
     expect(mutationEnvelopeSchema.safeParse({ ...env, staffId: 'staff-1' }).success).toBe(false);
   });
+
+  it('accepts any id Postgres accepts, not only the numbered uuid versions', () => {
+    const env = validEnvelope();
+    const id = '11111111-1111-1111-1111-111111111111';
+    expect(mutationEnvelopeSchema.safeParse({ ...env, staffId: id }).success).toBe(true);
+  });
 });
 
 describe('order.create payload', () => {
