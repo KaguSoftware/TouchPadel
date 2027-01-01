@@ -27,6 +27,11 @@ import { appendOfflineAdjustment, getOfflineTab, markOfflineSettled, removeOffli
 import { assertManagerPinOffline } from '../../lib/offlinePin';
 import { errorCodeToMessageKey } from '../../lib/errors';
 import { useLocale } from '../../lib/i18n';
+import { printMessageKey, printsByItself } from '../../lib/print';
+import { useToast } from '../../components/toast';
+import { PrintStatus, usePrint, useReceiptCopies } from '../../components/PrintStatus';
+import { localReceiptBill } from '../shop/shopTillLogic';
+import { billReceiptHtml } from './BillView';
 import { Button, ErrorText, Field, PinReasonModal, inputStyle } from '../../components/ui';
 import { MessagePresenter, PinPromptOverlay, SegmentedControl } from '../../components/kit';
 import { PaymentPane, type PaymentMethod } from './PaymentPane';
@@ -53,7 +58,9 @@ export function OfflineTabPanel({
   /** Lines in the till's basket not yet sent to this tab — they are not on its bill (F-32). */
   unsentCount?: number;
 }) {
-  const { tr, locale } = useLocale();
+  const { tr, locale, dir } = useLocale();
+  const toast = useToast();
+  const receipts = usePrint('till_bill', () => null, 'document', useReceiptCopies());
   const taxCtx = useTaxContext();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -65,6 +72,7 @@ export function OfflineTabPanel({
   const totals = useMemo(() => (tab ? offlineTabTotals(tab, taxCtx) : null), [tab, taxCtx]);
   if (!tab || !totals) return null;
 
+  const heading = tab.tableNumber ? `${tr('op.till.table')} ${tab.tableNumber}` : (tab.label ?? '—');
   const close = () => setOverlay({ kind: 'none' });
   const settleFailure = tab.failure?.on === 'settle' ? tab.failure : null;
   const openFailure = tab.failure && !settleFailure ? tab.failure : null;
@@ -88,12 +96,42 @@ export function OfflineTabPanel({
       if (outcome.queued) markOfflineSettled(idemKey, outcome.idempotencyKey, { method, amountIqd: due, tenderedIqd });
       else removeOfflineTab(idemKey);
       close();
+      // This panel goes when the payment is in, so a failed print is said in a
+      // toast; the tab keeps a Print button until the payment syncs.
+      if (printsByItself()) {
+        void printPaid(method, due, outcome.queued).then((out) => {
+          const failed = printMessageKey(out);
+          if (failed) toast.err(tr(failed));
+        });
+      }
       onSettled();
     } catch (e) {
       setError(e);
     } finally {
       setBusy(false);
     }
+  }
+
+  /** The customer's and the venue's receipt for a payment taken offline. */
+  function printPaid(method: PaymentMethod, paidIqd: number, queued: boolean) {
+    if (!tab || !totals) return Promise.resolve(null);
+    const bill = localReceiptBill({ lines: tab.lines.map((l) => ({ ...l, categoryId: l.categoryId ?? null })), totalIqd: paidIqd, method });
+    return receipts.print((copy) =>
+      billReceiptHtml(
+        {
+          venueName: tr('common.appName'),
+          heading,
+          orders: bill.orders,
+          // This station's own figures, unless the server asked for another total.
+          totals: totals.total === paidIqd ? { ...totals, court: 0, paid: paidIqd, due: 0 } : bill.totals,
+          payments: bill.payments,
+          taxInclusive: Boolean(taxCtx?.taxInclusive),
+          note: queued ? tr('ws.kit.print.waitingSync') : undefined,
+        },
+        { tr, locale, dir },
+        copy,
+      ),
+    );
   }
 
   async function applyDiscount(pin: string, reasonCode: string) {
@@ -141,7 +179,7 @@ export function OfflineTabPanel({
   return (
     <section aria-label={tr('ws.cashier.till.regionTab')} style={{ display: 'grid', gap: 'var(--tp-sp-2-5)', alignContent: 'start', paddingBlock: 'var(--tp-sp-3)' }}>
       <h2 style={{ fontSize: 'var(--tp-fs-lg)', fontWeight: 700 }}>
-        <bdi>{tab.tableNumber ? `${tr('op.till.table')} ${tab.tableNumber}` : (tab.label ?? '—')}</bdi>
+        <bdi>{heading}</bdi>
       </h2>
       {settleFailure ? (
         <div data-testid="offline-settle-refused" style={{ display: 'grid', gap: 'var(--tp-sp-1-5)' }}>
@@ -204,6 +242,16 @@ export function OfflineTabPanel({
         </span>
       </div>
       {payable && <p style={{ ...muted, margin: 0, fontSize: 'var(--tp-fs-sm)' }}>{tr('ws.cashier.offlinePay.chargeNote')}</p>}
+      {tab.settled && !tab.failure && tab.settle && (
+        <div style={{ display: 'grid', gap: 'var(--tp-sp-1-5)', justifyItems: 'start' }}>
+          {receipts.state === 'idle' && (
+            <Button icon="printer" data-testid="offline-receipt-print" onClick={() => tab.settle && void printPaid(tab.settle.method, tab.settle.amountIqd, true)}>
+              {tr('ws.courtDesk.receipt.print')}
+            </Button>
+          )}
+          <PrintStatus printer={receipts} />
+        </div>
+      )}
       {notice && <MessagePresenter tone="success" message={notice} />}
       {overlay.kind === 'none' && <ErrorText error={error} />}
 

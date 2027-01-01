@@ -65,9 +65,12 @@ import { useAuth, usePermissions } from '../../lib/auth';
 import { Button, ErrorText, Field, PinReasonModal, Skeleton, inputStyle } from '../../components/ui';
 import { Kbd, MessagePresenter, Money, ReasonCodePrompt, SegmentedControl, StatusBadge, TabStatusIndicator } from '../../components/kit';
 import { Icon } from '../../components/icons';
+import { holdQueuedSettle, holdQueuedWrite, useQueuedSettleHeld, useQueuedWrites } from '../desk/payment/queuedSettles';
 import { computeTabTotals, discountBreakdown, liveLines } from './tabTotals';
 import { useTaxContext } from './useTaxContext';
-import { BillView } from './BillView';
+import { BillView, billReceiptHtml } from './BillView';
+import { PrintStatus, usePrint, useReceiptCopies } from '../../components/PrintStatus';
+import { printsByItself } from '../../lib/print';
 import { MergeTabsDialog, OverridePriceDialog, RefundDialog } from './ManagerActions';
 import { SplitBillDialog } from './SplitBillDialog';
 import { ChargeToBookingDialog } from './ChargeToBookingDialog';
@@ -76,7 +79,7 @@ import { UnsentLinesGuard } from './UnsentLinesGuard';
 import { chargeToBookingShown, payPressTarget } from './payGuards';
 import { canReadBookings, orderDelivery, tabDetailQuery, tabAnchorLabel, tabHasWebOrder, type OrderDelivery, type TabLineRow } from './tillData';
 import { DeliveryDialog } from './DeliveryDialog';
-import { actionButton, kvRow, muted, numeric, sectionTitle } from './tillStyles';
+import { actionButton, actionGrid, kvRow, muted, numeric, sectionTitle } from './tillStyles';
 import { DRAWER_REASONS } from './drawerReasons';
 import { useTillShiftOptional } from '../tillShift/shiftContext';
 import { MemberAttach } from '../loyalty/MemberAttach';
@@ -126,7 +129,10 @@ export function TabDetailPanel({
   /** The tab was merged into / replaced by another one — select that instead. */
   onSwitchTab: (id: string) => void;
 }) {
-  const { tr, locale } = useLocale();
+  const { tr, locale, dir } = useLocale();
+  const receipts = usePrint('till_bill', () => null, 'document', useReceiptCopies());
+  /** The tab whose receipts the status below is about. */
+  const [receiptTab, setReceiptTab] = useState<string | null>(null);
   const can = usePermissions();
   const { staff } = useAuth();
   const tillShift = useTillShiftOptional();
@@ -143,15 +149,19 @@ export function TabDetailPanel({
   const [promoNotice, setPromoNotice] = useState<{ tone: 'success' | 'refused'; text: string } | null>(null);
   /** Where the last promotion press came from: its answer shows there (the promotion box, or the member's deal). */
   const [promoFrom, setPromoFrom] = useState<'box' | 'deal'>('box');
+  /** The server took the tab's promotion off after items were cancelled; the cashier is told. */
+  const [promoDropped, setPromoDropped] = useState(false);
+  /** The tab last seen with a promotion on it, or null. */
+  const promoSeenOn = useRef<string | null>(null);
   const [drawerNoted, setDrawerNoted] = useState(false);
   const [voidRefused, setVoidRefused] = useState(false);
   /**
    * Voids that went onto the durable queue (item 9, 0120): line id -> the
    * envelope's localId, until the server answers. A pending line shows its
-   * badge and hides its actions; the ack refetches the tab (the line comes back
-   * voided) and retires the entry, a refusal retires it and lands where the
-   * synchronous one would have — VOID_REQUIRES_REFUND beside the lines,
-   * anything else as the action error. (The root also toasts it.)
+   * badge and hides its actions (held outside this screen: queuedWrites
+   * below); the ack refetches the tab (the line comes back voided), a refusal
+   * lands where the synchronous one would have — VOID_REQUIRES_REFUND beside
+   * the lines, anything else as the action error. (The root also toasts it.)
    */
   const pendingVoids = usePendingResults<string>((_lineId, r) => {
     const code = resultErrorCode(r) ?? 'UNKNOWN';
@@ -160,8 +170,9 @@ export function TabDetailPanel({
   });
   /**
    * Refunds on the queue, unanswered: payment id -> localId. The "saved on
-   * this station" notice shows while any is held and goes with the ack (the
-   * payments list refetches then) or the refusal (shown as the action error).
+   * this station" notice shows while any is held (queuedWrites below) and goes
+   * with the ack (the payments list refetches then) or the refusal (shown as
+   * the action error).
    */
   const pendingRefunds = usePendingResults<string>((_paymentId, r) => {
     const code = resultErrorCode(r) ?? 'UNKNOWN';
@@ -169,15 +180,22 @@ export function TabDetailPanel({
     setActionError(new AppRpcError(code, code, undefined, typeof detail === 'string' ? detail : undefined));
   });
   /**
-   * Payments on the queue, unanswered: localId -> localId. While any is held
-   * the due on screen is stale (the server has not taken it yet), so the pay
-   * buttons wait and a notice says why. A queued settle used to close the pane
-   * with no word, and the cashier took the same payment again.
+   * Payments on the queue, unanswered: localId -> localId, so a refusal shows
+   * as this screen's error. While any is held (settlePending below) the due on
+   * screen is stale (the server has not taken it yet), so the pay buttons wait
+   * and a notice says why. A queued settle used to close the pane with no word,
+   * and the cashier took the same payment again.
    */
   const pendingSettles = usePendingResults<string>((_localId, r) => {
     const code = resultErrorCode(r) ?? 'UNKNOWN';
     setActionError(new AppRpcError(code, code));
   });
+  // The hold itself is kept outside this screen (queuedSettles): opening another
+  // tab and coming back used to drop it, and the pay buttons with the old due
+  // were back while the payment still waited on the queue.
+  const settlePending = useQueuedSettleHeld(tabId);
+  // Queued voids and refunds, by line and payment id, for the same reason.
+  const queuedWrites = useQueuedWrites();
   const { clear: clearPendingVoids } = pendingVoids;
   const { clear: clearPendingRefunds } = pendingRefunds;
   const { clear: clearPendingSettles } = pendingSettles;
@@ -253,7 +271,7 @@ export function TabDetailPanel({
   // money is confirmed by click only. Registered before any early return.
   const hotkeyGate = useRef({ settled: true, due: 0, held: true });
   // Held while the court fee is loading or a payment is still on the queue.
-  hotkeyGate.current = { settled: Boolean(settled), due, held: courtPending || pendingSettles.pending.size > 0 };
+  hotkeyGate.current = { settled: Boolean(settled), due, held: courtPending || settlePending };
   const unsentRef = useRef(unsentCount);
   unsentRef.current = unsentCount;
   useEffect(() => {
@@ -272,6 +290,8 @@ export function TabDetailPanel({
   useEffect(() => {
     setLastChange(null);
     setPromoNotice(null);
+    setPromoDropped(false);
+    promoSeenOn.current = null;
     setVoidRefused(false);
     setDrawerNoted(false);
     setActionError(null);
@@ -282,6 +302,21 @@ export function TabDetailPanel({
     clearPendingRefunds();
     clearPendingSettles();
   }, [tabId, clearPendingVoids, clearPendingRefunds, clearPendingSettles]);
+
+  // Cancelling items can leave the promotion with nothing to take off, or the bill under
+  // its minimum, and the server then removes it. The total goes up, so say why.
+  // Below the reset above on purpose: a tab already loaded is marked after the reset, not before.
+  useEffect(() => {
+    if (!tab || tab.id !== tabId) return;
+    if (tab.tab_adjustments.some((a) => a.reason_code === 'promotion')) {
+      promoSeenOn.current = tab.id;
+      setPromoDropped(false);
+    } else if (promoSeenOn.current === tab.id) {
+      promoSeenOn.current = null;
+      setPromoDropped(true);
+      setPromoNotice((n) => (n?.tone === 'success' ? null : n));
+    }
+  }, [tab, tabId]);
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ['tab', tabId] });
@@ -319,6 +354,7 @@ export function TabDetailPanel({
         // The change shown is the SERVER's figure.
         setLastChange(outcome.result.change_iqd ?? null);
         refresh();
+        if (printsByItself()) void printPaid(method, amountIqd ?? due, false);
         if (outcome.result.status === 'settled') {
           // 0456: paid first, then the till asks where it goes: a table (which
           // stays busy until marked empty), pickup or takeaway.
@@ -332,7 +368,9 @@ export function TabDetailPanel({
       // echo yet, so no change figure is claimed, and the pay buttons hold.
       setLastChange(null);
       pendingSettles.add(outcome.localId, outcome.localId);
+      holdQueuedSettle(tabId, outcome.localId);
       refresh();
+      if (printsByItself()) void printPaid(method, amountIqd ?? due, true);
       return 'queued';
     } catch (e) {
       if (e instanceof AppRpcError && (e.code === 'TOTAL_CHANGED' || e.code === 'INVALID_AMOUNT')) {
@@ -346,6 +384,35 @@ export function TabDetailPanel({
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * The customer's and the venue's receipt, by themselves, after every payment.
+   * They read the tab again, so the paper carries the server's figures; with no
+   * answer (or a payment still on the queue) they print what this screen knows
+   * with the payment added.
+   */
+  async function printPaid(method: PaymentMethod, paidIqd: number, queued: boolean) {
+    if (!tab) return;
+    setReceiptTab(tabId);
+    const fresh = queued ? null : await queryClient.fetchQuery({ ...tabDetailQuery(tabId), staleTime: 0 }).catch(() => null);
+    const paidTab = fresh ?? { ...tab, payments: [...tab.payments, { id: 'just-paid', method, amount_iqd: paidIqd }] };
+    await receipts.print((copy) =>
+      billReceiptHtml(
+        {
+          venueName: tr('common.appName'),
+          heading: label,
+          orders: paidTab.orders,
+          totals: computeTabTotals(paidTab, taxCtx, fresh?.status === 'settled' ? fresh.court_iqd : court),
+          courtLabel,
+          payments: paidTab.payments,
+          taxInclusive: Boolean(taxCtx?.taxInclusive),
+          note: queued ? tr('ws.kit.print.waitingSync') : undefined,
+        },
+        { tr, locale, dir },
+        copy,
+      ),
+    );
   }
 
   async function recordDrawerOpen(reasonCode: string) {
@@ -398,7 +465,10 @@ export function TabDetailPanel({
         reasonCode,
       });
       if (!outcome.queued) touch.pinObserved(pin);
-      else pendingVoids.add(lineId, outcome.localId);
+      else {
+        pendingVoids.add(lineId, outcome.localId);
+        holdQueuedWrite(lineId, outcome.localId);
+      }
       close();
       refresh();
     } catch (e) {
@@ -421,6 +491,7 @@ export function TabDetailPanel({
     setBusy(true);
     setActionError(null);
     setPromoNotice(null);
+    setPromoDropped(false);
     setPromoFrom(from);
     try {
       const res = await appRpc<{ promotionId: string | null; amountIqd: number; refused?: string }>('apply_best_promotion', {
@@ -432,6 +503,7 @@ export function TabDetailPanel({
       // 0309 (c7): the tab's promotion no longer qualified and was dropped; nothing
       // replaced it, so the refusal comes back in the result (raising would undo the drop).
       if (res?.refused) {
+        promoSeenOn.current = null; // this answer already says why it came off
         setPromoNotice({ tone: 'refused', text: tr(res.refused === 'CODE_NOT_ELIGIBLE' ? 'ws.cashier.detail.promoCodeNotEligible' : 'ws.cashier.detail.promoNone') });
         refresh();
         return;
@@ -510,7 +582,6 @@ export function TabDetailPanel({
       ? tr('ws.cashier.payment.courtFailed')
       : tr('ws.cashier.payment.courtLoading')
     : undefined;
-  const settlePending = pendingSettles.pending.size > 0;
   const payHeld = courtPending || nothingDue || settlePending;
   /* An empty tab says so already — the lines list is empty and the total is
      0 IQD — so the pay buttons are simply disabled without a line of text
@@ -601,7 +672,7 @@ export function TabDetailPanel({
                   reasons={benefitsHere ? lineReasons(line.id, benefitsHere.lines, benefitsHere.perks) : undefined}
                   settled={Boolean(settled)}
                   busy={busy}
-                  pending={!line.voided && pendingVoids.pending.has(line.id)}
+                  pending={!line.voided && queuedWrites.has(line.id)}
                   open={openLineId === line.id}
                   onToggle={() => setOpenLineId((cur) => (cur === line.id ? null : line.id))}
                   onOverride={() => setOverlay({ kind: 'override', lineId: line.id })}
@@ -617,7 +688,8 @@ export function TabDetailPanel({
             );
           })}
           {voidRefused && <MessagePresenter tone="refused" message={tr('ws.cashier.detail.voidRefused')} />}
-          {pendingRefunds.pending.size > 0 && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.refundQueued')} />}
+          {promoDropped && !settled && <MessagePresenter tone="info" message={tr('ws.cashier.detail.promoDropped')} />}
+          {tab.payments.some((p) => queuedWrites.has(p.id)) && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.refundQueued')} />}
           {settlePending && <MessagePresenter tone="info" icon="wifiOff" message={tr('ws.cashier.detail.settleQueued')} />}
         </div>
 
@@ -756,6 +828,7 @@ export function TabDetailPanel({
           </div>
         )}
         {settled && <MessagePresenter tone="success" message={tr('op.till.paidInFull')} />}
+        {receiptTab === tabId && <PrintStatus printer={receipts} />}
         {drawerNoted && <MessagePresenter tone="success" icon="drawer" message={tr('op.till.drawerNoted')} />}
         <ErrorText error={actionError} />
       </div>
@@ -768,20 +841,13 @@ export function TabDetailPanel({
         {/* ---- actions, most-used first ---- */}
         <div style={{ display: 'grid', gap: 'var(--tp-sp-1-5)' }}>
           <h3 style={sectionTitle}>{tr('ws.cashier.detail.actionsTitle')}</h3>
-          {/* Three to a row, so the set reads as a block of equal choices and
+          {/* Three to a row (two on a narrow panel, actionGrid), so the set reads as a block of equal choices and
               each button lands where the cashier last saw it. A wrapping flex
               row sized every button to its own label, so the grid reflowed and
               the buttons moved whenever one appeared or dropped out. The count
               varies with the tab's state; the last row simply fills from the
               start. */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-              gap: 'var(--tp-sp-1-5)',
-              alignItems: 'start',
-            }}
-          >
+          <div style={actionGrid} data-testid="tab-actions">
             <Button icon="receipt" style={actionButton} disabled={busy || courtPending} disabledReason={courtReason} onClick={() => setOverlay({ kind: 'bill' })}>
               {tr('op.till.bill')}
             </Button>
@@ -1009,7 +1075,10 @@ export function TabDetailPanel({
             refresh();
             // A refund moves the day's takings; the day panel reads QK.day.
             void queryClient.invalidateQueries({ queryKey: [...QK.day] });
-            if (outcome.queued) pendingRefunds.add(paymentId, outcome.localId);
+            if (outcome.queued) {
+              pendingRefunds.add(paymentId, outcome.localId);
+              holdQueuedWrite(paymentId, outcome.localId);
+            }
           }}
           onClose={close}
         />

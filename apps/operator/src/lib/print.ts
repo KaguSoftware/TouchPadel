@@ -15,6 +15,9 @@
  *   - Browser (dev, e2e): there is no station printer, so the browser's own
  *     print dialog IS the printer; asked for by the same press.
  *
+ * Every payment prints two receipts, the customer's and the venue's, each cut
+ * and labelled (components/PrintStatus.tsx sends them one after the other).
+ *
  * Kitchen tickets ('kitchen' in the IPC validator) are not printed anywhere:
  * the baristas watch the orders tab, and a paper copy is not part of
  * this build.
@@ -57,6 +60,35 @@ function shortDetail(e: unknown): string {
 export function printMessageKey(outcome: PrintOutcome | null): MessageKey | null {
   if (!outcome || outcome.ok) return null;
   return outcome.reason === 'no-printer' ? 'ws.kit.print.noPrinter' : 'ws.kit.print.failed';
+}
+
+/**
+ * A receipt prints by itself only where there is a station printer: in a plain
+ * browser it would open the system dialog after every payment.
+ */
+export function printsByItself(): boolean {
+  return isElectron();
+}
+
+let line: Promise<unknown> = Promise.resolve();
+
+/**
+ * One set of receipts at a time: the printer takes one connection, and two
+ * payments close together must not mix their copies.
+ */
+export function inPrintOrder<T>(job: () => Promise<T>): Promise<T> {
+  const mine = line.then(job);
+  line = mine.catch(() => undefined);
+  return mine;
+}
+
+/** Several receipts as one document, a page each, for a dialog that prints them together. Pure. */
+export function joinReceipts(docs: readonly string[]): string | null {
+  const [first, ...rest] = docs;
+  if (first === undefined) return null;
+  const more = rest.map((d) => `<div style="break-before:page">${/<body[^>]*>([\s\S]*)<\/body>/.exec(d)?.[1] ?? d}</div>`).join('');
+  const end = first.lastIndexOf('</body>');
+  return end < 0 ? first + more : first.slice(0, end) + more + first.slice(end);
 }
 
 /** Send one receipt to the printer. Never throws; a failure is reported and returned. */

@@ -218,19 +218,30 @@ export function TillScreen() {
     );
   }
 
-  /** Switching tabs discards the unsent basket — never silently. */
+  /** Leaving a tab discards its unsent basket — never silently. True: go ahead. */
+  async function mayLeaveBasket(): Promise<boolean> {
+    if (basket.length === 0) return true;
+    return confirm({
+      title: tr('op.till.discardBasketTitle'),
+      body: tr('op.till.discardBasketBody', { count: basket.length }),
+      kind: 'danger',
+    });
+  }
+
   async function selectTab(id: string | null) {
-    if (basket.length > 0 && id !== selectedTabId) {
-      const ok = await confirm({
-        title: tr('op.till.discardBasketTitle'),
-        body: tr('op.till.discardBasketBody', { count: basket.length }),
-        kind: 'danger',
-      });
-      if (!ok) return;
-    }
+    if (id !== selectedTabId && !(await mayLeaveBasket())) return;
     setSelectedTabId(id);
     setBasket([]);
     setSendError(null);
+  }
+
+  /**
+   * The new-tab window (F6, the button). It asks about unsent lines BEFORE the
+   * window opens, since the tab it opens starts on an empty basket; the lines
+   * stay until then, so closing the window without opening a tab loses nothing.
+   */
+  async function openNewTab() {
+    if (await mayLeaveBasket()) setNewTab({});
   }
 
   // ---- the floor ------------------------------------------------------------
@@ -352,8 +363,8 @@ export function TillScreen() {
   useEffect(() => setSendNotice(null), [selectedTabId]);
 
   // ---- keyboard (spec R11) ----------------------------------------------------
-  const latest = useRef({ visibleItems, categories, sendBasket, addOrOpen, selectedTabId });
-  latest.current = { visibleItems, categories, sendBasket, addOrOpen, selectedTabId };
+  const latest = useRef({ visibleItems, categories, sendBasket, addOrOpen, openNewTab, selectedTabId });
+  latest.current = { visibleItems, categories, sendBasket, addOrOpen, openNewTab, selectedTabId };
 
   useEffect(() => {
     let flushTimer: number | undefined;
@@ -380,7 +391,7 @@ export function TillScreen() {
 
     /** One action, from a key press (`e`) or replayed from a held key (`e` null). */
     function run(action: TillAction, e: KeyboardEvent | null) {
-      const { visibleItems: visible, categories: cats, sendBasket: send, addOrOpen: add } = latest.current;
+      const { visibleItems: visible, categories: cats, sendBasket: send, addOrOpen: add, openNewTab: openTab } = latest.current;
       if (typeof action === 'object') {
         const cat = cats[action.index];
         if (cat) {
@@ -403,7 +414,7 @@ export function TillScreen() {
           return;
         case 'newTab':
           e?.preventDefault();
-          setNewTab({});
+          void openTab();
           return;
         case 'focusFilter':
           e?.preventDefault();
@@ -593,7 +604,7 @@ export function TillScreen() {
         {/* The screen's own action, top of the end column like every page's
             header button, with the calls to answer right under it. */}
         <span style={{ gridColumn: 2, gridRow: 1, alignSelf: 'start', justifySelf: 'end', display: 'inline-flex', alignItems: 'center' }}>
-          <Button kind="primary" size="lg" icon="plus" onClick={() => setNewTab({})} aria-keyshortcuts="F6">
+          <Button kind="primary" size="lg" icon="plus" onClick={() => void openNewTab()} aria-keyshortcuts="F6">
             {tr('ws.cashier.till.rail.newTab')}
             <Kbd>F6</Kbd>
           </Button>
@@ -852,9 +863,11 @@ export function TillScreen() {
                 void queryClient.invalidateQueries({ queryKey: ['tabs'] });
                 void queryClient.invalidateQueries({ queryKey: ['tillCourts'] });
               }}
+              // The tab was charged to a booking and its bill moved there: same
+              // guest, so lines not sent yet move with it rather than vanish.
               onSwitchTab={(id) => {
                 setSelectedTabId(id);
-                setBasket([]);
+                setSendError(null);
               }}
             />
           )}

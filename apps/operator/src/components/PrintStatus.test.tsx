@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LocaleProvider } from '../lib/i18n';
 
@@ -10,6 +10,9 @@ vi.mock('../lib/print', async (importOriginal) => ({
   printReceipt: (job: unknown) => printReceipt(job),
   printWithSystemDialog: (html: unknown) => printWithSystemDialog(html),
 }));
+
+let electron = false;
+vi.mock('../lib/mutate', () => ({ isElectron: () => electron }));
 
 const { PrintStatus, usePrint } = await import('./PrintStatus');
 
@@ -25,7 +28,26 @@ function Harness() {
   );
 }
 
+const COPIES = ['Customer', 'Venue'];
+function TwoCopies() {
+  const printer = usePrint('till_bill', () => null, 'document', COPIES);
+  const pay = (n: number) => void printer.print((copy) => `<body>${copy} ${n}</body>`);
+  return (
+    <LocaleProvider>
+      <button type="button" onClick={() => pay(1)}>
+        pay 1
+      </button>
+      <button type="button" onClick={() => pay(2)}>
+        pay 2
+      </button>
+      <PrintStatus printer={printer} />
+    </LocaleProvider>
+  );
+}
+const sent = () => printReceipt.mock.calls.map(([job]) => (job as { html: string }).html.replace(/<\/?body>/g, ''));
+
 beforeEach(() => {
+  electron = false;
   printReceipt.mockReset();
   printWithSystemDialog.mockReset();
 });
@@ -53,5 +75,54 @@ describe('PrintStatus (F-30)', () => {
     expect((await screen.findByTestId('print-status')).textContent).toContain('Sent to the printer.');
     expect(screen.getByTestId('print-again')).toBeTruthy();
     expect(screen.queryByTestId('print-elsewhere')).toBeNull();
+  });
+});
+
+describe('the two receipts of a payment', () => {
+  it('sends the customer copy then the venue copy, and both again on Print again', async () => {
+    electron = true;
+    printReceipt.mockResolvedValue({ ok: true, via: 'printer' });
+    render(<TwoCopies />);
+    await userEvent.click(screen.getByText('pay 1'));
+    await userEvent.click(await screen.findByTestId('print-again'));
+    await waitFor(() => expect(sent()).toEqual(['Customer 1', 'Venue 1', 'Customer 1', 'Venue 1']));
+  });
+
+  it('when the second copy fails, Print again prints only that one', async () => {
+    electron = true;
+    printReceipt.mockResolvedValueOnce({ ok: true, via: 'printer' }).mockResolvedValueOnce({ ok: false, reason: 'failed', detail: null }).mockResolvedValue({ ok: true, via: 'printer' });
+    render(<TwoCopies />);
+    await userEvent.click(screen.getByText('pay 1'));
+    await screen.findByTestId('print-elsewhere');
+    await userEvent.click(screen.getByTestId('print-again'));
+    await waitFor(() => expect(sent()).toEqual(['Customer 1', 'Venue 1', 'Venue 1']));
+  });
+
+  it('a new payment after a failure prints its own two', async () => {
+    electron = true;
+    printReceipt.mockResolvedValueOnce({ ok: false, reason: 'failed', detail: null }).mockResolvedValue({ ok: true, via: 'printer' });
+    render(<TwoCopies />);
+    await userEvent.click(screen.getByText('pay 1'));
+    await screen.findByTestId('print-elsewhere');
+    await userEvent.click(screen.getByText('pay 2'));
+    await waitFor(() => expect(sent()).toEqual(['Customer 1', 'Customer 2', 'Venue 2']));
+  });
+
+  it('two payments close together do not mix their copies', async () => {
+    electron = true;
+    printReceipt.mockImplementation(() => new Promise((r) => setTimeout(() => r({ ok: true, via: 'printer' }), 5)));
+    render(<TwoCopies />);
+    await userEvent.click(screen.getByText('pay 1'));
+    await userEvent.click(screen.getByText('pay 2'));
+    await waitFor(() => expect(sent()).toEqual(['Customer 1', 'Venue 1', 'Customer 2', 'Venue 2']));
+  });
+
+  it('a browser gets one dialog with both', async () => {
+    printReceipt.mockResolvedValue({ ok: true, via: 'dialog' });
+    render(<TwoCopies />);
+    await userEvent.click(screen.getByText('pay 1'));
+    await waitFor(() => expect(printReceipt).toHaveBeenCalledTimes(1));
+    expect(sent()[0]).toContain('Customer 1');
+    expect(sent()[0]).toContain('Venue 1');
   });
 });

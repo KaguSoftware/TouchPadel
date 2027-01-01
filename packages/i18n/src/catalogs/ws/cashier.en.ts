@@ -229,6 +229,7 @@ export const cashierEn = {
     promoCodeNotEligible: 'That code is real, but it does not apply to this tab — check its items, times or minimum spend.',
     promoHint: 'Leave the code empty to get the best offer that applies. One promotion per tab.',
     promoAppliedRow: 'Promotion',
+    promoDropped: 'The promotion came off: what is left on the bill does not qualify for it.',
     managerDiscount: 'Manager discount',
     actionsTitle: 'Actions',
     discount: 'Discount',
