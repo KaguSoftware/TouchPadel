@@ -452,6 +452,26 @@ describe.each(LOCALES)('loyalty states in %s', (locale) => {
     }
   });
 
+  it('a failed refresh keeps the reward code on screen', async () => {
+    const screen = renderRoute(RewardVoucherScreen, {
+      locale,
+      session: 'in',
+      params: { id: 'v-1' },
+      queryData: homeSeeds({}, dealsFixture(), vouchersFixture()),
+    });
+    try {
+      // No server under test, so the next poll fails like a dropped connection.
+      await act(async () => {
+        await screen.client.refetchQueries({ queryKey: loyaltyKeys.vouchers });
+      });
+      expect(screen.client.getQueryState(loyaltyKeys.vouchers)?.status).toBe('error');
+      expect(screen.getByTestId('reward-voucher.qr')).toBeTruthy();
+      expect(screen.queryByTestId('reward-voucher.error')).toBeNull();
+    } finally {
+      screen.unmount();
+    }
+  });
+
   it('the member card draws a live TP- token and "Get a new code", and no phone number', () => {
     const screen = renderRoute(MemberCardScreen, { locale, session: 'in', queryData: cardSeeds });
     try {
