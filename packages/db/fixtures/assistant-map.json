@@ -1,5 +1,5 @@
 {
-  "generated_from": "d2cf9561f8a266de1ff3c2ee863deeb3facb99cc",
+  "generated_from": "588abbd6b99b075e1b3a7b46a401e10ffc61f89e",
   "chunks": [
     {
       "kind": "page",
@@ -29061,7 +29061,7 @@
       "kind": "label",
       "ref": "label:ws.cashier.detail",
       "lang": "ar",
-      "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 1 of 4)",
+      "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 1 of 3)",
       "body": "title: الفاتورة\nlinesTitle: الأسطر\nunsent: غير مُرسَل\nsent: مُرسَل\nsentHint: الأسطر المؤكدة موجودة في تبويب الطلبات. إلغاء أحدها يسجّل الصنف كهدر ولا يحذفه أبدًا.\nvoidLine: إلغاء\nvoidAction: إلغاء سطر مُرسَل\nvoidConsequence: سبق تأكيد هذا الصنف. يُسجَّل إلغاؤه كهدر باسمك مع السبب، ويبقى على الفاتورة مشطوبًا.\nvoidRefused: على هذه الفاتورة دفعات، لذا لا يمكن إلغاء سطر مُرسَل الآن. استرد الدفعات أولًا، ثم ألغِ السطر.\nvoidQueued: الإلغاء بانتظار المزامنة\nrefundQueued: حُفظ الاسترداد على هذه المحطة. سيُسجَّل عند عودة الاتصال، وتُحدَّث قائمة الدفعات حينها.\norderNote: ملاحظة\nsettleQueued: حُفظت الدفعة على هذه المحطة. ستُسجَّل عند عودة الاتصال، ويُحدَّث المبلغ المستحق حينها.\nvoidedTitle: الأسطر الملغاة\nnoLines: لا شيء على هذه الفاتورة بعد. اختر أصنافًا من الشبكة.",
       "route": "/till"
     },
@@ -29078,7 +29078,7 @@
       "ref": "label:ws.cashier.detail#2",
       "lang": "ar",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts)",
-      "body": "lineActions: {name}: تعديل السعر أو الإلغاء\nopenedAt: فُتحت في {time}\ncourtFee: رسوم الملعب\ncourtFeeRow: رسوم الملعب · {court}\ncourtPaidEarlier: دُفعت في فاتورة سابقة",
+      "body": "settledNote: هذه الفاتورة مسدّدة. يبقى عرضها والاسترداد متاحين.\nchargedTo: محمّلة على حجز\nlineActions: {name}: تعديل السعر أو الإلغاء\nopenedAt: فُتحت في {time}\ncourtFee: رسوم الملعب\ncourtFeeRow: رسوم الملعب · {court}\ncourtPaidEarlier: دُفعت في فاتورة سابقة",
       "route": "/till"
     },
     {
@@ -29086,14 +29086,14 @@
       "ref": "label:ws.cashier.detail#2",
       "lang": "en",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.en.ts)",
-      "body": "settledNote: This tab is settled. The bill and a refund are still available.\nchargedTo: Charged to booking\nlineActions: {name} — change price or void\nopenedAt: Opened {time}\ncourtFee: Court fee\ncourtFeeRow: Court fee · {court}\ncourtPaidEarlier: Paid on an earlier bill",
+      "body": "refundAction: refund a payment\nbill: Bill\npayment: Go to payment\nclose: Close tab\nsettledNote: This tab is settled. The bill and a refund are still available.\nchargedTo: Charged to booking\nlineActions: {name} — change price or void\nopenedAt: Opened {time}\ncourtFee: Court fee\ncourtFeeRow: Court fee · {court}\ncourtPaidEarlier: Paid on an earlier bill",
       "route": "/till"
     },
     {
       "kind": "label",
       "ref": "label:ws.cashier.detail~2",
       "lang": "ar",
-      "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 2 of 4)",
+      "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 2 of 3)",
       "body": "title: الفاتورة\nsettleQueued: حُفظت الدفعة على هذه المحطة. ستُسجَّل عند عودة الاتصال، ويُحدَّث المبلغ المستحق حينها.\nvoidedTitle: الأسطر الملغاة\nnoLines: لا شيء على هذه الفاتورة بعد. اختر أصنافًا من الشبكة.\ntotalsTitle: المجاميع\ngross: الإجمالي قبل الخصم\ndiscounts: الخصومات\npromotion: العرض\ntax: الضريبة\ntaxIncluded: الضريبة (مشمولة)\nnet: الصافي\npaid: المدفوع\ndue: المستحق\nchange: الباقي\nserverFigureHint: يثبّت الخادم كل رقم من جديد عند الدفع، وتعتمد هذه المعاينة القواعد نفسها.\npromoTitle: العرض\npromoApply: تطبيق عرض\npromoCode: رمز العرض (اختياري)\npromoCodePlaceholder: اتركه فارغًا لأفضل عرض تلقائي\npromoApplied: طُبّق العرض بخصم {amount}.\npromoNone: لا ينطبق أي عرض على هذه الفاتورة حاليًا.\npromoCodeInvalid: هذا الرمز ليس رمز عرض. يمكنك التحقق منه مع الضيف ثم إعادة المحاولة.",
       "route": "/till"
     },
@@ -29109,8 +29109,8 @@
       "kind": "label",
       "ref": "label:ws.cashier.detail~3",
       "lang": "ar",
-      "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 3 of 4)",
-      "body": "title: الفاتورة\npromoApplied: طُبّق العرض بخصم {amount}.\npromoNone: لا ينطبق أي عرض على هذه الفاتورة حاليًا.\npromoCodeInvalid: هذا الرمز ليس رمز عرض. يمكنك التحقق منه مع الضيف ثم إعادة المحاولة.\npromoCodeNotEligible: الرمز صحيح لكنه لا ينطبق على هذه الفاتورة. يمكنك مراجعة أصنافها أو أوقاتها أو الحد الأدنى للإنفاق.\npromoHint: اترك الرمز فارغًا للحصول على أفضل عرض ينطبق. عرض واحد لكل فاتورة.\npromoAppliedRow: العرض\nmanagerDiscount: خصم المدير\nactionsTitle: الإجراءات\ndiscount: خصم\noverride: تعديل السعر\noverrideSame: اكتب سعرًا مختلفًا لتغييره.\nchargeBooking: تحميل على حجز\nsplit: تقسيم الفاتورة\nmerge: دمج الفواتير\nrefund: استرداد\nrefundAction: استرداد دفعة\nbill: الفاتورة\npayment: الانتقال إلى الدفع\nclose: إغلاق الفاتورة\nsettledNote: هذه الفاتورة مسدّدة. يبقى عرضها والاسترداد متاحين.",
+      "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 3 of 3)",
+      "body": "title: الفاتورة\npromoApplied: طُبّق العرض بخصم {amount}.\npromoNone: لا ينطبق أي عرض على هذه الفاتورة حاليًا.\npromoCodeInvalid: هذا الرمز ليس رمز عرض. يمكنك التحقق منه مع الضيف ثم إعادة المحاولة.\npromoCodeNotEligible: الرمز صحيح لكنه لا ينطبق على هذه الفاتورة. يمكنك مراجعة أصنافها أو أوقاتها أو الحد الأدنى للإنفاق.\npromoHint: اترك الرمز فارغًا للحصول على أفضل عرض ينطبق. عرض واحد لكل فاتورة.\npromoAppliedRow: العرض\npromoDropped: أُزيل العرض: ما تبقّى في الفاتورة لا يستوفي شروطه.\nmanagerDiscount: خصم المدير\nactionsTitle: الإجراءات\ndiscount: خصم\noverride: تعديل السعر\noverrideSame: اكتب سعرًا مختلفًا لتغييره.\nchargeBooking: تحميل على حجز\nsplit: تقسيم الفاتورة\nmerge: دمج الفواتير\nrefund: استرداد\nrefundAction: استرداد دفعة\nbill: الفاتورة\npayment: الانتقال إلى الدفع\nclose: إغلاق الفاتورة",
       "route": "/till"
     },
     {
@@ -29118,15 +29118,7 @@
       "ref": "label:ws.cashier.detail~3",
       "lang": "en",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 3 of 4)",
-      "body": "title: Tab\npromoCode: Promo code (optional)\npromoCodePlaceholder: Leave empty for the best automatic offer\npromoApplied: Promotion applied — {amount} off.\npromoNone: No promotion applies to this tab right now.\npromoCodeInvalid: That code is not a promotion code. Check it with the guest and try again.\npromoCodeNotEligible: That code is real, but it does not apply to this tab — check its items, times or minimum spend.\npromoHint: Leave the code empty to get the best offer that applies. One promotion per tab.\npromoAppliedRow: Promotion\nmanagerDiscount: Manager discount\nactionsTitle: Actions\ndiscount: Discount\noverride: Change price\noverrideSame: Type a different price to change it.\nchargeBooking: Charge to booking\nsplit: Split bill\nmerge: Merge tabs\nrefund: Refund",
-      "route": "/till"
-    },
-    {
-      "kind": "label",
-      "ref": "label:ws.cashier.detail~4",
-      "lang": "ar",
-      "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 4 of 4)",
-      "body": "title: الفاتورة\nmerge: دمج الفواتير\nrefund: استرداد\nrefundAction: استرداد دفعة\nbill: الفاتورة\npayment: الانتقال إلى الدفع\nclose: إغلاق الفاتورة\nsettledNote: هذه الفاتورة مسدّدة. يبقى عرضها والاسترداد متاحين.\nchargedTo: محمّلة على حجز",
+      "body": "title: Tab\npromoCode: Promo code (optional)\npromoCodePlaceholder: Leave empty for the best automatic offer\npromoApplied: Promotion applied — {amount} off.\npromoNone: No promotion applies to this tab right now.\npromoCodeInvalid: That code is not a promotion code. Check it with the guest and try again.\npromoCodeNotEligible: That code is real, but it does not apply to this tab — check its items, times or minimum spend.\npromoHint: Leave the code empty to get the best offer that applies. One promotion per tab.\npromoAppliedRow: Promotion\npromoDropped: The promotion came off: what is left on the bill does not qualify for it.\nmanagerDiscount: Manager discount\nactionsTitle: Actions\ndiscount: Discount\noverride: Change price\noverrideSame: Type a different price to change it.",
       "route": "/till"
     },
     {
@@ -29134,7 +29126,7 @@
       "ref": "label:ws.cashier.detail~4",
       "lang": "en",
       "title": "ws.cashier.detail (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 4 of 4)",
-      "body": "title: Tab\nactionsTitle: Actions\ndiscount: Discount\noverride: Change price\noverrideSame: Type a different price to change it.\nchargeBooking: Charge to booking\nsplit: Split bill\nmerge: Merge tabs\nrefund: Refund\nrefundAction: refund a payment\nbill: Bill\npayment: Go to payment\nclose: Close tab",
+      "body": "title: Tab\nmanagerDiscount: Manager discount\nactionsTitle: Actions\ndiscount: Discount\noverride: Change price\noverrideSame: Type a different price to change it.\nchargeBooking: Charge to booking\nsplit: Split bill\nmerge: Merge tabs\nrefund: Refund",
       "route": "/till"
     },
     {
