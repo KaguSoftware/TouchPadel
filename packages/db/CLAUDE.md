@@ -17,6 +17,13 @@ is a line in that file.
 
 ## Migrations
 
+- **0465 (2026-12-30, report_speed; 0460–0464 are on `starting-changes`, 0466 on `fixes/2026-12-30`):** **0465 holds
+  `cafe_net_lines`** (0095 no longer): the same query, now `language plpgsql` with
+  `plan_cache_mode = force_custom_plan` and `#variable_conflict use_column`. As `language sql` it
+  was planned for 10 bills whatever `p_tab_ids` held and joined bills to lines pair by pair, so
+  every café report slowed with the square of the bills sold. A helper that takes an array of ids
+  and joins on it has the same trap: plan it for the real array. `authenticator` carries `jit =
+  off` (`report_revenue` spent 3.3 s compiling 0.04 s of work). `tests/report-speed.test.ts`.
 - **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
   matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
   now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model
