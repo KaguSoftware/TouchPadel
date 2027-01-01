@@ -36,10 +36,18 @@ export function HeroFeatured({
   );
   const hasPrice = from !== Number.MAX_SAFE_INTEGER;
   const name = ar ? item.name_ar : item.name_en;
+  const badges = (
+    <>
+      <span className="tp-hero__badge">{badge || tr('cafe.hero.featured')}</span>
+      {pct > 0 && (
+        <span className="tp-hero__discount">{tr('cafe.hero.discountBadge', { pct })}</span>
+      )}
+    </>
+  );
 
   return (
     <button type="button" className="tp-hero__featured" onClick={() => onOpen(item)}>
-      {item.photo_url && (
+      {item.photo_url ? (
         <span className="tp-hero__featured-photo">
           <Image
             src={item.photo_url}
@@ -51,11 +59,11 @@ export function HeroFeatured({
             placeholder={item.photo_blur ? 'blur' : undefined}
             blurDataURL={item.photo_blur ?? undefined}
           />
+          {badges}
         </span>
-      )}
-      <span className="tp-hero__badge">{badge || tr('cafe.hero.featured')}</span>
-      {pct > 0 && (
-        <span className="tp-hero__discount">{tr('cafe.hero.discountBadge', { pct })}</span>
+      ) : (
+        // No photo to sit on: the badges take their own row, above the name.
+        <span className="tp-hero__badges">{badges}</span>
       )}
       <span className="tp-hero__featured-body">
         <span className="tp-hero__featured-name">{name}</span>

@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CardRewardKind, MemberCard, MyDealVouchers } from '@touch/core/loyalty';
+import type { CardRewardKind, MemberCard, MyDealVouchers, MyRewardVouchers } from '@touch/core/loyalty';
 import { supabase } from '../../lib/supabase';
 import {
   cancelDealVoucher,
@@ -148,6 +148,13 @@ export function useRedeemReward() {
   return useMutation({
     mutationKey: loyaltyKeys.mutation('redeem'),
     mutationFn: (rewardId: string) => redeemReward(supabase, rewardId, rewardIdemKey()),
+    // The new voucher is on screen at once, even if the next read fails.
+    onSuccess: ({ balance: _balance, now, duplicate: _duplicate, ...voucher }) => {
+      queryClient.setQueryData<MyRewardVouchers>(loyaltyKeys.vouchers, (old) => ({
+        now,
+        vouchers: [voucher, ...(old?.vouchers ?? []).filter((v) => v.id !== voucher.id)],
+      }));
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: loyaltyKeys.mine });
       void queryClient.invalidateQueries({ queryKey: loyaltyKeys.vouchers });
@@ -161,6 +168,15 @@ export function useCancelRewardVoucher() {
   return useMutation({
     mutationKey: loyaltyKeys.mutation('cancel-voucher'),
     mutationFn: (voucherId: string) => cancelRewardVoucher(supabase, voucherId),
+    // A cancelled code must leave the screen even if the next read fails.
+    onSuccess: (_result, voucherId) => {
+      queryClient.setQueryData<MyRewardVouchers>(loyaltyKeys.vouchers, (old) =>
+        old && {
+          ...old,
+          vouchers: old.vouchers.map((v) => (v.id === voucherId ? { ...v, status: 'cancelled' as const } : v)),
+        },
+      );
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: loyaltyKeys.mine });
       void queryClient.invalidateQueries({ queryKey: loyaltyKeys.vouchers });
