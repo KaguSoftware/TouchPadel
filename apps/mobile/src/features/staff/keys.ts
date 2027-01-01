@@ -154,6 +154,9 @@ export const staffKeys = {
   slipsRoot: ['staff', 'orderSlips'] as const,
   myOrderSlips: (venue: string) => ['staff', 'orderSlips', venue] as const,
   myReceipts: (venue: string) => ['staff', 'receipts', venue] as const,
+  // The driver (0478, 0479): their deliveries, and the cash they hold.
+  deliveries: (venue: string) => ['staff', 'deliveries', venue] as const,
+  driverCash: (venue: string) => ['staff', 'driverCash', venue] as const,
   // Place an order (0251): the tables with their open tabs, and the café menu.
   floor: (venue: string) => ['staff', 'floor', venue] as const,
   floorMenu: (venue: string) => ['staff', 'floorMenu', venue] as const,

@@ -125,12 +125,14 @@ interface BillPaperProps {
    * has not confirmed yet says so on the paper itself.
    */
   note?: string;
+  /** 0479: where it goes, for the driver and the bag. */
+  delivery?: { customer_name: string; phone: string; address: string; note: string | null };
 }
 
 type Words = Pick<ReturnType<typeof useLocale>, 'tr' | 'locale'>;
 
 /** The bill itself. No hooks: it is also drawn off the screen, for a receipt that prints by itself. */
-function BillPaper({ venueName, heading, orders, totals, courtLabel, payments, taxInclusive, note, tr, locale, paperRef }: BillPaperProps & Words & { paperRef?: Ref<HTMLDivElement> }) {
+function BillPaper({ venueName, heading, orders, totals, courtLabel, payments, taxInclusive, note, delivery, tr, locale, paperRef }: BillPaperProps & Words & { paperRef?: Ref<HTMLDivElement> }) {
   const lines = orders
     .filter((o) => o.status !== 'voided')
     .flatMap((o) => o.order_items.filter((i) => !i.voided));
@@ -140,6 +142,21 @@ function BillPaper({ venueName, heading, orders, totals, courtLabel, payments, t
       <div style={{ textAlign: 'center', marginBlockEnd: '0.6rem' }}>
         <div style={{ fontWeight: 700 }}>{venueName}</div>
         <div style={{ color: 'var(--tp-muted-fg)' }}>{heading}</div>
+        {delivery && (
+          <div data-delivery style={{ marginBlockStart: '0.3rem', overflowWrap: 'anywhere' }}>
+            <div style={{ fontWeight: 700 }}>
+              <bdi>{delivery.address}</bdi>
+            </div>
+            <div>
+              <bdi>{delivery.customer_name}</bdi> · <bdi dir="ltr">{delivery.phone}</bdi>
+            </div>
+            {delivery.note && (
+              <div>
+                <bdi>{delivery.note}</bdi>
+              </div>
+            )}
+          </div>
+        )}
         <div style={{ color: 'var(--tp-muted-fg)', fontSize: '0.8rem' }}>
           {formatTime(new Date(), locale)}
         </div>

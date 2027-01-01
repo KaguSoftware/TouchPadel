@@ -699,6 +699,20 @@
     "customer_player_insights",
     "set_checkin_water",
     "set_table_free",
-    "orders_today"
+    "orders_today",
+    "deliveries_today",
+    "delivery_drivers",
+    "delivery_open",
+    "delivery_pay",
+    "delivery_save",
+    "delivery_step",
+    "driver_cash_count",
+    "driver_cash_history",
+    "driver_cash_move",
+    "driver_cash_overview",
+    "driver_cash_void",
+    "my_deliveries",
+    "my_driver_cash",
+    "receipt_from_balance"
   ]
 }

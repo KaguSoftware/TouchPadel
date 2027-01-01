@@ -233,7 +233,9 @@
     "loyalty_reward_claims": "loyalty activity",
     "loyalty_deal_vouchers": "loyalty activity",
     "loyalty_stamps": "loyalty activity",
-    "reservation_card_gifts": "bookings and booking money"
+    "reservation_card_gifts": "bookings and booking money",
+    "customer_deliveries": "café orders, tabs and money",
+    "driver_cash_entries": "café orders, tabs and money"
   },
   "profiles_kept": "staff ids, coaches.profile_id, and the logins named with --keep-email; their play survey answers (profiles.play_*, 0334) are emptied",
   "links_cleared": {

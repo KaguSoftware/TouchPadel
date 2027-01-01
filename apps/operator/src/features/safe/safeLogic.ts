@@ -14,11 +14,12 @@ export type PayCategory = (typeof PAY_CATEGORIES)[number];
 /** Every category a row can carry: wages, advances and coach pay come from their own pages. */
 export type Category = PayCategory | 'wages' | 'advance' | 'coach_pay';
 
-export type PaidFrom = 'safe' | 'bank';
+/** `driver` (0478): a receipt paid out of a driver's cash. Never offered in the Pay form. */
+export type PaidFrom = 'safe' | 'bank' | 'driver';
 export type Box = 'cafe' | 'desk' | 'shop';
-export type EntryKind = 'payment' | 'hand_in' | 'to_drawer' | 'owner_in' | 'owner_out' | 'bank_in' | 'bank_out' | 'count';
+export type EntryKind = 'payment' | 'hand_in' | 'to_drawer' | 'owner_in' | 'owner_out' | 'bank_in' | 'bank_out' | 'driver_out' | 'driver_in' | 'count';
 /** Where a row came from: receipt is a supplier receipt paid as it went into stock (0472). */
-export type EntrySource = 'manual' | 'day_close' | 'wage' | 'wage_advance' | 'coach_pay' | 'receipt';
+export type EntrySource = 'manual' | 'day_close' | 'wage' | 'wage_advance' | 'coach_pay' | 'receipt' | 'driver';
 export type MoveKind = 'hand_in' | 'to_drawer' | 'owner_in' | 'owner_out' | 'bank_in' | 'bank_out';
 
 /** The most a single row may move (0343's CHECK). */
@@ -52,6 +53,8 @@ export interface SafeCost {
   totalIqd: number;
   count: number;
   fromBankIqd: number;
+  /** Receipts paid out of drivers' cash (0478). */
+  fromDriverIqd: number;
 }
 
 export interface SafeOverview {
@@ -119,7 +122,7 @@ export function readOverview(v: unknown): SafeOverview {
         : null,
     costs: arr(o.costs).flatMap((c) =>
       isObj(c) && typeof c.category === 'string'
-        ? [{ category: c.category as Category, totalIqd: num(c.total_iqd) ?? 0, count: num(c.count) ?? 0, fromBankIqd: num(c.from_bank_iqd) ?? 0 }]
+        ? [{ category: c.category as Category, totalIqd: num(c.total_iqd) ?? 0, count: num(c.count) ?? 0, fromBankIqd: num(c.from_bank_iqd) ?? 0, fromDriverIqd: num(c.from_driver_iqd) ?? 0 }]
         : [],
     ),
     costsTotalIqd: num(o.costs_total_iqd) ?? 0,

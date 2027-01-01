@@ -45,7 +45,8 @@ export interface ReceiptLine {
 }
 
 /** How a receipt was paid (0472): later = still owed, already = paid or written down somewhere else. */
-export type PaidFrom = 'safe' | 'bank' | 'later' | 'already';
+export type PaidFrom = 'safe' | 'bank' | 'later' | 'already' | 'driver';
+/** What a manager chooses from. `driver` (0478) joins them only for a receipt a driver filed. */
 export const PAID_FROM: readonly PaidFrom[] = ['safe', 'bank', 'later', 'already'];
 
 /** Something this receipt may be a second copy of (app.receipt_doubles). */
@@ -92,6 +93,8 @@ export interface ReceiptDetail {
   paid_iqd: number | null;
   /** What the safe holds now; null when the server did not say. */
   safe_balance_iqd: number | null;
+  /** The driver who paid it, and what came off their cash (0478): null while they have not sent its total. */
+  driver: { name: string; off_balance_iqd: number | null } | null;
   /** The last price paid per base unit, by ingredient. */
   last_costs: ReadonlyMap<string, number>;
   doubles: ReceiptDouble[];
@@ -111,7 +114,7 @@ const num = (v: unknown): number | null => {
 const oneOf = <T extends string>(v: unknown, list: readonly T[], dflt: T): T =>
   typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : dflt;
 
-const paidFrom = (v: unknown): PaidFrom | null => PAID_FROM.find((p) => p === v) ?? null;
+const paidFrom = (v: unknown): PaidFrom | null => [...PAID_FROM, 'driver' as const].find((p) => p === v) ?? null;
 
 /** app.receipts_to_review as returned; anything else reads as none. */
 export function readReceipts(payload: unknown): ReceiptSummary[] {
@@ -173,6 +176,7 @@ export function readReceiptDetail(payload: unknown): ReceiptDetail | null {
     paid_from: paidFrom(payload.paid_from),
     paid_iqd: num(payload.paid_iqd),
     safe_balance_iqd: num(payload.safe_balance_iqd),
+    driver: isObject(payload.driver) ? { name: str(payload.driver.name) ?? '', off_balance_iqd: num(payload.driver.off_balance_iqd) } : null,
     last_costs: new Map(
       Object.entries(isObject(payload.last_costs) ? payload.last_costs : {}).flatMap(([id, v]) => {
         const cost = isObject(v) ? num(v.cost) : null;

@@ -2090,6 +2090,51 @@ export type Database = {
         Returns: undefined
       }
       delete_my_account: { Args: { p_confirm?: string }; Returns: Json }
+      deliveries_today: { Args: { p_venue_id?: string }; Returns: Json }
+      delivery_drivers: { Args: { p_venue_id?: string }; Returns: Json }
+      delivery_json: {
+        Args: { p_id: string; p_items?: boolean }
+        Returns: Json
+      }
+      delivery_notify: { Args: { p_id: string }; Returns: undefined }
+      delivery_open: {
+        Args: {
+          p_address: string
+          p_customer_name: string
+          p_device_id?: string
+          p_driver_id: string
+          p_idempotency_key?: string
+          p_note?: string
+          p_phone: string
+          p_venue_id?: string
+        }
+        Returns: Json
+      }
+      delivery_pay: {
+        Args: {
+          p_delivery_id: string
+          p_expected_total_iqd: number
+          p_idempotency_key: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+        }
+        Returns: Json
+      }
+      delivery_purge_due: { Args: never; Returns: number }
+      delivery_save: {
+        Args: {
+          p_address: string
+          p_customer_name: string
+          p_driver_id: string
+          p_note?: string
+          p_phone: string
+          p_tab_id: string
+        }
+        Returns: Json
+      }
+      delivery_step: {
+        Args: { p_delivery_id: string; p_step: string }
+        Returns: Json
+      }
       deposit_amount: {
         Args: { p_price_iqd: number; p_venue_id: string }
         Returns: number
@@ -2369,6 +2414,58 @@ export type Database = {
       }
       discard_count: { Args: { p_count_id: string }; Returns: Json }
       discard_staff_media: { Args: { p_paths: string[] }; Returns: number }
+      driver_cash_balance: {
+        Args: { p_driver: string; p_venue: string }
+        Returns: number
+      }
+      driver_cash_count: {
+        Args: {
+          p_counted_iqd: number
+          p_driver_id: string
+          p_expected_iqd: number
+          p_idempotency_key?: string
+          p_note?: string
+          p_venue_id?: string
+        }
+        Returns: Json
+      }
+      driver_cash_history: {
+        Args: { p_driver_id: string; p_venue_id?: string }
+        Returns: Json
+      }
+      driver_cash_move: {
+        Args: {
+          p_amount_iqd: number
+          p_driver_id: string
+          p_idempotency_key?: string
+          p_kind: string
+          p_note?: string
+          p_venue_id?: string
+        }
+        Returns: Json
+      }
+      driver_cash_overview: { Args: { p_venue_id?: string }; Returns: Json }
+      driver_cash_rows: {
+        Args: { p_driver: string; p_venue: string }
+        Returns: Json
+      }
+      driver_cash_void: {
+        Args: { p_id: string; p_reason: string }
+        Returns: Json
+      }
+      driver_receipt_set: {
+        Args: {
+          p_amount: number
+          p_driver: string
+          p_receipt: string
+          p_venue: string
+        }
+        Returns: undefined
+      }
+      driver_receipt_void: {
+        Args: { p_reason: string; p_receipt: string; p_venue: string }
+        Returns: undefined
+      }
       duplicate_account_groups: { Args: never; Returns: Json }
       duplicate_groups_internal: {
         Args: never
@@ -2571,6 +2668,10 @@ export type Database = {
         Returns: boolean
       }
       is_staff_media_path: { Args: { p_name: string }; Returns: boolean }
+      is_venue_driver: {
+        Args: { p_staff: string; p_venue: string }
+        Returns: boolean
+      }
       is_venue_file_path: { Args: { p_name: string }; Returns: boolean }
       issue_station_clock_key: { Args: { p_station_id: string }; Returns: Json }
       item_active_groups: {
@@ -3958,6 +4059,8 @@ export type Database = {
         Args: { p_month?: string; p_venue_id?: string }
         Returns: Json
       }
+      my_deliveries: { Args: { p_venue_id?: string }; Returns: Json }
+      my_driver_cash: { Args: { p_venue_id?: string }; Returns: Json }
       my_frames: { Args: never; Returns: Json }
       my_incidents: {
         Args: { p_limit?: number; p_venue_id?: string }
@@ -4828,6 +4931,7 @@ export type Database = {
         Args: { p_receipt: string; p_supplier: string; p_total: number }
         Returns: Json
       }
+      receipt_driver: { Args: { p_receipt: string }; Returns: Json }
       receipt_fail_reading: {
         Args: {
           p_code: string
@@ -4836,6 +4940,14 @@ export type Database = {
           p_token?: string
         }
         Returns: undefined
+      }
+      receipt_from_balance: {
+        Args: {
+          p_amount_iqd: number
+          p_idempotency_key?: string
+          p_receipt_id: string
+        }
+        Returns: Json
       }
       receipt_store_reading: {
         Args: {
@@ -5753,6 +5865,19 @@ export type Database = {
           p_amount_iqd?: number
           p_device_id?: string
           p_expected_total_iqd?: number
+          p_idempotency_key?: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_tab_id: string
+          p_tendered_iqd?: number
+        }
+        Returns: Json
+      }
+      settle_tab_core: {
+        Args: {
+          p_amount_iqd?: number
+          p_device_id?: string
+          p_expected_total_iqd?: number
+          p_held_by?: string
           p_idempotency_key?: string
           p_method: Database["public"]["Enums"]["payment_method"]
           p_tab_id: string
@@ -9153,6 +9278,106 @@ export type Database = {
           },
         ]
       }
+      customer_deliveries: {
+        Row: {
+          address: string | null
+          created_at: string
+          created_by: string
+          customer_name: string | null
+          delivered_at: string | null
+          delivered_by: string | null
+          driver_id: string
+          id: string
+          note: string | null
+          notified_at: string | null
+          on_the_way_at: string | null
+          on_the_way_by: string | null
+          phone: string | null
+          purged_at: string | null
+          tab_id: string
+          venue_id: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          created_by: string
+          customer_name?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
+          driver_id: string
+          id?: string
+          note?: string | null
+          notified_at?: string | null
+          on_the_way_at?: string | null
+          on_the_way_by?: string | null
+          phone?: string | null
+          purged_at?: string | null
+          tab_id: string
+          venue_id: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          created_by?: string
+          customer_name?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
+          driver_id?: string
+          id?: string
+          note?: string | null
+          notified_at?: string | null
+          on_the_way_at?: string | null
+          on_the_way_by?: string | null
+          phone?: string | null
+          purged_at?: string | null
+          tab_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_deliveries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_deliveries_delivered_by_fkey"
+            columns: ["delivered_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_deliveries_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_deliveries_on_the_way_by_fkey"
+            columns: ["on_the_way_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_deliveries_tab_id_fkey"
+            columns: ["tab_id"]
+            isOneToOne: true
+            referencedRelation: "tabs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_deliveries_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_discount_waivers: {
         Row: {
           created_at: string
@@ -9718,6 +9943,106 @@ export type Database = {
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_cash_entries: {
+        Row: {
+          amount_iqd: number
+          corrected_from_iqd: number | null
+          delta_iqd: number
+          driver_id: string
+          id: string
+          kind: string
+          logged_at: string
+          logged_by: string
+          note: string | null
+          occurred_on: string
+          payment_id: string | null
+          receipt_id: string | null
+          venue_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount_iqd: number
+          corrected_from_iqd?: number | null
+          delta_iqd: number
+          driver_id: string
+          id?: string
+          kind: string
+          logged_at?: string
+          logged_by: string
+          note?: string | null
+          occurred_on: string
+          payment_id?: string | null
+          receipt_id?: string | null
+          venue_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount_iqd?: number
+          corrected_from_iqd?: number | null
+          delta_iqd?: number
+          driver_id?: string
+          id?: string
+          kind?: string
+          logged_at?: string
+          logged_by?: string
+          note?: string | null
+          occurred_on?: string
+          payment_id?: string | null
+          receipt_id?: string | null
+          venue_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_cash_entries_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_cash_entries_logged_by_fkey"
+            columns: ["logged_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_cash_entries_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_cash_entries_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_cash_entries_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_cash_entries_voided_by_fkey"
+            columns: ["voided_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
         ]
@@ -14737,6 +15062,7 @@ export type Database = {
           created_at: string
           day_session_id: string
           device_id: string | null
+          held_by: string | null
           id: string
           idempotency_key: string | null
           method: Database["public"]["Enums"]["payment_method"]
@@ -14752,6 +15078,7 @@ export type Database = {
           created_at?: string
           day_session_id: string
           device_id?: string | null
+          held_by?: string | null
           id?: string
           idempotency_key?: string | null
           method: Database["public"]["Enums"]["payment_method"]
@@ -14767,6 +15094,7 @@ export type Database = {
           created_at?: string
           day_session_id?: string
           device_id?: string | null
+          held_by?: string | null
           id?: string
           idempotency_key?: string | null
           method?: Database["public"]["Enums"]["payment_method"]
@@ -14790,6 +15118,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_day_close_summary"
             referencedColumns: ["day_session_id"]
+          },
+          {
+            foreignKeyName: "payments_held_by_fkey"
+            columns: ["held_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_recorded_by_fkey"

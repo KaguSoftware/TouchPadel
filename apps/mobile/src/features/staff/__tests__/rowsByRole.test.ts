@@ -141,7 +141,8 @@ const SCAN: Record<StaffRole, string[]> = {
   head_chef: [],
   barista: [],
   chef: [],
-  driver: ['receipt'],
+  // 0478, 0479: the driver's deliveries and the cash they hold.
+  driver: ['receipt', 'deliveries', 'driver-cash'],
   marketing: [],
   court_desk: [],
   cashier: ['order'],

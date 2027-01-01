@@ -41,9 +41,11 @@ import { staffKeys } from '../keys';
 import { useHeaderAddOptions } from '../../../navigation/headerAdd';
 import { useBack } from '../../../navigation/back';
 import { Tag } from '../checklists/parts';
+import { drives } from '../driver/logic';
+import { ReceiptTotal } from '../driver/ReceiptTotal';
 import { useFloorLive } from '../calls/useFloorLive';
 import { fetchMyReceipts, fetchMySlips, fileOrderSlip, fileReceipt, readScanned } from './api';
-import { scanTone, type MyReceipt, type MySlip } from './logic';
+import { needsTotal, scanTone, type MyReceipt, type MySlip } from './logic';
 
 export type ScanKind = 'order_slip' | 'receipt';
 
@@ -61,7 +63,7 @@ export function ScanPage({ kind, part = 'both' }: { kind: ScanKind; part?: ScanP
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const { venueId } = useStaffStatus();
+  const { status, venueId } = useStaffStatus();
   const venue = venueId ?? '';
   const slip = kind === 'order_slip';
   const router = useRouter();
@@ -100,6 +102,11 @@ export function ScanPage({ kind, part = 'both' }: { kind: ScanKind; part?: ScanP
   const [problem, setProblem] = useState<{ text: string; settings?: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const picked = useRef(false);
+  // A driver pays receipts out of the cash they hold (0478): once one is filed,
+  // its total is asked for. `reading` is the one whose reading is still awaited.
+  const ownCash = !slip && status.kind === 'staff' && drives(status.staff);
+  const [totalFor, setTotalFor] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
 
   // The photo over the whole screen, the same viewer the café's item photos
   // open in: it grows out of the preview, pinch zooms, a drag lets go of it.
@@ -156,9 +163,13 @@ export function ScanPage({ kind, part = 'both' }: { kind: ScanKind; part?: ScanP
       const id = slip ? await fileOrderSlip(venue, path, key) : await fileReceipt(venue, path, key);
       clearStaffIntentKey(intent);
       // Not awaited: the paper is filed; the reading lands on the till or Goods in.
-      void readScanned(slip ? { slip_id: id } : { receipt_id: id }).then(() =>
-        queryClient.invalidateQueries({ queryKey: logKey }),
-      );
+      if (ownCash) {
+        setReading(id);
+        setTotalFor(id);
+      }
+      void readScanned(slip ? { slip_id: id } : { receipt_id: id })
+        .then(() => queryClient.invalidateQueries({ queryKey: logKey }))
+        .finally(() => setReading((now) => (now === id ? null : now)));
       return id;
     },
     onSuccess: () => {
@@ -180,6 +191,7 @@ export function ScanPage({ kind, part = 'both' }: { kind: ScanKind; part?: ScanP
 
   const body = { fontFamily: fonts.body400, fontSize: 12.5, lineHeight: 19, color: colors.mut2 };
   const rows = log.data ?? [];
+  const totalRow = (rows as MyReceipt[]).find((r) => r.id === totalFor);
 
   return (
     <Screen pattern="blur" clearBar edges={[]}>
@@ -292,6 +304,17 @@ export function ScanPage({ kind, part = 'both' }: { kind: ScanKind; part?: ScanP
         </Card>
         ) : null}
 
+        {ownCash && totalFor ? (
+          <ReceiptTotal
+            key={totalFor}
+            venue={venue}
+            receiptId={totalFor}
+            readTotal={totalRow?.total_iqd_read ?? null}
+            reading={reading === totalFor}
+            onDone={() => setTotalFor(null)}
+          />
+        ) : null}
+
         {showLog ? (
           <View testID={`${route}.list`} style={{ gap: space.sm }}>
         <MicroLabel style={{ paddingStart: 4, marginTop: showCapture ? space.s : 0 }}>{t(`staff.scan.${k}.mine`)}</MicroLabel>
@@ -334,6 +357,23 @@ export function ScanPage({ kind, part = 'both' }: { kind: ScanKind; part?: ScanP
                   </View>
                   <Tag tone={scanTone(row.status)} label={t(statusKey)} />
                 </View>
+                {ownCash && (row as MyReceipt).off_balance_iqd != null ? (
+                  <Text style={body}>
+                    {t('staff.driver.receipt.off', {
+                      amount: formatIQD((row as MyReceipt).off_balance_iqd!, locale),
+                    })}
+                  </Text>
+                ) : null}
+                {ownCash && row.id !== totalFor && needsTotal(row as MyReceipt) ? (
+                  <View style={{ gap: space.xs }}>
+                    <Text style={{ ...body, color: colors.ambtext }}>{t('staff.driver.receipt.missing')}</Text>
+                    <LinkText
+                      testID={`staff-receipt.total.${row.id}`}
+                      label={t('staff.driver.receipt.enter')}
+                      onPress={() => setTotalFor(row.id)}
+                    />
+                  </View>
+                ) : null}
                 {row.status === 'rejected' && row.rejected_reason ? (
                   <Text style={body}>{t(`staff.scan.${k}.setAside`, { reason: isolate(row.rejected_reason) })}</Text>
                 ) : null}

@@ -30,6 +30,7 @@ import {
   PencilIcon,
   PeopleIcon,
   PhoneIcon,
+  PinIcon,
   PlusSquareIcon,
   ReceiptIcon,
   RoofIcon,
@@ -91,6 +92,8 @@ export const ROW_ICONS: Record<string, ComponentType<IconProps>> = {
   // Place an order (0251); Phase 2 Milestone 4b: the receipt camera page.
   order: TableIcon,
   receipt: ReceiptIcon,
+  deliveries: PinIcon,
+  'driver-cash': DeductionIcon,
 };
 
 /** The SF Symbol of each row on iOS (same rows as ROW_ICONS; Android keeps the drawn icons). */
@@ -121,10 +124,13 @@ export const ROW_SYMBOLS: Record<string, SFSymbol> = {
   'stock-count': 'list.clipboard.fill',
   order: 'square.grid.2x2.fill',
   receipt: 'receipt',
+  deliveries: 'mappin.circle.fill',
+  'driver-cash': 'banknote.fill',
 };
 
 /** The SF Symbol of each group's tile on Today (iOS). */
 export const GROUP_SYMBOLS: Record<string, SFSymbol> = {
+  delivery: 'mappin.circle.fill',
   floor: 'square.grid.2x2.fill',
   protocols: 'list.clipboard.fill',
   supplies: 'basket.fill',
@@ -146,6 +152,14 @@ export const rowIcon = (id: string): ComponentType<IconProps> => ROW_ICONS[id] ?
  * Order inside a group is rows.ts's.
  */
 export const ROW_GROUPS = [
+  // The driver's own work (0478, 0479).
+  {
+    key: 'delivery',
+    titleKey: 'staff.driver.group',
+    infoKey: 'staff.driver.groupInfo',
+    icon: PinIcon,
+    ids: ['deliveries', 'driver-cash'],
+  },
   // Wave 5, lane R (§2.1.8): a waiter's guest calls come first: the
   // `waiter_call_new` push lands on Today. Placing an order (0251) is floor
   // work too.

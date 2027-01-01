@@ -33,6 +33,8 @@ export interface MyReceipt {
   created_at: string;
   supplier_name_read: string | null;
   total_iqd_read: number | null;
+  /** What it took off the sender's own cash (0478); null when it did not. */
+  off_balance_iqd: number | null;
   rejected_reason: string | null;
 }
 
@@ -71,8 +73,14 @@ export function readMyReceipts(payload: unknown): MyReceipt[] {
       created_at: str(r.created_at) ?? '',
       supplier_name_read: str(r.supplier_name_read),
       total_iqd_read: num(r.total_iqd_read),
+      off_balance_iqd: num(r.off_balance_iqd),
       rejected_reason: str(r.rejected_reason),
     }));
+}
+
+/** A driver's receipt whose total has not come off their cash yet, while it still can. `==`: a list cached by an older build has no such field. */
+export function needsTotal(r: MyReceipt): boolean {
+  return r.off_balance_iqd == null && r.status !== 'confirmed' && r.status !== 'rejected';
 }
 
 export type ScanTone = 'good' | 'warn' | 'plain';

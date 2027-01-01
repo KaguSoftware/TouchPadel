@@ -535,6 +535,8 @@ function AppRoot({ prefs }: { prefs: BootPrefs }) {
         },
         onOpenTickets: () => router.push(onlinePaymentsShipped() ? '/tickets' : '/(tabs)'),
         onMatchNotice: () => void queryClient.invalidateQueries({ queryKey: matchKeys.all }),
+        onDeliveryNotice: () =>
+          void queryClient.invalidateQueries({ queryKey: ['staff', 'deliveries'] }),
         onOpenLesson: (id) => {
           if (!isOnScreen('lesson/[id]', id))
             router.push({ pathname: '/lesson/[id]', params: { id } });

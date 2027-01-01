@@ -6,7 +6,7 @@
  * Offline: a queued tab.open becomes a local tab whose identity is the
  * envelope's idempotency key (lib/offlineTabs).
  */
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatTime, isolate } from '@touch/i18n';
 import { supabase } from '../../lib/supabase';
@@ -28,6 +28,9 @@ import { isMatchLiteral } from '../matches/matchLogic';
 import { isLessonLiteral } from '../coaching/lessonLogic';
 import { muted, touchTarget } from './tillStyles';
 import { sanitizePhone } from '../desk/deskLogic';
+import { DeliveryFields } from './DeliveryFields';
+import { DK, EMPTY_DELIVERY, canDeliver, deliveryBlock, openDelivery, type DeliveryDraft } from './deliveries';
+import { keyForValues } from '../../lib/valueKeys';
 import { deskAccountInput, useDeskAccount, useToastIfMounted } from '../desk/customers/deskAccount';
 
 export interface OpenReservationRow {
@@ -196,6 +199,9 @@ export async function openTabOn(
  * (set_tab_customer); a member who works here asks for another manager's PIN (StaffPinDialog), and
  * the order stays open either way. A booking's bill comes from the desk (`/till?reservation=`) or
  * from "Charge to booking"; a table tapped on the floor still opens its order here.
+ *
+ * Delivery (0479) is the third kind: who, where and which driver, and the bill opens with them on it
+ * (app.delivery_open). Online only.
  */
 export function NewTabDialog({
   onClose,
@@ -228,6 +234,13 @@ export function NewTabDialog({
   const courtOrderShown = !table && !initialReservationId && canReadBookings(staff);
   const [courtOrder, setCourtOrder] = useState(false);
   const [courtResId, setCourtResId] = useState('');
+  /** 0479: an order that goes to an address, with the driver who takes it. */
+  const deliveryShown = !table && !initialReservationId && canDeliver(staff);
+  const [delivery, setDelivery] = useState(false);
+  const [address, setAddress] = useState<DeliveryDraft>(EMPTY_DELIVERY);
+  const changeAddress = useCallback((next: DeliveryDraft) => setAddress(next), []);
+  const deliveryKeys = useRef(new Map<string, string>());
+  const missing = delivery ? deliveryBlock(address) : null;
   const reservationsQ = useTodaysOpenReservations(Boolean(initialReservationId) || courtOrder);
   const reservations = reservationsQ.data ?? [];
   const activeBookings = reservations.filter((r) => bookingActiveNow(r));
@@ -264,7 +277,25 @@ export function NewTabDialog({
     }
   }
 
+  async function submitDelivery() {
+    if (busy || missing) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const { tab_id } = await openDelivery(address, keyForValues(deliveryKeys.current, [address], () => `delivery.open:${crypto.randomUUID()}`));
+      void qc.invalidateQueries({ queryKey: DK.all });
+      // 0448: a name and number a desk writes down become a customer, as on any order.
+      if (deskAccountInput(address.name.trim(), address.phone)) void saveTypedCustomer(tab_id, address.name.trim(), address.phone);
+      onOpened(tab_id);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit() {
+    if (delivery) return submitDelivery();
     if (busy) return;
     setError(null);
     setRefusal(null);
@@ -346,7 +377,7 @@ export function NewTabDialog({
           <Button onClick={close} disabled={busy}>
             {tr('common.cancel')}
           </Button>
-          <Button kind="primary" icon={memberCard ? 'userPlus' : undefined} busy={busy} onClick={() => void submit()} data-testid="new-order.submit">
+          <Button kind="primary" icon={memberCard && !delivery ? 'userPlus' : undefined} busy={busy} disabled={missing !== null} disabledReason={missing ? tr(`ws.cashier.customerDelivery.block.${missing}`) : undefined} onClick={() => void submit()} data-testid="new-order.submit">
             {tr('ws.cashier.newTab.start')}
           </Button>
         </>
@@ -361,20 +392,23 @@ export function NewTabDialog({
         </WizardNote>
       )}
       {preboundMissing && <WizardNote tone="refused">{tr('ws.cashier.newTab.bookingMissing')}</WizardNote>}
-      {courtOrderShown && (
+      {(courtOrderShown || deliveryShown) && (
         <div style={{ display: 'grid', gap: 'var(--tp-sp-2)', marginBlockEnd: 'var(--tp-sp-3)' }}>
-          <SegmentedControl<'counter' | 'court'>
+          <SegmentedControl<'counter' | 'court' | 'delivery'>
             block
             aria-label={tr('ws.cashier.newTab.orderType')}
-            value={courtOrder ? 'court' : 'counter'}
+            value={delivery ? 'delivery' : courtOrder ? 'court' : 'counter'}
             onChange={(v) => {
+              setDelivery(v === 'delivery');
+              setError(null);
               setCourtOrder(v === 'court');
               setCourtResId('');
               setRefusal(null);
             }}
             options={[
               { value: 'counter', icon: 'table', label: tr('ws.cashier.newTab.counterOrder'), testId: 'new-order.type-counter' },
-              { value: 'court', icon: 'court', label: tr('ws.cashier.newTab.courtOrder'), testId: 'new-order.type-court' },
+              ...(courtOrderShown ? [{ value: 'court' as const, icon: 'court' as const, label: tr('ws.cashier.newTab.courtOrder'), testId: 'new-order.type-court' }] : []),
+              ...(deliveryShown ? [{ value: 'delivery' as const, icon: 'pin' as const, label: tr('ws.cashier.newTab.deliveryOrder'), testId: 'new-order.type-delivery' }] : []),
             ]}
           />
           {courtOrder &&
@@ -387,7 +421,8 @@ export function NewTabDialog({
             ))}
         </div>
       )}
-      <Field
+      {delivery && <DeliveryFields value={address} onChange={changeAddress} disabled={busy} />}
+      {!delivery && <Field
         label={tr('ws.cashier.newTab.nameOrMember')}
         optional
         hint={memberCard ? tr('ws.cashier.newTab.memberSeen') : tr('ws.cashier.newTab.nameOrMemberHint')}
@@ -415,8 +450,8 @@ export function NewTabDialog({
             }
           }}
         />
-      </Field>
-      {asksPhone && (
+      </Field>}
+      {asksPhone && !delivery && (
         <Field label={tr('ws.cashier.newTab.phone')} optional hint={tr('ws.cashier.newTab.phoneHint')} style={{ marginBlockStart: 'var(--tp-sp-3)', marginBlockEnd: 0 }}>
           <input
             style={inputStyle}

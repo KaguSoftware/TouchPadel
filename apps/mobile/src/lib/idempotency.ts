@@ -105,7 +105,10 @@ export type StaffMutation =
   | 'receipt'
   | 'order_slip'
   // Place an order (0251): place_floor_order.
-  | 'floor_order';
+  | 'floor_order'
+  // The driver (0478, 0479): delivery_pay, receipt_from_balance.
+  | 'delivery_pay'
+  | 'receipt_balance';
 
 /** Fresh staff key, `MOBILE:staff.<mutation>:<ulid>`. Only for a genuinely new intent. */
 export function staffIdemKey(mutation: StaffMutation): string {

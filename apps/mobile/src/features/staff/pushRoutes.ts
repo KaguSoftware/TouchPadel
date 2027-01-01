@@ -20,6 +20,7 @@ export const STAFF_PUSH_ROUTES = [
   'staff-checklist',
   'staff-notes',
   'staff-rewards',
+  'staff-delivery',
 ] as const;
 
 export type StaffPushRoute = (typeof STAFF_PUSH_ROUTES)[number];
@@ -119,6 +120,8 @@ export function staffPushHref(
     case 'staff-rewards':
       // A reward unlocked (0333): the person's own page, which needs no id.
       return { pathname: '/staff-rewards' };
+    case 'staff-delivery':
+      return withId('/staff-delivery');
     case 'staff-step':
       return withId('/staff-step');
     case 'staff-run':

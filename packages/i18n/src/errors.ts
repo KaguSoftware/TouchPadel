@@ -830,6 +830,18 @@ export const ERROR_CODE_KEYS = {
   FILE_TOO_LARGE: 'op.errors.FILE_TOO_LARGE',
   FILES_QUOTA_FULL: 'op.errors.FILES_QUOTA_FULL',
   WAGE_ADVANCE_TOO_LARGE: 'op.errors.WAGE_ADVANCE_TOO_LARGE',
+  // The driver (0478, 0479): the cash they hold, and orders that go to an address.
+  RECEIPT_PAID_BY_DRIVER: 'op.errors.RECEIPT_PAID_BY_DRIVER',
+  DRIVER_NOT_FOUND: 'op.errors.DRIVER_NOT_FOUND',
+  DRIVER_NOT_ENOUGH: 'op.errors.DRIVER_NOT_ENOUGH',
+  DRIVER_CASH_CHANGED: 'op.errors.DRIVER_CASH_CHANGED',
+  DELIVERY_NO_MERGE: 'op.errors.DELIVERY_NO_MERGE',
+  DELIVERY_COUNTER_ONLY: 'op.errors.DELIVERY_COUNTER_ONLY',
+  DELIVERY_DONE: 'op.errors.DELIVERY_DONE',
+  DELIVERY_NOT_FOUND: 'op.errors.DELIVERY_NOT_FOUND',
+  DELIVERY_CANCELLED: 'op.errors.DELIVERY_CANCELLED',
+  DELIVERY_EMPTY: 'op.errors.DELIVERY_EMPTY',
+  DELIVERY_NOT_DELIVERED: 'op.errors.DELIVERY_NOT_DELIVERED',
   // 0387: paying a wage, advance or coach statement from a safe that holds too little.
   SAFE_NOT_ENOUGH: 'op.errors.SAFE_NOT_ENOUGH',
   // 0384 (F-16): an RPC behind pages the owner blocked for this person (app.pre_request).

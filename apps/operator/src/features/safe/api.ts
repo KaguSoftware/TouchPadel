@@ -10,6 +10,9 @@ import { readOverview } from './safeLogic';
 
 export const SK = {
   all: ['main-cash'] as const satisfies QueryKey,
+  /** The cash drivers hold (0478); under `all`, so a safe write refreshes it too. */
+  drivers: ['main-cash', 'drivers'] as const satisfies QueryKey,
+  driverHistory: (id: string) => ['main-cash', 'drivers', id] as const satisfies QueryKey,
   /** `null` is the branch's current business month. */
   overview: (month: string | null) => ['main-cash', 'overview', month ?? 'current'] as const satisfies QueryKey,
 } as const;

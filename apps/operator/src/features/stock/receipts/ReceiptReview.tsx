@@ -63,6 +63,7 @@ import {
   reviewProblem,
   stockDrafts,
   totalOff,
+  type PaidFrom,
   type ReceiptDouble,
   type ReceiptLine,
   type ReviewDraft,
@@ -140,6 +141,8 @@ export function ReceiptReview({ receiptId, onBack }: { receiptId: string; onBack
   const [pay, setPay] = useState<PaymentDraft>({ from: 'safe', amount: '' });
   /** The manager typed the amount: the lines' sum no longer follows into it. */
   const [payTouched, setPayTouched] = useState(false);
+  /** What the manager chose it was paid from; null while the receipt itself says (0478). */
+  const [payFrom, setPayFrom] = useState<PaidFrom | null>(null);
   /** "This is a different receipt": for exactly the look-alikes shown when it was said. */
   const [differentFrom, setDifferentFrom] = useState<string | null>(null);
   /** The line being added to the stock list. */
@@ -167,6 +170,7 @@ export function ReceiptReview({ receiptId, onBack }: { receiptId: string; onBack
     );
     setPay((p) => ({ ...p, amount: detail.total_iqd_read ? String(detail.total_iqd_read) : '' }));
     setPayTouched(false);
+    setPayFrom(null);
     if (detail.supplier_id && suppliers.some((s) => s.id === detail.supplier_id)) {
       setSupplierId(detail.supplier_id);
       setSupplier('');
@@ -226,8 +230,16 @@ export function ReceiptReview({ receiptId, onBack }: { receiptId: string; onBack
   // Everything the paper charged for: what goes into stock and what does not.
   const paperTotal = drafted + notStockTotal(drafts, detail.lines);
   // No total was read: the lines' own sum, until the manager types another.
-  const payment: PaymentDraft =
-    payTouched || detail.total_iqd_read ? pay : { ...pay, amount: paperTotal > 0 && problems.length === 0 ? String(paperTotal) : '' };
+  const off = detail.driver?.off_balance_iqd ?? null;
+  const payment: PaymentDraft = {
+    // A driver's own receipt came out of their cash (0478), unless the manager says otherwise.
+    from: off !== null ? 'driver' : (payFrom ?? (detail.driver ? 'driver' : 'safe')),
+    amount:
+      payTouched ? pay.amount
+      : off !== null ? String(off)
+      : detail.total_iqd_read ? pay.amount
+      : paperTotal > 0 && problems.length === 0 ? String(paperTotal) : '',
+  };
   const booked = detail.doubles.filter((d) => d.booked);
   const doublesKey = booked.map((d) => `${d.kind}:${d.id}`).join(' ');
   const isDouble = booked.length > 0 && differentFrom !== doublesKey;
@@ -567,10 +579,12 @@ export function ReceiptReview({ receiptId, onBack }: { receiptId: string; onBack
                 value={payment}
                 onChange={(next) => {
                   if (next.amount !== payment.amount) setPayTouched(true);
+                  if (next.from !== payment.from) setPayFrom(next.from);
                   setPay(next);
                 }}
                 safeBalance={detail.safe_balance_iqd}
                 printed={detail.total_iqd_read}
+                driver={detail.driver}
                 disabled={busy}
               />
             </section>

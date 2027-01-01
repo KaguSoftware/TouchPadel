@@ -54,6 +54,17 @@ vi.mock('../../lib/appRpc', async (importOriginal) => ({
     switch (fn) {
       case 'main_cash_overview':
         return overview();
+      case 'driver_cash_overview':
+        return {
+          drivers: [
+            { staff_id: 'd1', name: 'Karrar', is_driver: true, balance_iqd: 117000, to_check_iqd: 38000 },
+            { staff_id: 'd2', name: 'Ali', is_driver: false, balance_iqd: -4000, to_check_iqd: 0 },
+          ],
+          total_iqd: 113000,
+        };
+      case 'driver_cash_move':
+      case 'driver_cash_count':
+        return { id: 'dc' };
       case 'main_cash_pay':
         return payResult();
       case 'main_cash_move':
@@ -125,6 +136,30 @@ describe('SafePageScreen', () => {
     expect(sent).toMatchObject({ p_amount_iqd: 250000, p_category: 'supplier', p_payee: 'Ice supplier', p_paid_from: 'safe', p_note: null });
     expect(String(sent.p_idempotency_key)).toMatch(/^safe\.pay:/);
     await waitFor(() => expect(toastOk).toHaveBeenCalled());
+  });
+
+  it('gives a driver cash, held to what the safe has, and says what drivers hold (0478)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const row = await screen.findByTestId('safe.driver.d1');
+    expect(row.textContent).toContain('117,000');
+    expect(row.textContent).toContain('38,000');
+    expect(screen.getByTestId('safe.withDrivers').textContent).toContain('113,000');
+    // No longer a driver, and owed: nothing to give, nothing to take back.
+    expect(screen.queryByTestId('safe.driver.give.d2')).toBeNull();
+    expect((screen.getByTestId('safe.driver.back.d2') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('safe.driver.d2').textContent).toContain('the club owes them');
+
+    await user.click(screen.getByTestId('safe.driver.give.d1'));
+    const dialog = screen.getByRole('dialog');
+    const confirm = within(dialog).getByTestId('safe.driver.confirm') as HTMLButtonElement;
+    await user.type(within(dialog).getAllByRole('textbox')[0]!, '900001');
+    expect(confirm.disabled).toBe(true);
+    await user.clear(within(dialog).getAllByRole('textbox')[0]!);
+    await user.type(within(dialog).getAllByRole('textbox')[0]!, '130000');
+    await user.click(confirm);
+    await waitFor(() => expect(calls.find((c) => c.fn === 'driver_cash_move')?.args).toMatchObject({ p_driver_id: 'd1', p_kind: 'given', p_amount_iqd: 130000 }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('logs a bank transfer, and warns before taking the safe below zero', async () => {

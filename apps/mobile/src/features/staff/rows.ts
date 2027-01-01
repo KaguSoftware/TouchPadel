@@ -31,6 +31,7 @@ import { DEDUCT_ROLES } from './deductions/logic';
 import { CONTENT_ROLES } from './content/logic';
 import { RECEIPT_ROLES } from './scan/logic';
 import { FLOOR_ROLES } from './floor/logic';
+import { DRIVER_ROLES } from './driver/logic';
 import { ASK_MARKETING_ROLES } from './marketing/logic';
 
 export interface StaffRowDef {
@@ -264,6 +265,22 @@ export const STAFF_ROW_DEFS: readonly StaffRowDef[] = [
     href: '/staff-receipt',
     labelKey: 'staff.scan.rows.receipt',
     roles: RECEIPT_ROLES,
+  },
+  // The driver (0478, 0479). On a main-role driver's Today both are the board
+  // at the top; someone who drives as a second job opens them from the tile.
+  {
+    id: 'deliveries',
+    testID: 'staff.row.deliveries',
+    href: '/staff-deliveries',
+    labelKey: 'staff.driver.rows.deliveries',
+    roles: DRIVER_ROLES,
+  },
+  {
+    id: 'driver-cash',
+    testID: 'staff.row.driver-cash',
+    href: '/staff-driver-cash',
+    labelKey: 'staff.driver.rows.cash',
+    roles: DRIVER_ROLES,
   },
 ];
 

@@ -33,6 +33,7 @@ import { Icon, type IconName } from '../../components/icons';
 import { PeriodStepper } from '../../components/PeriodStepper';
 import { CardTitle } from '../ops/OpsVisuals';
 import { refusalCode } from '../protocols/errors';
+import { DriversPanel, useDriversCash } from './DriversPanel';
 import { addDays, dayLabel, monthLabel, venueToday } from '../deductions/venueDate';
 import { SK, countSafe, fetchOverview, moveCash, payCost, voidEntry } from './api';
 import {
@@ -80,6 +81,7 @@ export function SafePageScreen() {
   const [month, setMonth] = useState<string | null>(null);
   const q = useQuery({ queryKey: SK.overview(month), queryFn: () => fetchOverview(month), refetchInterval: 60_000 });
   const ov = readOverview(q.data);
+  const drivers = useDriversCash();
   const shown = ov.month ?? month;
   const loading = q.data === undefined && !q.isError;
   const status = q.isError && q.data === undefined ? 'error' : q.data === undefined ? 'loading' : 'ready';
@@ -105,12 +107,13 @@ export function SafePageScreen() {
       />
 
       {/* The figures: what is in the safe, today's flow, the month's costs. */}
-      <Figures ov={ov} loading={loading} monthText={shown ? monthLabel(shown, locale) : ''} />
+      <Figures ov={ov} driversIqd={drivers.data?.totalIqd ?? 0} loading={loading} monthText={shown ? monthLabel(shown, locale) : ''} />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--tp-sp-5)', alignItems: 'flex-start' }}>
         {/* The desk: the always-open form, then where the month's money went. */}
         <div style={{ flex: '1 1 22rem', maxInlineSize: '30rem', minInlineSize: 0, display: 'grid', gap: 'var(--tp-sp-4)' }}>
           <Composer ov={ov} ready={q.data !== undefined} />
+          <DriversPanel />
           {status === 'ready' && <Costs ov={ov} />}
         </div>
 
@@ -129,7 +132,7 @@ export function SafePageScreen() {
 // The figures
 // ---------------------------------------------------------------------------
 
-function Figures({ ov, loading, monthText }: { ov: SafeOverview; loading: boolean; monthText: string }) {
+function Figures({ ov, driversIqd, loading, monthText }: { ov: SafeOverview; driversIqd: number; loading: boolean; monthText: string }) {
   const { tr, locale } = useLocale();
   const c = ov.lastCount;
   const when = c?.at ? `${formatDate(new Date(c.at), locale)} ${formatTime(new Date(c.at), locale)}` : '';
@@ -157,6 +160,11 @@ function Figures({ ov, loading, monthText }: { ov: SafeOverview; loading: boolea
               {c
                 ? `${c.byName ? tr('ws.safe.balance.lastCount', { when, name: isolate(c.byName) }) : tr('ws.safe.balance.lastCountNoName', { when })}, ${outcome}`
                 : tr('ws.safe.balance.never')}
+              {driversIqd > 0 && (
+                <span style={{ display: 'block' }} data-testid="safe.withDrivers">
+                  {tr('ws.safe.drivers.held', { amount: formatIQD(driversIqd, locale) })}
+                </span>
+              )}
             </span>
           }
           data-testid="safe.balance"
@@ -607,6 +615,7 @@ function Costs({ ov }: { ov: SafeOverview }) {
                   <span style={{ fontWeight: 600 }}>{tr(`ws.safe.categories.${c.category}`)}</span>
                   <span style={muted}>
                     {countPhrase('ws.safe.count.payments', c.count, locale)}
+                    {c.fromDriverIqd > 0 && ` · ${tr('ws.safe.costs.byDriver', { amount: formatIQD(c.fromDriverIqd, locale) })}`}
                     {c.fromBankIqd > 0 && ` · ${tr('ws.safe.costs.byBank', { amount: formatIQD(c.fromBankIqd, locale) })}`}
                   </span>
                   <Money amount={c.totalIqd} strong style={{ marginInlineStart: 'auto' }} />
@@ -716,8 +725,11 @@ function useEntryTitle() {
       case 'payment': {
         const cat = e.category ? tr(`ws.safe.categories.${e.category}`) : '';
         const person = e.payeeHidden ? tr('ws.safe.ledger.hiddenPerson') : e.payee;
-        return { title: person ? `${cat} · ${isolate(person)}` : cat, detail: e.paidFrom === 'bank' ? tr('ws.safe.ledger.kinds.paymentBank') : tr('ws.safe.ledger.kinds.paymentSafe') };
+        return { title: person ? `${cat} · ${isolate(person)}` : cat, detail: tr(e.paidFrom === 'bank' ? 'ws.safe.ledger.kinds.paymentBank' : e.paidFrom === 'driver' ? 'ws.safe.ledger.kinds.paymentDriver' : 'ws.safe.ledger.kinds.paymentSafe') };
       }
+      case 'driver_out':
+      case 'driver_in':
+        return { title: tr(`ws.safe.ledger.kinds.${e.kind}`, { name: isolate(e.payee ?? '') }), detail: null };
       case 'hand_in':
         return { title: tr('ws.safe.ledger.kinds.hand_in', { box: box(e.box) }), detail: e.source === 'day_close' ? tr('ws.safe.ledger.dayClose') : null };
       case 'to_drawer':

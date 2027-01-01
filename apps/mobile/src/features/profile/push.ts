@@ -352,6 +352,7 @@ export function installNotificationHandler(opts: {
   onOpenTickets?: () => void;
   /** A guest open-match push arrived while the app was in the foreground. */
   onMatchNotice?: () => void;
+  onDeliveryNotice?: () => void;
   /** A `lesson` push tapped (coaching guest.md §4.11): open that enrolment. */
   onOpenLesson?: (enrolmentId: string) => void;
   /** A `coach_lesson` push tapped: open the coach's roster for that lesson. */
@@ -470,6 +471,8 @@ export function installNotificationHandler(opts: {
         if (isLessonPushKind(data?.kind)) opts.onLessonNotice?.();
         else if (isTournamentPushKind(data?.kind)) opts.onTournamentNotice?.();
         else if (isGuestPushKind(data?.kind)) opts.onMatchNotice?.();
+        // A driver's new delivery (0479) shows at once, not at the next poll.
+        else if (data?.route === 'staff-delivery') opts.onDeliveryNotice?.();
       });
       remove = () => {
         sub.remove();

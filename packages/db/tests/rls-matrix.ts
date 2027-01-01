@@ -7018,6 +7018,126 @@ export const matrix: MatrixRule[] = [
     note: '0342: court_desk|cashier|shop_staff|manager|owner; nil tab fails TAB_NOT_FOUND past the guard',
     drop: 34,
   },
+  // ── 0478–0479: the cash drivers hold and customers' deliveries (driver-cash.test.ts, customer-deliveries.test.ts) ──
+  // No client grant on either table. The matrix has no driver among its
+  // principals: the driver's own RPCs refuse everyone here, and the two tests
+  // above prove what a driver gets. Every probe stops before it writes.
+  {
+    kind: 'select',
+    name: 'driver_cash_entries',
+    expect: ex<SelectExpectation>('denied'),
+    note: '0478: no client grant; the app.driver_cash_*, receipt and delivery RPCs only',
+    drop: 36,
+  },
+  {
+    kind: 'write',
+    name: 'driver_cash_entries',
+    op: 'insert',
+    payload: { id: NIL_UUID },
+    expect: ex<WriteExpectation>('denied'),
+    note: '0478: no client grant; the app.driver_cash_*, receipt and delivery RPCs only',
+    drop: 36,
+  },
+  {
+    kind: 'select',
+    name: 'customer_deliveries',
+    expect: ex<SelectExpectation>('denied'),
+    note: '0479: no client grant; names, phones and addresses, through the app.delivery_* RPCs only',
+    drop: 36,
+  },
+  {
+    kind: 'write',
+    name: 'customer_deliveries',
+    op: 'insert',
+    payload: { id: NIL_UUID },
+    expect: ex<WriteExpectation>('denied'),
+    note: '0479: no client grant; names, phones and addresses, through the app.delivery_* RPCs only',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'driver_cash_overview',
+    args: { p_venue_id: VENUE_A }, expect: { ...MANAGER_UP, branch_b_manager: 'guarded' },
+    note: '0478: MGMT at the branch',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'driver_cash_history',
+    args: { p_driver_id: NIL_UUID, p_venue_id: VENUE_A }, expect: { ...MANAGER_UP, branch_b_manager: 'guarded' },
+    note: '0478: MGMT at the branch; an unknown person has no entries',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'driver_cash_move',
+    args: { p_driver_id: NIL_UUID, p_kind: 'matrix', p_amount_iqd: 1, p_venue_id: VENUE_A }, expect: { ...MANAGER_UP, branch_b_manager: 'guarded' },
+    note: '0478: MGMT at the branch; an unknown kind is INVALID_ARGUMENT:kind past the guard',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'driver_cash_count',
+    args: { p_driver_id: NIL_UUID, p_counted_iqd: -1, p_expected_iqd: 0, p_venue_id: VENUE_A }, expect: { ...MANAGER_UP, branch_b_manager: 'guarded' },
+    note: '0478: MGMT at the branch; a count below 0 is INVALID_ARGUMENT:counted past the guard',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'driver_cash_void',
+    args: { p_id: NIL_UUID, p_reason: 'matrix' }, expect: MANAGER_UP,
+    note: '0478: MGMT at the entry\'s branch; an unknown entry is REF_NOT_FOUND',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'my_driver_cash',
+    args: { p_venue_id: VENUE_A }, expect: ex<RpcExpectation>('guarded', { anon: 'denied' }),
+    note: '0478: a driver alone, their own',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'receipt_from_balance',
+    args: { p_receipt_id: NIL_UUID, p_amount_iqd: 1 }, expect: ex<RpcExpectation>('guarded', { anon: 'denied' }),
+    note: '0478: a driver alone, a receipt they filed',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'delivery_drivers',
+    args: { p_venue_id: VENUE_A }, expect: ex<RpcExpectation>('guarded', { anon: 'denied', cashier: 'execute', manager: 'execute', owner: 'execute' }),
+    note: '0479: cashier|manager|owner at the branch',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'delivery_open',
+    args: { p_driver_id: NIL_UUID, p_customer_name: '', p_phone: '', p_address: '', p_venue_id: VENUE_A }, expect: ex<RpcExpectation>('guarded', { anon: 'denied', cashier: 'execute', manager: 'execute', owner: 'execute' }),
+    note: '0479: cashier|manager|owner at the branch; no name is INVALID_ARGUMENT past the guard, nothing written',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'delivery_save',
+    args: { p_tab_id: NIL_UUID, p_driver_id: NIL_UUID, p_customer_name: 'x', p_phone: '0', p_address: 'x' }, expect: ex<RpcExpectation>('guarded', { anon: 'denied', cashier: 'execute', manager: 'execute', owner: 'execute', branch_b_manager: 'execute' }),
+    note: '0479: cashier|manager|owner at the bill\'s branch; an unknown bill is TAB_NOT_FOUND',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'deliveries_today',
+    args: { p_venue_id: VENUE_A }, expect: ex<RpcExpectation>('guarded', { anon: 'denied', cashier: 'execute', manager: 'execute', owner: 'execute' }),
+    note: '0479: cashier|manager|owner at the branch',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'my_deliveries',
+    args: { p_venue_id: VENUE_A }, expect: ex<RpcExpectation>('guarded', { anon: 'denied' }),
+    note: '0479: a driver alone, their own',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'delivery_step',
+    args: { p_delivery_id: NIL_UUID, p_step: 'on_the_way' }, expect: MANAGER_UP,
+    note: '0479: its driver, or MGMT at the branch; an unknown one is DELIVERY_NOT_FOUND',
+    drop: 36,
+  },
+  {
+    kind: 'rpc', schema: 'app', name: 'delivery_pay',
+    args: { p_delivery_id: NIL_UUID, p_method: 'cash', p_expected_total_iqd: 0, p_idempotency_key: 'matrix' }, expect: ex<RpcExpectation>('guarded', { anon: 'denied' }),
+    note: '0479: its driver alone',
+    drop: 36,
+  },
   // ── 0343–0344: the main cash (the safe) and wage advances (main-cash.test.ts) ──
   // The safe is read and written through RPCs only (manager and owner); an
   // advance is the owner's, money about a named person like a wage payment.

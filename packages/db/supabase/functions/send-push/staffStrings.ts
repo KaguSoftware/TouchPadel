@@ -185,6 +185,8 @@ const EN = {
     title: 'Done with the assistant',
     body: (v) => (v.name ? `${v.name} made a change with the assistant. The audit log says what.` : ''),
   },
+  // 0477: a driver was given a delivery. Never who or where: a lock screen is not the place for an address.
+  delivery_new: { title: 'New delivery', body: () => 'Open it to see the address and the order.' },
 } satisfies Record<string, StaffCopy>;
 
 export type StaffTitleKey = keyof typeof EN;
@@ -303,6 +305,7 @@ const AR: Record<StaffTitleKey, StaffCopy> = {
     title: 'تغيير عبر المساعد',
     body: (v) => (v.name ? `نُفّذ تغيير عبر المساعد من حساب ${v.name}. التفاصيل في سجل التدقيق.` : ''),
   },
+  delivery_new: { title: 'طلب توصيل جديد', body: () => 'افتحه لرؤية العنوان والطلب.' },
 };
 
 export const STAFF_STRINGS: Record<Lang, Record<StaffTitleKey, StaffCopy>> = { en: EN, ar: AR };

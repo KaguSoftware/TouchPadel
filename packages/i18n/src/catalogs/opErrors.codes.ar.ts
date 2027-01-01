@@ -119,6 +119,17 @@ export const opErrorsCodesAr: DeepMessages<typeof opErrorsCodesEn> = {
   WAGE_ADVANCE_TOO_LARGE: 'هذا المبلغ أكبر مما بقي له من راتب هذا الشهر.',
   // 0387: a wage, advance or coach statement paid from the safe needs the money in it.
   SAFE_NOT_ENOUGH: 'لا يوجد في القاصة مبلغ كافٍ. يمكنك إضافة نقد إلى القاصة أولًا أو الدفع بتحويل مصرفي.',
+  RECEIPT_PAID_BY_DRIVER: 'خُصم هذا الإيصال من نقد السائق سابقًا. صحّح المبلغ، أو استبعد الإيصال لإعادته.',
+  DRIVER_NOT_FOUND: 'هذا الشخص ليس سائقًا في هذا الفرع.',
+  DRIVER_NOT_ENOUGH: 'هذا أكثر مما مع السائق.',
+  DRIVER_CASH_CHANGED: 'تغيّر رصيد السائق أثناء العدّ. يُرجى مراجعة الرقم الجديد ثم العدّ مرة أخرى.',
+  DELIVERY_NO_MERGE: 'لا يمكن دمج فاتورة التوصيل مع فاتورة أخرى.',
+  DELIVERY_COUNTER_ONLY: 'يمكن توصيل طلب الكاونتر فقط، لا طلب طاولة أو حجز أو ملعب.',
+  DELIVERY_DONE: 'انتهى هذا التوصيل، فلا يمكن تعديله.',
+  DELIVERY_NOT_FOUND: 'هذا التوصيل لم يعد في قائمتك.',
+  DELIVERY_CANCELLED: 'أُلغي هذا التوصيل.',
+  DELIVERY_EMPTY: 'لا يوجد طلب في هذا التوصيل بعد.',
+  DELIVERY_NOT_DELIVERED: 'حدّد أولًا أنه وصل، ثم استلم الدفع.',
   // 0390: a closed day with bookings on it.
   CLOSED_DAY_HAS_BOOKINGS: 'ما زالت هناك حجوزات في ذلك اليوم. يُرجى إلغاء كل حجز أو تسجيله «لم يحضر» أو استلام دفعته، ثم إغلاق اليوم.',
   // 0401 (F-70): a coach sets the level only of a linked student.

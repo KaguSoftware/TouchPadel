@@ -231,7 +231,9 @@
     "loyalty_reward_claims": "excluded: a member's Redeem press on their free drink or a card gift (0445, 2026-11-15), guest loyalty activity with no client grant, never read by the owner assistant or any LLM",
     "loyalty_deal_vouchers": "excluded: a deal's own 15-minute single-use code a member redeemed (0445, 2026-11-15), with no client grant; the deal reaches figures only as the bill's promotion, never read by the owner assistant or any LLM",
     "customer_tags": "excluded: the club's customer tags and their discount rule (0449); staff read and set them on the customer record through RPCs, and a tag's name says who a group of customers are, so never the owner assistant or any LLM",
-    "customer_tag_members": "excluded: which named customer carries which tag (0449), a customer's own price like customer_discounts; staff read it on the customer record through RPCs, never the owner assistant or any LLM"
+    "customer_tag_members": "excluded: which named customer carries which tag (0449), a customer's own price like customer_discounts; staff read it on the customer record through RPCs, never the owner assistant or any LLM",
+    "customer_deliveries": "excluded: a customer's name, phone and address for one delivery (0479), purged after 90 days; the till and its driver read it through RPCs, never the owner assistant or any LLM (the bill itself reaches figures as any café bill)",
+    "driver_cash_entries": "tool:safe_summary"
   },
   "views": {
     "cafe_settings_public": "table_read",
@@ -1788,7 +1790,33 @@
     "trg_reservation_arrived_at": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
     "set_checkin_water": "map:action",
     "set_table_free": "map:action",
-    "orders_today": "map:action"
+    "orders_today": "map:action",
+    "deliveries_today": "map:action",
+    "delivery_drivers": "map:action",
+    "delivery_json": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "delivery_notify": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "delivery_open": "map:action",
+    "delivery_pay": "map:action",
+    "delivery_purge_due": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "delivery_save": "map:action",
+    "delivery_step": "map:action",
+    "driver_cash_balance": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "driver_cash_count": "map:action",
+    "driver_cash_history": "map:action",
+    "driver_cash_move": "map:action",
+    "driver_cash_overview": "map:action",
+    "driver_cash_rows": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "driver_cash_void": "map:action",
+    "driver_receipt_set": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "driver_receipt_void": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "is_venue_driver": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "my_deliveries": "map:action",
+    "my_driver_cash": "map:action",
+    "receipt_driver": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "receipt_from_balance": "map:action",
+    "settle_tab_core": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "trg_orders_delivery_notify": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client",
+    "trg_tabs_delivery_no_merge": "excluded: service_role only — an internal helper reached by other RPCs, edge functions or cron, never by a client"
   },
   "routes": {
     "/admin": "map:page",
@@ -1936,7 +1964,8 @@
     "tp_shop_reward_sweep": "map:system",
     "tp_venue_files_gc": "map:system",
     "tp_reward_voucher_sweep": "map:system",
-    "tp_checkin_water": "map:system"
+    "tp_checkin_water": "map:system",
+    "tp_delivery_purge": "map:system"
   },
   "docs": {
     "API.md": "index:doc",

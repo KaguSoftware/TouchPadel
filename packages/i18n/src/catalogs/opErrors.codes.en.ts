@@ -147,6 +147,17 @@ export const opErrorsCodesEn = {
   WAGE_ADVANCE_TOO_LARGE: 'That is more than they are still owed this month.',
   // 0387: a wage, advance or coach statement paid from the safe needs the money in it.
   SAFE_NOT_ENOUGH: 'Not enough money in the safe. Put cash into the safe first, or pay by bank transfer.',
+  RECEIPT_PAID_BY_DRIVER: 'This receipt already came off a driver\'s cash. Correct the amount, or set it aside to give it back.',
+  DRIVER_NOT_FOUND: 'That person is not a driver at this branch.',
+  DRIVER_NOT_ENOUGH: 'That is more than the driver holds.',
+  DRIVER_CASH_CHANGED: 'The driver\'s balance changed while you were counting. Check the new figure and count again.',
+  DELIVERY_NO_MERGE: 'A delivery\'s bill cannot be merged with another one.',
+  DELIVERY_COUNTER_ONLY: 'Only a counter order can be delivered, not a table, a booking or a court.',
+  DELIVERY_DONE: 'This delivery is finished, so it cannot be changed.',
+  DELIVERY_NOT_FOUND: 'This delivery is not on your list any more.',
+  DELIVERY_CANCELLED: 'This delivery was cancelled.',
+  DELIVERY_EMPTY: 'Nothing has been ordered on this delivery yet.',
+  DELIVERY_NOT_DELIVERED: 'Mark it delivered first, then take the payment.',
   // 0390: a closed day with bookings on it.
   CLOSED_DAY_HAS_BOOKINGS: 'There are still bookings on that date. Cancel each one, mark it no-show or take its payment, then close the day.',
   // 0401 (F-70): a coach sets the level only of a linked student.

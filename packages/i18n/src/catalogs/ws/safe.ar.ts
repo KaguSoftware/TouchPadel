@@ -107,6 +107,7 @@ export const safeAr: DeepMessages<typeof safeEn> = {
   costs: {
     title: 'أين ذهب المال',
     total: '{amount} هذا الشهر',
+    byDriver: '{amount} من نقد السائقين',
     byBank: 'منها {amount} بتحويل بنكي',
     empty: 'لا مصاريف مسجّلة هذا الشهر.',
   },
@@ -130,6 +131,9 @@ export const safeAr: DeepMessages<typeof safeEn> = {
     kinds: {
       paymentSafe: 'دُفع من القاصة',
       paymentBank: 'دُفع بتحويل بنكي',
+      paymentDriver: 'دُفع من نقد السائق',
+      driver_out: 'أُعطي إلى {name}',
+      driver_in: 'أعاده {name}',
       hand_in: 'وارد من {box}',
       to_drawer: 'رصيد افتتاحي إلى {box}',
       owner_in: 'أضاف المالك نقدًا',
@@ -150,6 +154,7 @@ export const safeAr: DeepMessages<typeof safeEn> = {
       wage_advance: 'الرواتب',
       coach_pay: 'أجور المدرّبين',
       receipt: 'استلام البضائع، الإيصالات المنجزة',
+      driver: 'القاصة، النقد مع السائقين',
     },
     void: {
       action: 'إلغاء القيد',
@@ -161,6 +166,31 @@ export const safeAr: DeepMessages<typeof safeEn> = {
       confirm: 'ألغِ القيد',
       keep: 'أبقِه',
       done: 'أُلغي القيد.',
+    },
+  },
+  // Cash drivers hold (0478): DriversPanel.tsx.
+  drivers: {
+    title: 'النقد مع السائقين',
+    held: 'ومع السائقين أيضًا {amount}',
+    none: 'لا يوجد سائقون في هذا الفرع. يمكن إضافة وظيفة السائق من صفحة الموظفين أولًا.',
+    owed: 'مستحق على النادي',
+    holds: 'معه الآن',
+    toCheck: 'إيصالات بانتظار التدقيق: {amount}',
+    notChecked: 'لم يُدقَّق بعد',
+    noEntries: 'لا شيء بعد.',
+    reason: 'السبب، إن لم يتطابق المبلغ',
+    corrected: 'صُحّح من {amount}',
+    voided: 'أُلغي: {reason}',
+    actions: { given: 'إعطاء نقد', handed_back: 'استرجاع', count: 'عدّ', history: 'السجل' },
+    titles: { given: 'إعطاء نقد إلى {name}', handed_back: 'استرجاع نقد من {name}', count: 'عدّ النقد مع {name}', history: '{name}: كل الحركات' },
+    done: { given: 'أُعطي {amount} إلى {name} وخرج من القاصة.', handed_back: 'استُرجع {amount} من {name} وعاد إلى القاصة.', count: 'تم العدّ. مع {name} الآن {amount}.' },
+    kinds: { given: 'أُعطي من القاصة', handed_back: 'أُعيد إلى القاصة', delivery: 'توصيل دُفع نقدًا', receipt: 'إيصال', count: 'عدّ' },
+    block: {
+      amount: 'اكتب المبلغ أولًا.',
+      safe: 'لا يوجد في القاصة هذا المبلغ.',
+      holds: 'هذا أكثر مما معه.',
+      reason: 'المبلغ لا يطابق. اكتب السبب.',
+      noteLong: 'يجب ألّا تتجاوز الملاحظة 300 حرف.',
     },
   },
   month: {

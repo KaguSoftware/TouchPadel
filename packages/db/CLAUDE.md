@@ -17,22 +17,41 @@ is a line in that file.
 
 ## Migrations
 
+- **0477–0479 (2027-01-01, the driver; Kemal: an order with an address reaches the driver's phone and
+  moves through on the way, delivered, paid; the cash a driver holds from the safe is theirs to
+  account for):** **0477 holds `notify_staff`** (0476 no longer; key `delivery_new`, route
+  `staff-delivery`). **Deploy send-push before 0477.** 0478 `driver_cash_entries` (no client grant;
+  the balance is the sum of the live deltas, and may be below zero): `driver_cash_move` writes the
+  safe's row (`driver_out`, `driver_in`, source `driver`) in the same transaction and
+  `driver_cash_void` takes both back. A driver sends a receipt's total (`receipt_from_balance`) and
+  it comes off at once; it can then be confirmed only with `p_paid_from` `driver`
+  (`RECEIPT_PAID_BY_DRIVER`), which writes a `main_cash_entries` cost with delta 0, never a second
+  payment. **0478 holds `confirm_receipt`, `undo_receipt`, `receipt_detail`** (0472 no longer),
+  **`reject_receipt`, `my_receipts`** (0237 and 0239 no longer), **`main_cash_overview`** (0343 no
+  longer), **`assistant_costs_summary`** and **`assistant_safe_summary`** (0475 no longer). 0479
+  `customer_deliveries`, one per counter bill (personal data, no client grant, emptied after 90 days
+  by `delivery_purge_due`, cron `tp_delivery_purge`); paid and cancelled are read from the bill.
+  `payments.held_by` is cash a driver took: it is a sale, but in no drawer, so **anything new that
+  adds up drawer cash must leave `held_by` rows out**. `settle_tab`'s body is `settle_tab_core`,
+  which `delivery_pay` calls too. **0479 holds `settle_tab`** (0281 no longer), **`close_day`,
+  `main_cash_day_boxes`, `ops_overview`** and **`assistant_cash_closes`**. A bill with an address is
+  never merged (trigger). `tests/driver-cash.test.ts`, `tests/customer-deliveries.test.ts`.
 - **0472–0474 (2026-12-29, the scanned receipt and the safe; Majed: "it automatically adds and
   deducts the price from the safe ... this feature must be very solid"):** `connect.ts` sends no
   `temperature` (Haiku 5.5 answers 400 to any sampling setting, so no paper was ever read), leaves
   16,000 output tokens (thinking counts toward them) and maps an account out of credit to
   `NO_CREDIT`; `NO_CREDIT` and `NOT_CONFIGURED` give the paper back so its three readings are kept.
-  **0472 holds `confirm_receipt`** (0240 no longer; ten arguments, the six-argument one is dropped),
-  `receipt_detail` (0240 no longer), **`receive_delivery_internal`** (0389 no longer: source
+  0472 wrote `confirm_receipt` (ten arguments, the six-argument one is dropped) and
+  `receipt_detail` (0478 holds both now); **0472 holds `receive_delivery_internal`** (0389 no longer: source
   `receipt` splits shop lines too) and **`stock_today`**. A caller that names `p_paid_from` (safe,
   bank, later, already) accounts for every read line (`p_lines` or `p_not_stock`, else
   `RECEIPT_LINES_LEFT`), books stock and one `main_cash_entries` row (source `receipt`, category
   supplier) in one transaction, and is refused `RECEIPT_LOOKS_DOUBLE` without `p_accept_double`; a
   caller that does not (an older station) books stock only and the receipt waits as owed. The safe
   may go below zero here, as in `main_cash_pay` and unlike `main_cash_record_payment`. New
-  `pay_receipt`, `undo_receipt` (stock and payment back together: goods_in movements below zero,
+  `pay_receipt`, `undo_receipt` (0478 holds it now; stock and payment back together: goods_in movements below zero,
   reason `receipt_undo`, `deliveries.undone_at`; a report of deliveries must leave undone ones out)
-  and `receipts_booked`. 0473 added `receipt_to_check` to `notify_staff` (0476 holds it now); **0473 holds**
+  and `receipts_booked`. 0473 added `receipt_to_check` to `notify_staff` (0477 holds it now); **0473 holds**
   `receipt_store_reading` and `receipt_fail_reading` (0240 no longer): the managers are told once
   that a phone receipt waits. Deploy send-push before 0473. **0474
   holds `purchases_to_receive` and `acknowledge_purchase_line`** (0186 and 0166 no longer): a
@@ -54,8 +73,8 @@ is a line in that file.
   `visible_venue_ids()`; a new readable table is closed to a manager
   (`ASSISTANT_OWNER_ONLY`) until `app.assistant_manager_scope` names it. The owner's alone: wages
   (tool, audit rows, whose wage a safe row paid), owner-only files, the cap, the default model, pins.
-  Core `managerRefusal` says on the card what the RPC would refuse. **0476 holds `notify_staff`**
-  (0473 no longer; key `assistant_action`) and adds `app.assistant_action_done`, called by
+  Core `managerRefusal` says on the card what the RPC would refuse. 0476 added `assistant_action` to
+  `notify_staff` (0477 holds it now) and adds `app.assistant_action_done`, called by
   `assistant-action` after a manager's card ran: one audit row and one push to the owners. That
   function now also proves the card's PIN (`app.verify_manager_pin`) before it runs: refund, void and
   points could not succeed from a card before. Deploy send-push before 0476.
@@ -1261,7 +1280,7 @@ is a line in that file.
   `_shared/staff-push.json`; the guest kinds of open matches take their copy from
   `send-push/guestStrings.ts` and `_shared/guest-push.json`, not `STRINGS`.
   `tests/outbox-kinds.test.ts` holds the CHECK to the three lists. A new staff title key also
-  joins `app.notify_staff`'s `c_title_keys` (latest `0476`, 54 keys, which appended `assistant_action` after 0473's `receipt_to_check`, itself after 0363's `step_passed`,
+  joins `app.notify_staff`'s `c_title_keys` (latest `0477`, 55 keys, which appended `delivery_new` after 0476's `assistant_action`, itself after 0473's `receipt_to_check`, itself after 0363's `step_passed`,
   `decision_waiting`, `run_scheduled`, `run_done` and `run_withdrawn` after 0362's `plan_submitted`,
   `plan_approved` and `plan_changes`, themselves after 0333's `reward_unlocked` and the route
   `staff-rewards`, after 0323's `checklist_due` and `checklist_overdue`, themselves after 0322's `shop_price_changed`, itself after 0313's `screenshot_taken`, itself after 0308's `loyalty_gift` and 0261's `match_report_new`) in

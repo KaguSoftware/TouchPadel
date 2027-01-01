@@ -58,6 +58,8 @@ import type { StaffRowDef } from '../src/features/staff/rows';
 import { fetchMyRewards } from '../src/features/staff/rewards/api';
 import { RewardTrack } from '../src/features/staff/rewards/RewardTrack';
 import { WorkCard } from '../src/features/staff/clock/WorkCard';
+import { DriverBoard } from '../src/features/staff/driver/DriverBoard';
+import { hasDriverHome } from '../src/features/staff/driver/logic';
 import { clocksIn } from '../src/features/staff/clock/logic';
 import { staffKeys } from '../src/features/staff/keys';
 import { useReduceMotion } from '../src/lib/useReduceMotion';
@@ -713,7 +715,11 @@ function TodayScreen() {
   const waitingCount = useWaitingCount(venueId);
   const toast = useToast();
   const out = useStaffSignOut();
-  const { groups, label, waiting } = useTodayGroups();
+  const { groups: allGroups, label, waiting } = useTodayGroups();
+  // A driver's Today (Kemal, 2027-01-01) opens on their cash and deliveries, so
+  // the tile that holds those two pages is left out of the grid.
+  const driverHome = status.kind === 'staff' && hasDriverHome(status.staff);
+  const groups = driverHome ? allGroups.filter((g) => g.key !== 'delivery') : allGroups;
   // Android's group sheet (GroupModal); iOS routes to the native one.
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const sheetGroup = groups.find((g) => g.key === sheetKey) ?? null;
@@ -784,10 +790,11 @@ function TodayScreen() {
         // turned off entirely, 2026-10-09): it fits the screen. No pull to
         // refresh, then; the queries refetch when the app comes back to the
         // foreground (src/lib/queryClient.ts).
-        scrollEnabled={false}
-        bounces={false}
+        // A driver's page is a list of orders, so theirs does scroll.
+        scrollEnabled={driverHome}
+        bounces={driverHome}
         alwaysBounceVertical={false}
-        overScrollMode="never"
+        overScrollMode={driverHome ? 'auto' : 'never'}
       >
         {/* On a card, so the brand lines do not run under the words: "Hello"
             and the short name, from the left edge, the role, the green stroke under them, and the
@@ -830,6 +837,8 @@ function TodayScreen() {
           {/* The owner's assistant, here rather than floating over Sign out. */}
           <AssistantButton testID="staff.assistant.header" size={46} glass />
         </Card>
+
+        {driverHome && venueId ? <DriverBoard venue={venueId} /> : null}
 
         {/* Start or finish work, first under the greeting (0442). */}
         {showsClock ? <WorkCard venueId={venueId!} mainRole={staff.role} /> : null}

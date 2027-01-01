@@ -127,6 +127,10 @@ export const STAFF_PAGE_AREAS = {
   'staff-purchase-review': STOCK,
   'staff-purchase-detail': STOCK,
   'staff-receipt': STOCK,
+  // The driver's own orders and cash (0478, 0479): never blocked, or cash would be stranded.
+  'staff-deliveries': [],
+  'staff-delivery': [],
+  'staff-driver-cash': [],
   'staff-stock': STOCK,
   'staff-stock-log': STOCK,
   'staff-stock-move': STOCK,

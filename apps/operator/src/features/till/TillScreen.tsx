@@ -44,6 +44,9 @@ import { useTaxContext } from './useTaxContext';
 import { computeTabTotals } from './tabTotals';
 import { offlineTabTotals } from './offlineTotals';
 import { SpotDialog, type SpotTarget } from './SpotDialog';
+import { DeliveriesPanel } from './DeliveriesPanel';
+import { DELIVERIES_QUERY, canDeliver, deliveryState } from './deliveries';
+import { useAuth } from '../../lib/auth';
 import { otherOpenTabs, placeCafe, type CafeSpot } from './floorPlan';
 import { CategoryStrip, MenuItemGrid, TileLegend } from './TillGrid';
 import { Basket } from './Basket';
@@ -97,7 +100,7 @@ export function TillScreen() {
      rather than carrying a choice made for someone else. */
   const [serviceChoice, setServiceChoice] = useState<{ tabId: string; service: OrderService } | null>(null);
   const [orderNote, setOrderNote] = useState('');
-  const [railView, setRailView] = useState<'calls' | 'tabs'>('calls');
+  const [railView, setRailView] = useState<'calls' | 'tabs' | 'deliveries'>('calls');
   const [newTab, setNewTab] = useState<{ reservationId?: string; table?: { id: string; tableNumber: string } } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [spotTarget, setSpotTarget] = useState<SpotTarget | null>(null);
@@ -125,6 +128,11 @@ export function TillScreen() {
   const tabsQ = useQuery({ ...OPEN_TABS_QUERY });
   const tablesQ = useQuery({ queryKey: QK.activeCafeTables, queryFn: fetchActiveCafeTables });
   const callsQ = useQuery({ ...WAITER_CALLS_QUERY });
+  // 0479: orders that go to an address, with their driver.
+  const { staff } = useAuth();
+  const delivers = canDeliver(staff);
+  const deliveriesQ = useQuery({ ...DELIVERIES_QUERY, enabled: delivers });
+  const deliveriesLive = (deliveriesQ.data ?? []).filter((d) => !['paid', 'cancelled'].includes(deliveryState(d))).length;
 
   useBroadcast({ topic: 'menu', isPrivate: false, events: ['menu_changed'], invalidateKeys: [['menu']] });
   // Scanned order slips (0238) ride the same topic; each new slip chimes once,
@@ -312,7 +320,9 @@ export function TillScreen() {
     return t ? orderServiceFor({ kind: 'online', table: t.table, reservation: t.reservation }, tr('op.till.table'), (c) => pickName(locale, c)) : null;
   })();
   const service: OrderService =
-    serviceChoice && serviceChoice.tabId === selectedTabId ? serviceChoice.service : (serviceTarget?.service ?? 'deliver');
+    serviceChoice && serviceChoice.tabId === selectedTabId ? serviceChoice.service
+      : // A delivery is packed to go, never brought to a table.
+        deliveriesQ.data?.some((d) => d.tab_id === selectedTabId) ? 'takeaway' : (serviceTarget?.service ?? 'deliver');
 
   // ---- send basket ----------------------------------------------------------
   async function sendBasket() {
@@ -635,7 +645,7 @@ export function TillScreen() {
             padding: 'var(--tp-sp-3)',
           }}
         >
-          <SegmentedControl<'calls' | 'tabs'>
+          <SegmentedControl<'calls' | 'tabs' | 'deliveries'>
             block
             value={railView}
             onChange={setRailView}
@@ -652,9 +662,26 @@ export function TillScreen() {
                   </>
                 ),
               },
+              ...(delivers
+                ? [
+                    {
+                      value: 'deliveries' as const,
+                      icon: 'pin' as const,
+                      testId: 'till.rail.deliveries',
+                      label: (
+                        <>
+                          {tr('ws.cashier.customerDelivery.rail')}{' '}
+                          <span style={{ fontVariantNumeric: 'tabular-nums', opacity: 0.8 }}>{formatNumber(deliveriesLive, locale)}</span>
+                        </>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
-          {railView === 'calls' ? (
+          {railView === 'deliveries' ? (
+            <DeliveriesPanel onPick={(id) => void selectTab(id)} />
+          ) : railView === 'calls' ? (
             <>
               <WaiterCallsPanel status={floorStatus} />
               <ScannedSlipsPanel />

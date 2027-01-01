@@ -191,6 +191,10 @@ export const SMOKE_ROUTES: readonly SmokeRoute[] = [
     primary: 'staff-order-review.send',
   },
   { file: '(staff)/staff-receipt.tsx', route: 'staff-receipt', primary: 'staff-receipt.take' },
+  // The driver (0478, 0479).
+  { file: '(staff)/staff-deliveries.tsx', route: 'staff-deliveries', primary: 'staff-deliveries.list' },
+  { file: '(staff)/staff-delivery.tsx', route: 'staff-delivery', primary: 'staff-delivery.next' },
+  { file: '(staff)/staff-driver-cash.tsx', route: 'staff-driver-cash', primary: 'staff-driver-cash.list' },
   {
     file: '(staff)/staff-marketing.tsx',
     route: 'staff-marketing',

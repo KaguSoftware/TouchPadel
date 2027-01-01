@@ -146,6 +146,9 @@ export const receiptsEn = {
       bank: 'The bank',
       later: 'Not paid yet',
       already: 'Already recorded',
+      driver: 'The driver\'s cash',
+      driverHint: '{name} paid it, and it is already off the cash they hold. Change the amount to correct it, or set the receipt aside to give it back.',
+      driverTake: 'It comes off the cash {name} holds. They have not sent the total themselves.',
       amount: 'Amount paid (IQD)',
       owed: 'Amount owed (IQD)',
       amountBad: 'Type the amount in whole dinars.',
@@ -170,6 +173,7 @@ export const receiptsEn = {
       bank: 'Paid from the bank',
       later: 'Not paid yet',
       already: 'Payment recorded elsewhere',
+      driver: 'Paid from a driver\'s cash',
       none: 'No payment recorded',
     },
     pay: {

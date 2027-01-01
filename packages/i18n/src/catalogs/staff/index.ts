@@ -59,6 +59,10 @@ import { staffActivityAr } from './activity.ar';
 import { staffClockEn } from './clock.en';
 import { staffClockAr } from './clock.ar';
 
+// The driver's deliveries and cash (0478, 0479; src/features/staff/driver).
+import { staffDriverEn } from './driver.en';
+import { staffDriverAr } from './driver.ar';
+
 export const staffEn = {
   shell: staffShellEn,
   protocols: staffProtocolsEn,
@@ -79,6 +83,7 @@ export const staffEn = {
   rewards: staffRewardsEn,
   activity: staffActivityEn,
   clock: staffClockEn,
+  driver: staffDriverEn,
 } as const;
 
 export const staffAr = {
@@ -101,4 +106,5 @@ export const staffAr = {
   rewards: staffRewardsAr,
   activity: staffActivityAr,
   clock: staffClockAr,
+  driver: staffDriverAr,
 } as const;

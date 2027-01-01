@@ -146,6 +146,9 @@ export const receiptsAr: DeepMessages<typeof receiptsEn> = {
       bank: 'البنك',
       later: 'لم يُدفع بعد',
       already: 'مسجَّل من قبل',
+      driver: 'نقد السائق',
+      driverHint: 'الدفع كان من النقد الذي مع {name} وقد خُصم منه. غيّر المبلغ لتصحيحه، أو استبعد الإيصال لإعادته.',
+      driverTake: 'يُخصم من النقد الذي مع {name}. لم يُرسَل المجموع من الهاتف بعد.',
       amount: 'المبلغ المدفوع (د.ع)',
       owed: 'المبلغ المستحق (د.ع)',
       amountBad: 'اكتب المبلغ بالدينار من دون كسور.',
@@ -169,6 +172,7 @@ export const receiptsAr: DeepMessages<typeof receiptsEn> = {
       bank: 'دُفع من البنك',
       later: 'لم يُدفع بعد',
       already: 'الدفع مسجَّل في مكان آخر',
+      driver: 'دُفع من نقد السائق',
       none: 'لا دفعة مسجَّلة',
     },
     pay: {

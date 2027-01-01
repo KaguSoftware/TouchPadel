@@ -247,7 +247,7 @@ describe.skipIf(!docker)('main cash (rolled-back transactions)', () => {
     expect(ov.boxes[0]).toBe('cafe');
     expect(ov.last_count).toMatchObject({ counted_iqd: 1145000, difference_iqd: -5000 });
     // Costs: the voided shopping row is out; the bank-paid supplier is in.
-    expect(ov.costs).toEqual([{ category: 'supplier', total_iqd: 200000, count: 1, from_bank_iqd: 200000 }]);
+    expect(ov.costs).toEqual([{ category: 'supplier', total_iqd: 200000, count: 1, from_bank_iqd: 200000, from_driver_iqd: 0 }]);
     expect(ov.costs_total_iqd).toBe(200000);
     // Today's in and out leave the count's difference out (the voided row too).
     expect(ov.today_figures).toEqual({ in_iqd: 1300000, out_iqd: 100000 });

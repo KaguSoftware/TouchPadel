@@ -31,7 +31,7 @@ describe('scan pages', () => {
 
   it('reads the receipt log defensively', () => {
     expect(readMyReceipts({ receipts: [{ id: 'r', status: 'confirmed', total_iqd_read: 58000 }] })).toEqual([
-      { id: 'r', status: 'confirmed', created_at: '', supplier_name_read: null, total_iqd_read: 58000, rejected_reason: null },
+      { id: 'r', status: 'confirmed', created_at: '', supplier_name_read: null, total_iqd_read: 58000, off_balance_iqd: null, rejected_reason: null },
     ]);
     expect(readMyReceipts({})).toEqual([]);
   });

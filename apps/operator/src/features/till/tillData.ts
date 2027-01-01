@@ -491,6 +491,7 @@ export function orderServiceFor(
  */
 export type OrderDelivery =
   | { kind: 'pickup' }
+  | { kind: 'takeaway' }
   | { kind: 'deliver'; spot: string; own: boolean }
   | { kind: 'noSpot' };
 
@@ -502,6 +503,8 @@ export function orderDelivery(
   courtWord: string,
 ): OrderDelivery {
   if (order.service === 'pickup') return { kind: 'pickup' };
+  // Packed to go (0456) needs no table; it used to read as one still missing.
+  if (order.service === 'takeaway') return { kind: 'takeaway' };
   if (order.deliver_table) return { kind: 'deliver', spot: `${tableWord} ${order.deliver_table.table_number}`, own: true };
   if (order.deliver_reservation) {
     const court = order.deliver_reservation.court;

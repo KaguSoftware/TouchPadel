@@ -36,6 +36,12 @@ export const STAFF_RPCS = [
   'staff_rewards_board',
   'set_staff_reward',
   'end_staff_reward',
+  // the driver (0478, 0479): their own deliveries and the cash they hold
+  'my_deliveries',
+  'delivery_step',
+  'delivery_pay',
+  'my_driver_cash',
+  'receipt_from_balance',
   // starting and finishing work (0442): the caller's own day, and a scan with its location
   'my_clock',
   'clock_punch',

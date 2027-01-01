@@ -1514,7 +1514,7 @@ commit;`);
     const settle0244 = /\$settle_tab_0244\$([\s\S]*?)\$settle_tab_0244\$/.exec(m0244)?.[1];
     expect(settle0244).toBeTruthy();
     // Coaching lesson_money (0281) re-issued it again, stamping the lesson line
-    // (lesson_iqd) and answering it, and nothing else: the live body is 0281's,
+    // (lesson_iqd) and answering it, and nothing else: its body is 0281's,
     // and 0281's without those two lines is 0244's.
     const m0281 = readFileSync(
       fileURLToPath(new URL('../supabase/migrations/20261001000281_lesson_money.sql', import.meta.url)),
@@ -1522,7 +1522,33 @@ commit;`);
     );
     const settle0281 = /\$settle_tab_0281\$([\s\S]*?)\$settle_tab_0281\$/.exec(m0281)?.[1];
     expect(settle0281).toBeTruthy();
-    expect(settleLive).toBe(settle0281!.trim());
+    // Customer deliveries (0479) moved the body into settle_tab_core, so the
+    // driver's payment runs the same code; settle_tab keeps its role and branch
+    // guards. The core is 0281's without those guards, plus held_by.
+    const m0479 = readFileSync(
+      fileURLToPath(new URL('../supabase/migrations/20270101000479_customer_deliveries.sql', import.meta.url)),
+      'utf8',
+    );
+    const settle0479 = /\$settle_tab_0479\$([\s\S]*?)\$settle_tab_0479\$/.exec(m0479)?.[1];
+    const core0479 = /\$settle_tab_core_0479\$([\s\S]*?)\$settle_tab_core_0479\$/.exec(m0479)?.[1];
+    expect(settle0479).toBeTruthy();
+    expect(core0479).toBeTruthy();
+    expect(settleLive).toBe(settle0479!.trim());
+    expect(psql(`select prosrc from pg_proc where oid = 'app.settle_tab_core(uuid,payment_method,bigint,bigint,text,text,bigint,uuid)'::regprocedure`)).toBe(
+      core0479!.trim(),
+    );
+    const guards = /  if not app\.is_staff\([\s\S]*?perform set_config\('app\.venue_id', v_venue::text, true\);\n  end if;\n/;
+    const guard0281 = guards.exec(settle0281!)?.[0];
+    expect(guard0281).toBeTruthy();
+    expect(settle0479).toContain(guard0281!);
+    const unheld = core0479!
+      .replace(
+        '  if p_held_by is null then\n    perform app.assert_tab_kind_role(v_tab.kind);   -- 0244\n  end if;\n',
+        '  perform app.assert_tab_kind_role(v_tab.kind);   -- 0244\n',
+      )
+      .replace('idempotency_key, held_by)', 'idempotency_key)')
+      .replace("p_idempotency_key,\n            case when p_method = 'cash' then p_held_by end)", 'p_idempotency_key)');
+    expect(unheld.trim()).toBe(settle0281!.replace('  v_venue uuid;\n', '').replace(`${guard0281}\n`, '').trim());
     const unlesson = settle0281!
       .replace(
         '         total_iqd    = v_totals.total_iqd,\n         lesson_iqd   = v_totals.lesson_iqd   -- 0281\n',
@@ -1576,7 +1602,11 @@ commit;`);
       `   where coalesce((select ts.day_session_id from till_shifts ts where ts.id = r.till_shift_id), p.day_session_id) = v_day.id   -- 0281 (C-31, R27)\n     and p.method = '${method}';`;
     expect(src).toContain(c31('cash'));
     expect(src).toContain(c31('card'));
+    // 0479: cash a driver holds is on their balance, not in the drawer.
+    const notHeld = " and p.method = 'cash'\n     and p.held_by is null;   -- 0479: not cash a driver holds\n";
+    expect(src).toContain(notHeld);
     const unc31 = src
+      .replace(notHeld, " and p.method = 'cash';\n")
       .replace(c31('cash'), "   where p.day_session_id = v_day.id and p.method = 'cash';")
       .replace(c31('card'), "   where p.day_session_id = v_day.id and p.method = 'card';");
     expect(unc31.includes(math!)).toBe(true);

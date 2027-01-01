@@ -8,11 +8,11 @@
  * holds is shown, not refused: the paper proves the money already left, and a
  * safe nobody has counted yet reads 0.
  */
-import { formatIQD } from '@touch/i18n';
+import { formatIQD, isolate } from '@touch/i18n';
 import { useLocale } from '../../../lib/i18n';
 import { Field, inputStyle } from '../../../components/ui';
 import { MessagePresenter, SegmentedControl } from '../../../components/kit';
-import { PAID_FROM, parsePaid, type PaidFrom } from './receiptLogic';
+import { PAID_FROM, parsePaid, type PaidFrom, type ReceiptDetail } from './receiptLogic';
 
 export interface PaymentDraft {
   from: PaidFrom;
@@ -31,6 +31,7 @@ export function PaymentFields({
   safeBalance,
   printed,
   allowLater = true,
+  driver = null,
   disabled,
 }: {
   value: PaymentDraft;
@@ -39,6 +40,11 @@ export function PaymentFields({
   /** The total on the paper, said when the amount typed is another one. */
   printed: number | null;
   allowLater?: boolean;
+  /**
+   * Filed by a driver (0478). Once its total came off their cash that is how it was paid, and only the
+   * amount can be corrected; before that, their cash is one more choice.
+   */
+  driver?: ReceiptDetail['driver'];
   disabled: boolean;
 }) {
   const { tr, locale } = useLocale();
@@ -50,7 +56,7 @@ export function PaymentFields({
         <SegmentedControl
           value={value.from}
           onChange={(from) => onChange({ ...value, from })}
-          options={PAID_FROM.filter((f) => allowLater || f !== 'later').map((f) => ({
+          options={(driver === null ? PAID_FROM : driver.off_balance_iqd !== null ? (['driver'] as const) : (['driver', ...PAID_FROM] as const)).filter((f) => allowLater || f !== 'later').map((f) => ({
             value: f,
             label: tr(`ws.receipts.review.pay.${f}`),
             disabled,
@@ -86,6 +92,9 @@ export function PaymentFields({
             after: formatIQD(after, locale),
           })}
         />
+      )}
+      {driver !== null && value.from === 'driver' && (
+        <p style={{ margin: 0, fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>{tr(driver.off_balance_iqd !== null ? 'ws.receipts.review.pay.driverHint' : 'ws.receipts.review.pay.driverTake', { name: isolate(driver.name) })}</p>
       )}
       {(value.from === 'later' || value.from === 'already') && (
         <p style={{ margin: 0, fontSize: 'var(--tp-fs-sm)', color: 'var(--tp-muted-fg)' }}>

@@ -3758,7 +3758,7 @@
       "ref": "action:app.close_day~2",
       "lang": "en",
       "title": "app.close_day (part 2 of 2)",
-      "body": "0020/0205, 0216. Manager or owner at the branch: close that branch's open day (p_venue_id, else the station on the request / the caller's only membership). Refu\nSignature: app.close_day(p_cash_counted_iqd bigint, p_card_batch_iqd bigint default null, p_notes text default null, p_device_id text default null, p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: day.close.\nError codes: FORBIDDEN, INVALID_COUNT, NO_OPEN_DAY, DAY_OPEN_TABS, DAY_UNSYNCED.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0281 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0020/0205, 0216. Manager or owner at the branch: close that branch's open day (p_venue_id, else the station on the request / the caller's only membership). Refu\nSignature: app.close_day(p_cash_counted_iqd bigint, p_card_batch_iqd bigint DEFAULT NULL::bigint, p_notes text DEFAULT NULL::text, p_device_id text DEFAULT NULL::text, p_venue_id uuid DEFAULT NULL::uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: day.close.\nError codes: FORBIDDEN, INVALID_COUNT, NO_OPEN_DAY, DAY_OPEN_TABS, DAY_UNSYNCED.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -4438,7 +4438,7 @@
       "ref": "action:app.confirm_receipt~3",
       "lang": "en",
       "title": "app.confirm_receipt (part 3 of 4)",
-      "body": "receipt_payment (0472; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cos\nreceive_delivery_internal's STORE_BEING_COUNTED, INGREDIENT_NOT_FOUND, INVALID_LINE. Audit receipt.confirm.\nSignature: app.confirm_receipt(p_id uuid, p_lines jsonb, p_supplier_id uuid default null, p_supplier_name text default null, p_location text default null, p_idempotency_key text default null, p_paid_from text default null, p_paid_iqd bigint default null, p_not_stock uuid[] default null, p_accept_double boolean default false) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: ingredient_alias.repoint, receipt.confirm.",
+      "body": "receipt_payment (0472; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cos\nreceive_delivery_internal's STORE_BEING_COUNTED, INGREDIENT_NOT_FOUND, INVALID_LINE. Audit receipt.confirm.\nSignature: app.confirm_receipt(p_id uuid, p_lines jsonb, p_supplier_id uuid DEFAULT NULL::uuid, p_supplier_name text DEFAULT NULL::text, p_location text DEFAULT NULL::text, p_idempotency_key text DEFAULT NULL::text, p_paid_from text DEFAULT NULL::text, p_paid_iqd bigint DEFAULT NULL::bigint, p_not_stock uuid[] DEFAULT NULL::uuid[], p_accept_double boolean DEFAULT false) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: ingredient_alias.repoint, receipt.confirm.",
       "route": "/stock"
     },
     {
@@ -4446,7 +4446,7 @@
       "ref": "action:app.confirm_receipt~4",
       "lang": "en",
       "title": "app.confirm_receipt (part 4 of 4)",
-      "body": "receipt_payment (0472; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cos\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: ingredient_alias.repoint, receipt.confirm.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, RECEIPT_BUSY, TEXT_TOO_LONG, SUPPLIER_NOT_FOUND, INVALID_ARGUMENT, INVALID_AMOUNT, EMPTY_DELIVERY, RECEIPT_LINES_LEFT, RECEIPT_LOOKS_DOUBLE.\nCalled from: apps/operator/src/features/stock/receipts/ReceiptReview.tsx (pages /stock).\nDefined in migration 0472 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "receipt_payment (0472; 0237, 0240 before). MGMT at the receipt's branch: books the manager's lines [{line_id?, ingredient_id, qty_received (base unit), unit_cos\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: ingredient_alias.repoint, receipt.confirm.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, RECEIPT_BUSY, TEXT_TOO_LONG, SUPPLIER_NOT_FOUND, INVALID_ARGUMENT, RECEIPT_PAID_BY_DRIVER, INVALID_AMOUNT, EMPTY_DELIVERY, RECEIPT_LINES_LEFT, RECEIPT_LOOKS_DOUBLE.\nCalled from: apps/operator/src/features/stock/receipts/ReceiptReview.tsx (pages /stock).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/stock"
     },
     {
@@ -5015,6 +5015,86 @@
       "lang": "en",
       "title": "app.delete_my_account (part 5 of 5)",
       "body": "Loyalty 0306, 0290 (DB-03), 0289, from 0264 (0077; db.md §4.9 of open matches, §4.10 of coaching; DF-20, CD-12, R25, R29, R43, R44, R63). Store-mandated in-app \nAudit actions written: account.delete.\nError codes: AUTH_REQUIRED, ACCOUNT_REQUIRED, FORBIDDEN, ALREADY_DELETED, CONFIRMATION_REQUIRED.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0463 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.deliveries_today",
+      "lang": "en",
+      "title": "app.deliveries_today",
+      "body": "customer_deliveries (0479). Cashier, manager, owner at the branch: {deliveries: [app.delivery_json]} of the open day, paid and cancelled ones too, newest first, at most 200.\nSignature: app.deliveries_today(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier, manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_drivers",
+      "lang": "en",
+      "title": "app.delivery_drivers",
+      "body": "customer_deliveries (0479). Cashier, manager, owner at the branch: {drivers: [{staff_id, name}]}, who can take a delivery there (driver as their job or a second one).\nSignature: app.delivery_drivers(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier, manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_open",
+      "lang": "en",
+      "title": "app.delivery_open (part 1 of 2)",
+      "body": "customer_deliveries (0479). Cashier, manager, owner at the branch: opens a counter bill (app.open_tab) with its address and driver (app.delivery_save), both or neither. Online only. Returns the delivery and the bill's label. Idempotent by key. NO_OPEN_DAY and delivery_save's refusals.\nSignature: app.delivery_open(p_driver_id uuid, p_customer_name text, p_phone text, p_address text, p_note text default null, p_venue_id uuid default null, p_idempotency_key text default null, p_device_id text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier, manager, owner).",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_open~2",
+      "lang": "en",
+      "title": "app.delivery_open (part 2 of 2)",
+      "body": "customer_deliveries (0479). Cashier, manager, owner at the branch: opens a counter bill (app.open_tab) with its address and driver (app.delivery_save), both or \nGranted to: authenticated. Guard: staff role in (cashier, manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_pay",
+      "lang": "en",
+      "title": "app.delivery_pay (part 1 of 2)",
+      "body": "customer_deliveries (0479). Its driver, once delivered: takes everything still owed, cash or card, and closes the bill. Cash is added to the driver's balance and is in no drawer. p_expected_total_iqd is the bill's total they were shown (TOTAL_CHANGED). Returns the delivery with its items and balance_iqd. Idempotent by key (required). DELIVERY_NOT_FOUND (also for another driver's), DELIVERY_NOT_DELIVERED, DELIVERY_CANCELLED, ALREADY_PAID and TAB_NOT_OPEN (paid at the till meanwhile), FORBIDDEN. Audit tab.settle.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_pay~2",
+      "lang": "en",
+      "title": "app.delivery_pay (part 2 of 2)",
+      "body": "customer_deliveries (0479). Its driver, once delivered: takes everything still owed, cash or card, and closes the bill. Cash is added to the driver's balance an\nSignature: app.delivery_pay(p_delivery_id uuid, p_method payment_method, p_expected_total_iqd bigint, p_idempotency_key text) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, DELIVERY_NOT_FOUND, INVALID_ARGUMENT, DELIVERY_CANCELLED, DELIVERY_NOT_DELIVERED.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_save",
+      "lang": "en",
+      "title": "app.delivery_save (part 1 of 2)",
+      "body": "customer_deliveries (0479). Cashier, manager, owner at the bill's branch: puts an address and a driver on an open café counter bill, or changes them until it is delivered. A new driver starts over and is told. Returns the delivery (app.delivery_json). TAB_NOT_FOUND, VENUE_MISMATCH, TAB_NOT_OPEN, DELIVERY_COUNTER_ONLY (a table, a booking, the shop), DELIVERY_DONE, DRIVER_NOT_FOUND, INVALID_ARGUMENT (hint customer_name, phone, address), TEXT_TOO_LONG. Audit delivery.save, without the customer.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_save~2",
+      "lang": "en",
+      "title": "app.delivery_save (part 2 of 2)",
+      "body": "customer_deliveries (0479). Cashier, manager, owner at the bill's branch: puts an address and a driver on an open café counter bill, or changes them until it is\nSignature: app.delivery_save(p_tab_id uuid, p_driver_id uuid, p_customer_name text, p_phone text, p_address text, p_note text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (cashier, manager, owner).\nAudit actions written: delivery.save.\nError codes: FORBIDDEN, TAB_NOT_FOUND, VENUE_MISMATCH, INVALID_ARGUMENT, TEXT_TOO_LONG, DRIVER_NOT_FOUND, TAB_NOT_OPEN, DELIVERY_COUNTER_ONLY, DELIVERY_DONE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_step",
+      "lang": "en",
+      "title": "app.delivery_step (part 1 of 2)",
+      "body": "customer_deliveries (0479). Its driver, or a manager or the owner at the branch: on_the_way, then delivered. A step already taken changes nothing. Returns the delivery with its items. DELIVERY_NOT_FOUND (also for another driver's), DELIVERY_CANCELLED, DELIVERY_EMPTY (nothing sent yet), INVALID_TRANSITION (delivered before on_the_way), INVALID_ARGUMENT (hint step). Audit delivery.step.\nSignature: app.delivery_step(p_delivery_id uuid, p_step text) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver, manager, owner).\nAudit actions written: delivery.step.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.delivery_step~2",
+      "lang": "en",
+      "title": "app.delivery_step (part 2 of 2)",
+      "body": "customer_deliveries (0479). Its driver, or a manager or the owner at the branch: on_the_way, then delivered. A step already taken changes nothing. Returns the d\nSignature: app.delivery_step(p_delivery_id uuid, p_step text) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver, manager, owner).\nAudit actions written: delivery.step.\nError codes: FORBIDDEN, DELIVERY_NOT_FOUND, INVALID_ARGUMENT, DELIVERY_CANCELLED, DELIVERY_EMPTY, INVALID_TRANSITION.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -5656,6 +5736,70 @@
       "title": "app.discard_count (part 2 of 2)",
       "body": "stock_counts_by_location (wave 5 §2.8.5, D7) + shop_store (0245). MGMT, or the shop assistant, as main or second job (0404), for a count of the shop store, at t\nSignature: app.discard_count(p_count_id uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner,shop_staff).\nAudit actions written: stock.discard_count.\nError codes: FORBIDDEN, COUNT_NOT_FOUND, COUNT_FINALIZED.\nCalled from: apps/operator/src/features/stock/CountScreen.tsx (pages /stock).\nDefined in migration 0404 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/stock"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_count",
+      "lang": "en",
+      "title": "app.driver_cash_count (part 1 of 2)",
+      "body": "driver_cash (0478). A manager or the owner at the branch counts the cash a driver holds: the balance becomes the count. p_expected_iqd is the balance they were shown (DRIVER_CASH_CHANGED when it moved); a count that differs needs a reason (REASON_REQUIRED). Returns {id, driver_balance_iqd, difference_iqd}. Idempotent by key. FORBIDDEN, DRIVER_NOT_FOUND, INVALID_ARGUMENT (hint counted), TEXT_TOO_LONG (hint note). Audit driver_cash.count {matches}.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_count~2",
+      "lang": "en",
+      "title": "app.driver_cash_count (part 2 of 2)",
+      "body": "driver_cash (0478). A manager or the owner at the branch counts the cash a driver holds: the balance becomes the count. p_expected_iqd is the balance they were \nSignature: app.driver_cash_count(p_driver_id uuid, p_counted_iqd bigint, p_expected_iqd bigint, p_note text default null, p_venue_id uuid default null, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nAudit actions written: driver_cash.count.\nError codes: FORBIDDEN, INVALID_ARGUMENT, TEXT_TOO_LONG, DRIVER_NOT_FOUND, DRIVER_CASH_CHANGED, REASON_REQUIRED.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_history",
+      "lang": "en",
+      "title": "app.driver_cash_history",
+      "body": "driver_cash (0478). A manager or the owner at the branch: one driver's {balance_iqd, entries: [{id, kind (given, handed_back, delivery, receipt, count), amount_iqd, delta_iqd, balance_after_iqd, corrected_from_iqd, note, receipt_id, receipt_status, supplier_name, logged_at, logged_by_name, voided_at, void_reason}]}, newest first, at most 200. FORBIDDEN for anyone else.\nSignature: app.driver_cash_history(p_driver_id uuid, p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_move",
+      "lang": "en",
+      "title": "app.driver_cash_move (part 1 of 2)",
+      "body": "driver_cash (0478). A manager or the owner at the branch gives a driver cash from the safe (p_kind given) or takes it back into it (handed_back): the driver's entry and the safe's row (driver_out, driver_in) in one transaction. Returns {id, driver_balance_iqd, safe_balance_iqd}. Idempotent by key. FORBIDDEN, DRIVER_NOT_FOUND, SAFE_NOT_ENOUGH and DRIVER_NOT_ENOUGH (hint what there is, IQD), INVALID_ARGUMENT (hint kind, amount), TEXT_TOO_LONG (hint note). Audit driver_cash.move.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_move~2",
+      "lang": "en",
+      "title": "app.driver_cash_move (part 2 of 2)",
+      "body": "driver_cash (0478). A manager or the owner at the branch gives a driver cash from the safe (p_kind given) or takes it back into it (handed_back): the driver's e\nSignature: app.driver_cash_move(p_driver_id uuid, p_kind text, p_amount_iqd bigint, p_note text default null, p_venue_id uuid default null, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nAudit actions written: driver_cash.move.\nError codes: FORBIDDEN, INVALID_ARGUMENT, TEXT_TOO_LONG, DRIVER_NOT_FOUND, SAFE_NOT_ENOUGH, DRIVER_NOT_ENOUGH.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_overview",
+      "lang": "en",
+      "title": "app.driver_cash_overview",
+      "body": "driver_cash (0478). A manager or the owner at the branch: {drivers: [{staff_id, name, is_driver, balance_iqd, to_check_iqd (receipts off the balance a manager has not confirmed)}], total_iqd}: every driver there, and anyone who no longer is one but still holds cash or is owed it. FORBIDDEN for anyone else.\nSignature: app.driver_cash_overview(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_void",
+      "lang": "en",
+      "title": "app.driver_cash_void (part 1 of 2)",
+      "body": "driver_cash (0478). A manager or the owner at the entry's branch takes back cash given, handed back or counted in error, with a reason; the safe's row goes with it. A delivery or a receipt is corrected where it belongs (MAIN_CASH_LINKED, hint the kind). Returns {id, status, driver_balance_iqd, safe_balance_iqd}. REF_NOT_FOUND (hint id), FORBIDDEN, REASON_REQUIRED, TEXT_TOO_LONG (hint reason), INVALID_TRANSITION (already voided). Audit driver_cash.void.\nSignature: app.driver_cash_void(p_id uuid, p_reason text) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nAudit actions written: driver_cash.void.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.driver_cash_void~2",
+      "lang": "en",
+      "title": "app.driver_cash_void (part 2 of 2)",
+      "body": "driver_cash (0478). A manager or the owner at the entry's branch takes back cash given, handed back or counted in error, with a reason; the safe's row goes with\nSignature: app.driver_cash_void(p_id uuid, p_reason text) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nAudit actions written: driver_cash.void.\nError codes: FORBIDDEN, REF_NOT_FOUND, MAIN_CASH_LINKED, REASON_REQUIRED, TEXT_TOO_LONG, INVALID_TRANSITION.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
     },
     {
       "kind": "action",
@@ -6678,7 +6822,7 @@
       "ref": "action:app.main_cash_day_boxes~2",
       "lang": "en",
       "title": "app.main_cash_day_boxes (part 2 of 2)",
-      "body": "main cash (0343). A manager or the owner at the day's branch: {day_session_id, business_date, status, opening_float_iqd, boxes: [{box, cash_in_iqd, cash_out_iqd\nSignature: app.main_cash_day_boxes(p_day_session_id uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, REF_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0343 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "main cash (0343). A manager or the owner at the day's branch: {day_session_id, business_date, status, opening_float_iqd, boxes: [{box, cash_in_iqd, cash_out_iqd\nSignature: app.main_cash_day_boxes(p_day_session_id uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, REF_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -6726,7 +6870,7 @@
       "ref": "action:app.main_cash_overview~2",
       "lang": "en",
       "title": "app.main_cash_overview (part 2 of 3)",
-      "body": "main cash (0343). A manager or the owner at the branch: {month, current_month, today, balance_iqd, today_figures: {in_iqd, out_iqd} (counts left out), last_coun\n[{category, payee}] (typed on the Safe page in the last 180 days, newest first, at most 40), boxes (cafe, and desk / shop when the branch has such a station), is_owner} for p_month (NULL: the current business month). A wage or advance row's payee is null with payee_hidden true for a manager. FORBIDDEN for anyone else.\nSignature: app.main_cash_overview(p_venue_id uuid default null, p_month date default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.",
+      "body": "main cash (0343). A manager or the owner at the branch: {month, current_month, today, balance_iqd, today_figures: {in_iqd, out_iqd} (counts left out), last_coun\n[{category, payee}] (typed on the Safe page in the last 180 days, newest first, at most 40), boxes (cafe, and desk / shop when the branch has such a station), is_owner} for p_month (NULL: the current business month). A wage or advance row's payee is null with payee_hidden true for a manager. FORBIDDEN for anyone else.\nSignature: app.main_cash_overview(p_venue_id uuid DEFAULT NULL::uuid, p_month date DEFAULT NULL::date) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.",
       "route": null
     },
     {
@@ -6734,7 +6878,7 @@
       "ref": "action:app.main_cash_overview~3",
       "lang": "en",
       "title": "app.main_cash_overview (part 3 of 3)",
-      "body": "main cash (0343). A manager or the owner at the branch: {month, current_month, today, balance_iqd, today_figures: {in_iqd, out_iqd} (counts left out), last_coun\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0343 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "main cash (0343). A manager or the owner at the branch: {month, current_month, today, balance_iqd, today_figures: {in_iqd, out_iqd} (counts left out), last_coun\nGranted to: authenticated. Guard: staff role in (manager, owner).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -7595,6 +7739,22 @@
     },
     {
       "kind": "action",
+      "ref": "action:app.my_deliveries",
+      "lang": "en",
+      "title": "app.my_deliveries",
+      "body": "customer_deliveries (0479). A driver at the branch: {deliveries: [app.delivery_json with items]}, their own alone, oldest first: everything still to do, and what was finished or cancelled in the last 24 hours. A bill with nothing sent yet is left out.\nSignature: app.my_deliveries(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.my_driver_cash",
+      "lang": "en",
+      "title": "app.my_driver_cash",
+      "body": "driver_cash (0478). A driver at the branch: their own {balance_iqd, entries}, as app.driver_cash_history gives a manager. FORBIDDEN for anyone else.\nSignature: app.my_driver_cash(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
       "ref": "action:app.my_frames",
       "lang": "en",
       "title": "app.my_frames (part 1 of 2)",
@@ -7822,7 +7982,7 @@
       "ref": "action:app.my_receipts",
       "lang": "en",
       "title": "app.my_receipts",
-      "body": "order_slip_rpcs (0239). Any active staff member at the branch: {receipts: [{id, status, error_code, created_at, supplier_name_read, total_iqd_read, confirmed_at, rejected_reason}]}, the caller's own supplier receipts (0236) of the last 30 days, newest first, at most 30. FORBIDDEN for anyone else.\nSignature: app.my_receipts(p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: any active staff row.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0239 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "order_slip_rpcs (0239). Any active staff member at the branch: {receipts: [{id, status, error_code, created_at, supplier_name_read, total_iqd_read, confirmed_at, rejected_reason}]}, the caller's own supplier receipts (0236) of the last 30 days, newest first, at most 30. FORBIDDEN for anyone else.\nSignature: app.my_receipts(p_venue_id uuid DEFAULT NULL::uuid) returns jsonb.\nGranted to: authenticated. Guard: any active staff row.\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -8550,7 +8710,23 @@
       "ref": "action:app.receipt_detail~3",
       "lang": "en",
       "title": "app.receipt_detail (part 3 of 3)",
-      "body": "receipt_scan (0237), re-issued by scan_hardening (0240) and receipt_payment (0472). MGMT at the receipt's branch, or the staff member who filed it while still s\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0472 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "receipt_scan (0237), re-issued by scan_hardening (0240) and receipt_payment (0472). MGMT at the receipt's branch, or the staff member who filed it while still s\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.receipt_from_balance",
+      "lang": "en",
+      "title": "app.receipt_from_balance (part 1 of 2)",
+      "body": "driver_cash (0478). A driver takes the total of a receipt they filed off their own balance, before a manager checks it; sent again with another total, that one replaces it. Returns {receipt_id, balance_iqd}. Idempotent by key. RECEIPT_NOT_FOUND (also for someone else's), RECEIPT_ALREADY_DONE, INVALID_AMOUNT (hint paid), FORBIDDEN. Audit receipt.from_balance.\nSignature: app.receipt_from_balance(p_receipt_id uuid, p_amount_iqd bigint, p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (driver).\nAudit actions written: receipt.from_balance.",
+      "route": null
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.receipt_from_balance~2",
+      "lang": "en",
+      "title": "app.receipt_from_balance (part 2 of 2)",
+      "body": "driver_cash (0478). A driver takes the total of a receipt they filed off their own balance, before a manager checks it; sent again with another total, that one \nGranted to: authenticated. Guard: staff role in (driver).\nAudit actions written: receipt.from_balance.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, INVALID_AMOUNT.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -8878,7 +9054,7 @@
       "ref": "action:app.reject_receipt",
       "lang": "en",
       "title": "app.reject_receipt",
-      "body": "receipt_scan (0237). MGMT at the receipt's branch: sets a receipt aside with an optional reason (at most 200). No stock moves. RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, TEXT_TOO_LONG (hint reason); FORBIDDEN for anyone else. Audit receipt.reject.\nSignature: app.reject_receipt(p_id uuid, p_reason text default null) returns void.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.reject.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, TEXT_TOO_LONG.\nCalled from: apps/operator/src/features/stock/receipts/ReceiptReview.tsx (pages /stock).\nDefined in migration 0237 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "receipt_scan (0237). MGMT at the receipt's branch: sets a receipt aside with an optional reason (at most 200). No stock moves. RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, TEXT_TOO_LONG (hint reason); FORBIDDEN for anyone else. Audit receipt.reject.\nSignature: app.reject_receipt(p_id uuid, p_reason text DEFAULT NULL::text) returns void.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.reject.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_ALREADY_DONE, TEXT_TOO_LONG.\nCalled from: apps/operator/src/features/stock/receipts/ReceiptReview.tsx (pages /stock).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/stock"
     },
     {
@@ -10182,7 +10358,7 @@
       "ref": "action:app.settle_tab~2",
       "lang": "en",
       "title": "app.settle_tab (part 2 of 2)",
-      "body": "0106 (0053). Records one payment against a tab (cashier, court_desk, manager, owner); part payments leave it awaiting_payment. p_expected_total_iqd, when given,\nGranted to: authenticated. Guard: staff role in (cashier,court_desk,manager,owner,shop_staff).\nAudit actions written: tab.settle.\nError codes: FORBIDDEN, VENUE_MISMATCH, IDEMPOTENCY_CONFLICT, TAB_NOT_FOUND, TAB_MERGED, TAB_NOT_OPEN, TOTAL_CHANGED, ALREADY_PAID, INVALID_AMOUNT, TENDER_SHORT, TENDER_CARD.\nCalled from: apps/operator/src/lib/mutate.ts (till queue).\nDefined in migration 0281 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "0106 (0053). Records one payment against a tab (cashier, court_desk, manager, owner); part payments leave it awaiting_payment. p_expected_total_iqd, when given,\nGranted to: authenticated. Guard: staff role in (cashier,court_desk,manager,owner,shop_staff).\nWrites no audit row of its own (or via a helper).\nError codes: FORBIDDEN, VENUE_MISMATCH.\nCalled from: apps/operator/src/lib/mutate.ts (till queue).\nDefined in migration 0479 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -11366,7 +11542,7 @@
       "ref": "action:app.undo_receipt~2",
       "lang": "en",
       "title": "app.undo_receipt (part 2 of 3)",
-      "body": "receipt_payment (0472). MGMT at the receipt's branch: takes a confirmed receipt back, all or nothing: its stock leaves again (goods_in movements below zero, rea\nleft_as_counted, safe_balance_iqd}. Idempotent by key. RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, REASON_REQUIRED, TEXT_TOO_LONG (hint reason), STORE_BEING_COUNTED, INVALID_ARGUMENT (hint then). Audit receipt.undo.\nSignature: app.undo_receipt(p_id uuid, p_reason text, p_then text default 'check', p_idempotency_key text default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.undo.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, INVALID_ARGUMENT, REASON_REQUIRED, TEXT_TOO_LONG, STORE_BEING_COUNTED, RECEIPT_COUNTED_SINCE.",
+      "body": "receipt_payment (0472). MGMT at the receipt's branch: takes a confirmed receipt back, all or nothing: its stock leaves again (goods_in movements below zero, rea\nleft_as_counted, safe_balance_iqd}. Idempotent by key. RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, REASON_REQUIRED, TEXT_TOO_LONG (hint reason), STORE_BEING_COUNTED, INVALID_ARGUMENT (hint then). Audit receipt.undo.\nSignature: app.undo_receipt(p_id uuid, p_reason text, p_then text DEFAULT 'check'::text, p_idempotency_key text DEFAULT NULL::text) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: receipt.undo.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, INVALID_ARGUMENT, REASON_REQUIRED, TEXT_TOO_LONG, STORE_BEING_COUNTED, RECEIPT_COUNTED_SINCE.",
       "route": null
     },
     {
@@ -11374,7 +11550,7 @@
       "ref": "action:app.undo_receipt~3",
       "lang": "en",
       "title": "app.undo_receipt (part 3 of 3)",
-      "body": "receipt_payment (0472). MGMT at the receipt's branch: takes a confirmed receipt back, all or nothing: its stock leaves again (goods_in movements below zero, rea\nAudit actions written: receipt.undo.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, INVALID_ARGUMENT, REASON_REQUIRED, TEXT_TOO_LONG, STORE_BEING_COUNTED, RECEIPT_COUNTED_SINCE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0472 (last definition). The assistant cannot call this; it only explains it.",
+      "body": "receipt_payment (0472). MGMT at the receipt's branch: takes a confirmed receipt back, all or nothing: its stock leaves again (goods_in movements below zero, rea\nAudit actions written: receipt.undo.\nError codes: FORBIDDEN, RECEIPT_NOT_FOUND, RECEIPT_NOT_BOOKED, INVALID_ARGUMENT, REASON_REQUIRED, TEXT_TOO_LONG, STORE_BEING_COUNTED, RECEIPT_COUNTED_SINCE.\nNot called directly by the operator app (edge function, guest app, queue or internal).\nDefined in migration 0478 (last definition). The assistant cannot call this; it only explains it.",
       "route": null
     },
     {
@@ -13027,6 +13203,22 @@
     },
     {
       "kind": "table",
+      "ref": "table:customer_deliveries",
+      "lang": "en",
+      "title": "table customer_deliveries (part 1 of 2)",
+      "body": "customer_deliveries (0479). A café bill brought to a customer's address by one driver. Steps: assigned, on the way, delivered; paid and cancelled are read from the bill (tabs.status settled, void). Name, phone, address and note are personal data staff type, emptied 90 days after the order (app.delivery_purge_due). Written and read only through the app.delivery_* RPCs; no client grant.\nCreated in migration 0479.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  venue_id uuid not null references venues(id)\n  tab_id uuid not null unique references tabs(id)\n  driver_id uuid not null references staff(id)\n  customer_name text",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:customer_deliveries~2",
+      "lang": "en",
+      "title": "table customer_deliveries (part 2 of 2)",
+      "body": "customer_deliveries (0479). A café bill brought to a customer's address by one driver. Steps: assigned, on the way, delivered; paid and cancelled are read from \n  venue_id uuid not null references venues(id)\n  tab_id uuid not null unique references tabs(id)\n  driver_id uuid not null references staff(id)\n  customer_name text\n  phone text\n  address text\n  note text\n  created_at timestamptz not null default now()\n  created_by uuid not null references staff(id)\n  notified_at timestamptz\n  on_the_way_at timestamptz\n  on_the_way_by uuid references staff(id)\n  delivered_at timestamptz\n  delivered_by uuid references staff(id)\n  purged_at timestamptz",
+      "route": null
+    },
+    {
+      "kind": "table",
       "ref": "table:customer_discount_waivers",
       "lang": "en",
       "title": "table customer_discount_waivers",
@@ -13143,6 +13335,22 @@
       "lang": "en",
       "title": "table device_heartbeats",
       "body": "Created in migration 0021.\nColumns:\n  device_id text primary key — 'TILL-01', 'DESK-01', 'KDS-01'\n  last_seen_at timestamptz not null default now()\n  queue_depth int not null default 0 — unreplayed offline writes on the device\n  app_version text\n  is_till boolean not null default false\n  staff_id uuid references staff(id) on delete set null — 0107: who was signed in on the device at its last beat (auth.uid() of the session that called app.heartbeat). Meaningful only together with last_seen_at; the client beats only while someone is signed in.\n  venue_id uuid",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:driver_cash_entries",
+      "lang": "en",
+      "title": "table driver_cash_entries (part 1 of 2)",
+      "body": "driver_cash (0478). The club's cash one driver holds at one branch: given from the safe, handed back, taken at a customer's door (delivery), spent on a scanned supplier receipt, or counted. The balance is the sum of the live deltas and may be below zero (the club owes the driver). Written by the app.driver_cash_*, receipt and delivery RPCs; no client grant.\nCreated in migration 0478.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  venue_id uuid not null references venues(id)\n  driver_id uuid not null references staff(id)\n  kind text not null\n  amount_iqd iqd not null\n  delta_iqd iqd_signed not null",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:driver_cash_entries~2",
+      "lang": "en",
+      "title": "table driver_cash_entries (part 2 of 2)",
+      "body": "driver_cash (0478). The club's cash one driver holds at one branch: given from the safe, handed back, taken at a customer's door (delivery), spent on a scanned \n  venue_id uuid not null references venues(id)\n  driver_id uuid not null references staff(id)\n  kind text not null\n  amount_iqd iqd not null\n  delta_iqd iqd_signed not null\n  payment_id uuid references payments(id)\n  receipt_id uuid references supplier_receipts(id)\n  corrected_from_iqd iqd — receipt only: the total it replaced, when the driver or a manager corrected it. The row it replaced is voided.\n  note text\n  occurred_on date not null\n  logged_by uuid not null references staff(id)\n  logged_at timestamptz not null default clock_timestamp()\n  voided_at timestamptz\n  voided_by uuid references staff(id)\n  void_reason text",
       "route": null
     },
     {
@@ -13918,7 +14126,7 @@
       "ref": "table:main_cash_entries~2",
       "lang": "en",
       "title": "table main_cash_entries (part 2 of 5)",
-      "body": "main_cash_entries (0343): the branch's main cash (the safe). One row per payment (a cost, paid from the safe or by bank transfer), hand-in from a drawer box, fl\nstaff assistant) and not by table_read.\nCreated in migration 0343.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  venue_id uuid not null references venues(id)\n  kind text not null — payment | hand_in | to_drawer | owner_in | owner_out | bank_in | bank_out | count.\n  amount_iqd iqd not null — The money that moved, IQD, above 0; for a count, the cash counted.\n  delta_iqd iqd_signed not null — The row's effect on the safe, IQD, signed: a bank-paid payment is 0; a count is the count minus the balance before it.\n  paid_from text — payment only: safe or bank.",
+      "body": "main_cash_entries (0343): the branch's main cash (the safe). One row per payment (a cost, paid from the safe or by bank transfer), hand-in from a drawer box, fl\nstaff assistant) and not by table_read.\nCreated in migration 0343.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  venue_id uuid not null references venues(id)\n  kind text not null — payment | hand_in | to_drawer | owner_in | owner_out | bank_in | bank_out | count | driver_out (given to a driver) | driver_in (handed back by one), 0478.\n  amount_iqd iqd not null — The money that moved, IQD, above 0; for a count, the cash counted.\n  delta_iqd iqd_signed not null — The row's effect on the safe, IQD, signed: a bank-paid payment is 0; a count is the count minus the balance before it.",
       "route": null
     },
     {
@@ -13926,7 +14134,7 @@
       "ref": "table:main_cash_entries~3",
       "lang": "en",
       "title": "table main_cash_entries (part 3 of 5)",
-      "body": "main_cash_entries (0343): the branch's main cash (the safe). One row per payment (a cost, paid from the safe or by bank transfer), hand-in from a drawer box, fl\n  delta_iqd iqd_signed not null — The row's effect on the safe, IQD, signed: a bank-paid payment is 0; a count is the count minus the balance before it.\n  paid_from text — payment only: safe or bank.\n  category text — payment only: shopping, supplier, rent, bills, repairs, marketing, other; wages, advance and coach_pay from their own pages (0344).\n  payee text — Who was paid (at most 80 characters); a staff member's name on a wage or advance row, hidden from managers.\n  note text\n  box text — hand_in and to_drawer: the drawer box, cafe | desk | shop.",
+      "body": "main_cash_entries (0343): the branch's main cash (the safe). One row per payment (a cost, paid from the safe or by bank transfer), hand-in from a drawer box, fl\n  delta_iqd iqd_signed not null — The row's effect on the safe, IQD, signed: a bank-paid payment is 0; a count is the count minus the balance before it.\n  paid_from text — payment only: safe, bank, or driver (0478: a receipt paid from a driver's balance, delta 0).\n  category text — payment only: shopping, supplier, rent, bills, repairs, marketing, other; wages, advance and coach_pay from their own pages (0344).\n  payee text — Who was paid (at most 80 characters); a staff member's name on a wage or advance row, hidden from managers.\n  note text\n  box text — hand_in and to_drawer: the drawer box, cafe | desk | shop.",
       "route": null
     },
     {
@@ -13934,7 +14142,7 @@
       "ref": "table:main_cash_entries~4",
       "lang": "en",
       "title": "table main_cash_entries (part 4 of 5)",
-      "body": "main_cash_entries (0343): the branch's main cash (the safe). One row per payment (a cost, paid from the safe or by bank transfer), hand-in from a drawer box, fl\n  note text\n  box text — hand_in and to_drawer: the drawer box, cafe | desk | shop.\n  day_session_id uuid references day_sessions(id) — A day-close hand-in: the day it hands in.\n  source text not null default 'manual' — manual (the Safe page), day_close, wage, wage_advance, coach_pay.\n  source_id uuid — The wage_payments, wage_advances or coach_statements row a linked payment belongs to.\n  occurred_on date not null — The branch's business date when it was logged.\n  logged_by uuid not null references staff(id)\n  logged_at timestamptz not null default clock_timestamp()",
+      "body": "main_cash_entries (0343): the branch's main cash (the safe). One row per payment (a cost, paid from the safe or by bank transfer), hand-in from a drawer box, fl\n  note text\n  box text — hand_in and to_drawer: the drawer box, cafe | desk | shop.\n  day_session_id uuid references day_sessions(id) — A day-close hand-in: the day it hands in.\n  source text not null default 'manual' — manual (the Safe page), day_close, wage, wage_advance, coach_pay.\n  source_id uuid — The wage_payments, wage_advances, coach_statements, supplier_receipts or driver_cash_entries row a linked row belongs to.\n  occurred_on date not null — The branch's business date when it was logged.\n  logged_by uuid not null references staff(id)\n  logged_at timestamptz not null default clock_timestamp()",
       "route": null
     },
     {
@@ -14613,8 +14821,16 @@
       "kind": "table",
       "ref": "table:payments",
       "lang": "en",
-      "title": "table payments",
+      "title": "table payments (part 1 of 2)",
       "body": "Created in migration 0015.\nColumns:\n  id uuid primary key default gen_random_uuid()\n  tab_id uuid not null references tabs(id)\n  day_session_id uuid not null references day_sessions(id)\n  method payment_method not null\n  amount_iqd iqd not null\n  tendered_iqd iqd — cash only\n  change_iqd iqd — cash only; drawer-open record\n  recorded_by uuid not null references staff(id)\n  created_at timestamptz not null default now()\n  device_id text\n  idempotency_key text unique\n  venue_id uuid\n  till_shift_id uuid — The till shift open at device_id when the payment was recorded (app.stamp_till_shift); null outside a shift. Never supplied by a client.",
+      "route": null
+    },
+    {
+      "kind": "table",
+      "ref": "table:payments~2",
+      "lang": "en",
+      "title": "table payments (part 2 of 2)",
+      "body": "Created in migration 0015.\n  venue_id uuid\n  till_shift_id uuid — The till shift open at device_id when the payment was recorded (app.stamp_till_shift); null outside a shift. Never supplied by a client.\n  held_by uuid — The driver who took this cash at a customer's door and holds it (0479); null for money in a drawer. Not part of any drawer's expected cash.",
       "route": null
     },
     {
@@ -16030,7 +16246,7 @@
       "ref": "table:supplier_receipts~8",
       "lang": "en",
       "title": "table supplier_receipts (part 8 of 9)",
-      "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  reading_token uuid — scan_hardening (0240): the lease of the current or last reading (a scan_reads id); only it may store or end the reading.\n  paid_from text — How the receipt was paid (0472): safe or bank (a main_cash_entries row, source receipt), later (still owed to the supplier: app.pay_receipt), already (paid or logged somewhere else: nothing is written). Null on an open receipt, and on one confirmed by a station older than 0472.\n  paid_iqd iqd — What was paid, or is owed for paid_from later: the paper's total, which includes the lines that are not stock.\n  paid_at timestamptz\n  paid_by uuid references staff(id)",
+      "body": "receipt_scan (Milestone 4b): one photographed supplier receipt. Filed by app.create_receipt (driver or MGMT), read by the receipt-scan edge function (a model be\n  reading_token uuid — scan_hardening (0240): the lease of the current or last reading (a scan_reads id); only it may store or end the reading.\n  paid_from text — How the receipt was paid (0472): safe or bank (a main_cash_entries row, source receipt), driver (0478: off a driver's balance, and a main_cash_entries row that takes nothing from the safe), later (still owed to the supplier: app.pay_receipt), already (paid or logged somewhere else: nothing is written). Null on an open receipt.\n  paid_iqd iqd — What was paid, or is owed for paid_from later: the paper's total, which includes the lines that are not stock.",
       "route": null
     },
     {
@@ -18643,6 +18859,14 @@
     },
     {
       "kind": "column",
+      "ref": "column:driver_cash_entries.corrected_from_iqd",
+      "lang": "en",
+      "title": "driver_cash_entries.corrected_from_iqd",
+      "body": "iqd\nreceipt only: the total it replaced, when the driver or a manager corrected it. The row it replaced is voided.",
+      "route": null
+    },
+    {
+      "kind": "column",
       "ref": "column:game_results.status",
       "lang": "en",
       "title": "game_results.status",
@@ -19806,7 +20030,7 @@
       "ref": "column:main_cash_entries.kind",
       "lang": "en",
       "title": "main_cash_entries.kind",
-      "body": "text not null\npayment | hand_in | to_drawer | owner_in | owner_out | bank_in | bank_out | count.",
+      "body": "text not null\npayment | hand_in | to_drawer | owner_in | owner_out | bank_in | bank_out | count | driver_out (given to a driver) | driver_in (handed back by one), 0478.",
       "route": null
     },
     {
@@ -19822,7 +20046,7 @@
       "ref": "column:main_cash_entries.paid_from",
       "lang": "en",
       "title": "main_cash_entries.paid_from",
-      "body": "text\npayment only: safe or bank.",
+      "body": "text\npayment only: safe, bank, or driver (0478: a receipt paid from a driver's balance, delta 0).",
       "route": null
     },
     {
@@ -19846,7 +20070,7 @@
       "ref": "column:main_cash_entries.source_id",
       "lang": "en",
       "title": "main_cash_entries.source_id",
-      "body": "uuid\nThe wage_payments, wage_advances or coach_statements row a linked payment belongs to.",
+      "body": "uuid\nThe wage_payments, wage_advances, coach_statements, supplier_receipts or driver_cash_entries row a linked row belongs to.",
       "route": null
     },
     {
@@ -21167,6 +21391,14 @@
       "lang": "en",
       "title": "payments.change_iqd",
       "body": "iqd\ncash only; drawer-open record",
+      "route": null
+    },
+    {
+      "kind": "column",
+      "ref": "column:payments.held_by",
+      "lang": "en",
+      "title": "payments.held_by",
+      "body": "uuid\nThe driver who took this cash at a customer's door and holds it (0479); null for money in a drawer. Not part of any drawer's expected cash.",
       "route": null
     },
     {
@@ -24534,7 +24766,7 @@
       "ref": "column:supplier_receipts.paid_from",
       "lang": "en",
       "title": "supplier_receipts.paid_from",
-      "body": "text\nHow the receipt was paid (0472): safe or bank (a main_cash_entries row, source receipt), later (still owed to the supplier: app.pay_receipt), already (paid or logged somewhere else: nothing is written). Null on an open receipt, and on one confirmed by a station older than 0472.",
+      "body": "text\nHow the receipt was paid (0472): safe or bank (a main_cash_entries row, source receipt), driver (0478: off a driver's balance, and a main_cash_entries row that takes nothing from the safe), later (still owed to the supplier: app.pay_receipt), already (paid or logged somewhere else: nothing is written). Null on an open receipt.",
       "route": null
     },
     {
@@ -29523,6 +29755,22 @@
     },
     {
       "kind": "label",
+      "ref": "label:ws.cashier.customerDelivery",
+      "lang": "ar",
+      "title": "ws.cashier.customerDelivery (packages/i18n/src/catalogs/ws/cashier.ar.ts)",
+      "body": "rail: التوصيل\nnone: لا توجد طلبات توصيل اليوم. ابدأ واحدًا من «طلب جديد».\nname: اسم الزبون\nphone: رقم الهاتف\naddress: العنوان\nnote: ملاحظة للسائق\ndriver: السائق\ndriverPick: اختر السائق\nnoDrivers: لا يوجد سائقون في هذا الفرع. يمكن للمدير إضافة وظيفة السائق من صفحة الموظفين.\nwith: السائق: {name}\ndriverCollects: يستلم السائق {amount} عند الوصول.\nedit: تعديل\neditTitle: تعديل التوصيل\ndriverRestart: يبدأ السائق الجديد من الخطوة الأولى.\nsteps.assigned: عند السائق\nsteps.on_the_way: في الطريق\nsteps.delivered: وصل ولم يُدفع\nsteps.paid: مدفوع\nsteps.cancelled: ملغى\nblock.name: اكتب اسم الزبون.\nblock.phone: اكتب رقم هاتف يمكن للسائق الاتصال به.\nblock.address: اكتب العنوان.\nblock.driver: اختر السائق.",
+      "route": "/till"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.cashier.customerDelivery",
+      "lang": "en",
+      "title": "ws.cashier.customerDelivery (packages/i18n/src/catalogs/ws/cashier.en.ts)",
+      "body": "rail: Deliveries\nnone: No deliveries today. Start one from New order.\nname: Customer name\nphone: Phone number\naddress: Address\nnote: Note for the driver\ndriver: Driver\ndriverPick: Choose a driver\nnoDrivers: No drivers at this branch. A manager can give someone the driver job in Staff.\nwith: Driver: {name}\ndriverCollects: The driver collects {amount} on arrival.\nedit: Edit\neditTitle: Edit the delivery\ndriverRestart: The new driver starts from the first step.\nsteps.assigned: With the driver\nsteps.on_the_way: On the way\nsteps.delivered: Delivered, not paid\nsteps.paid: Paid\nsteps.cancelled: Cancelled\nblock.name: Type the customer name.\nblock.phone: Type a phone number the driver can call.\nblock.address: Type the address.\nblock.driver: Choose a driver.",
+      "route": "/till"
+    },
+    {
+      "kind": "label",
       "ref": "label:ws.cashier.delivery",
       "lang": "ar",
       "title": "ws.cashier.delivery (packages/i18n/src/catalogs/ws/cashier.ar.ts)",
@@ -29694,7 +29942,7 @@
       "ref": "label:ws.cashier.newTab",
       "lang": "ar",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 1 of 2)",
-      "body": "title: فاتورة جديدة\norderType: نوع الطلب\ncounterOrder: طلب مقهى\ncourtOrder: طلب ملعب\nnoActiveBookings: لا يوجد حجز على الملعب الآن.\nfromBooking: مرتبطة بحجز\nfromBookingHint: تُفتح هذه الفاتورة للحجز المختار من مكتب الملاعب، وتُضاف رسوم الملعب عند التسوية.\nbookingMissing: لا يمكن فتح فاتورة لهذا الحجز: له فاتورة بالفعل، أو ليس موعده اليوم.\norderTitle: طلب جديد\nstart: بدء الطلب\ncounterSale: بيع من كاونتر المتجر\ncounterSaleHint: لمن يشتري من المتجر: دون طاولة أو حجز، باسم أو رقم فقط.\ncounterNameHint: يظهر على الفاتورة وفي إغلاق اليوم.\nneedLabel: اكتب اسمًا أو رقمًا.\nnameOrMember: الاسم أو بطاقة العضوية\nnameOrMemberHint: اكتب اسمًا أو امسح رمز QR الخاص بالعضو. إن تُرك فارغًا يأخذ رقم الكاونتر التالي.\nmemberSeen: بطاقة عضوية: يُضاف العضو إلى هذه الفاتورة.\nphone: رقم الهاتف",
+      "body": "title: فاتورة جديدة\norderType: نوع الطلب\ncounterOrder: طلب مقهى\ncourtOrder: طلب ملعب\ndeliveryOrder: توصيل\nnoActiveBookings: لا يوجد حجز على الملعب الآن.\nfromBooking: مرتبطة بحجز\nfromBookingHint: تُفتح هذه الفاتورة للحجز المختار من مكتب الملاعب، وتُضاف رسوم الملعب عند التسوية.\nbookingMissing: لا يمكن فتح فاتورة لهذا الحجز: له فاتورة بالفعل، أو ليس موعده اليوم.\norderTitle: طلب جديد\nstart: بدء الطلب\ncounterSale: بيع من كاونتر المتجر\ncounterSaleHint: لمن يشتري من المتجر: دون طاولة أو حجز، باسم أو رقم فقط.\ncounterNameHint: يظهر على الفاتورة وفي إغلاق اليوم.\nneedLabel: اكتب اسمًا أو رقمًا.\nnameOrMember: الاسم أو بطاقة العضوية\nnameOrMemberHint: اكتب اسمًا أو امسح رمز QR الخاص بالعضو. إن تُرك فارغًا يأخذ رقم الكاونتر التالي.",
       "route": "/till"
     },
     {
@@ -29702,7 +29950,7 @@
       "ref": "label:ws.cashier.newTab",
       "lang": "en",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 1 of 2)",
-      "body": "title: New tab\norderType: Order type\ncounterOrder: Café order\ncourtOrder: Court order\nnoActiveBookings: No booking is on court right now.\nfromBooking: Bound to booking\nfromBookingHint: This tab is opened for the booking chosen on the desk; the court fee is added at settlement.\nbookingMissing: That booking is not available to open a tab on (already has a tab, or not today).\norderTitle: New order\nstart: Start order\ncounterSale: Shop counter sale\ncounterSaleHint: For someone buying from the shop: no table or booking, just a name or a number.\ncounterNameHint: Shown on the tab and on the day close.\nneedLabel: Type a name or a number.\nnameOrMember: Name or member card\nnameOrMemberHint: Type a name, or scan the member's QR. Left empty, it takes the next counter number.",
+      "body": "title: New tab\norderType: Order type\ncounterOrder: Café order\ncourtOrder: Court order\ndeliveryOrder: Delivery\nnoActiveBookings: No booking is on court right now.\nfromBooking: Bound to booking\nfromBookingHint: This tab is opened for the booking chosen on the desk; the court fee is added at settlement.\nbookingMissing: That booking is not available to open a tab on (already has a tab, or not today).\norderTitle: New order\nstart: Start order\ncounterSale: Shop counter sale\ncounterSaleHint: For someone buying from the shop: no table or booking, just a name or a number.\ncounterNameHint: Shown on the tab and on the day close.\nneedLabel: Type a name or a number.\nnameOrMember: Name or member card",
       "route": "/till"
     },
     {
@@ -29710,7 +29958,7 @@
       "ref": "label:ws.cashier.newTab~2",
       "lang": "ar",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.ar.ts) (part 2 of 2)",
-      "body": "title: فاتورة جديدة\nnameOrMemberHint: اكتب اسمًا أو امسح رمز QR الخاص بالعضو. إن تُرك فارغًا يأخذ رقم الكاونتر التالي.\nmemberSeen: بطاقة عضوية: يُضاف العضو إلى هذه الفاتورة.\nphone: رقم الهاتف\nphoneHint: الاسم وحده يحفظ هذا الضيف كزبون غير مكتمل. الرقم يُكمل الحساب.\nphoneOtherName: هذا الرقم مسجّل باسم {name}. لم يُضف إلى الفاتورة: يمكن إضافته بمسح بطاقته.\nmemberNotAllowed: لا يسمح دورك بإضافة عضو إلى الفاتورة. اكتب اسمًا بدلًا من ذلك.\nappCodeHere: هذا رمز مكافأة أو عرض. ابدأ الطلب، ثم امسحه على الفاتورة.\ntableOrderBody: لـ{table} فقط.",
+      "body": "title: فاتورة جديدة\nneedLabel: اكتب اسمًا أو رقمًا.\nnameOrMember: الاسم أو بطاقة العضوية\nnameOrMemberHint: اكتب اسمًا أو امسح رمز QR الخاص بالعضو. إن تُرك فارغًا يأخذ رقم الكاونتر التالي.\nmemberSeen: بطاقة عضوية: يُضاف العضو إلى هذه الفاتورة.\nphone: رقم الهاتف\nphoneHint: الاسم وحده يحفظ هذا الضيف كزبون غير مكتمل. الرقم يُكمل الحساب.\nphoneOtherName: هذا الرقم مسجّل باسم {name}. لم يُضف إلى الفاتورة: يمكن إضافته بمسح بطاقته.\nmemberNotAllowed: لا يسمح دورك بإضافة عضو إلى الفاتورة. اكتب اسمًا بدلًا من ذلك.\nappCodeHere: هذا رمز مكافأة أو عرض. ابدأ الطلب، ثم امسحه على الفاتورة.\ntableOrderBody: لـ{table} فقط.",
       "route": "/till"
     },
     {
@@ -29718,7 +29966,7 @@
       "ref": "label:ws.cashier.newTab~2",
       "lang": "en",
       "title": "ws.cashier.newTab (packages/i18n/src/catalogs/ws/cashier.en.ts) (part 2 of 2)",
-      "body": "title: New tab\nneedLabel: Type a name or a number.\nnameOrMember: Name or member card\nnameOrMemberHint: Type a name, or scan the member's QR. Left empty, it takes the next counter number.\nmemberSeen: Member card: the member goes on this bill.\nphone: Phone number\nphoneHint: A name alone saves this guest as an incomplete customer. A number completes the account.\nphoneOtherName: This number belongs to {name}. Not added to the bill: scan their card to add them.\nmemberNotAllowed: Your role cannot put a member on a bill. Type a name instead.\nappCodeHere: That is a reward or deal code. Start the order, then scan it on the bill.\ntableOrderBody: Just for {table}.",
+      "body": "title: New tab\ncounterNameHint: Shown on the tab and on the day close.\nneedLabel: Type a name or a number.\nnameOrMember: Name or member card\nnameOrMemberHint: Type a name, or scan the member's QR. Left empty, it takes the next counter number.\nmemberSeen: Member card: the member goes on this bill.\nphone: Phone number\nphoneHint: A name alone saves this guest as an incomplete customer. A number completes the account.\nphoneOtherName: This number belongs to {name}. Not added to the bill: scan their card to add them.\nmemberNotAllowed: Your role cannot put a member on a bill. Type a name instead.\nappCodeHere: That is a reward or deal code. Start the order, then scan it on the bill.\ntableOrderBody: Just for {table}.",
       "route": "/till"
     },
     {
@@ -42310,7 +42558,7 @@
       "ref": "label:ws.receipts.booked",
       "lang": "ar",
       "title": "ws.receipts.booked (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 1 of 2)",
-      "body": "title: الإيصالات المنجزة\nlead: آخر 30 يومًا، وكل إيصال لم يُدفع بعد.\nempty: لم يُدخل أي إيصال إلى المخزون في آخر 30 يومًا.\nowedBadge: {count} غير مدفوع\nby: {name} · {time}\nlines: الأصناف: {count}\nnoSupplier: المورّد غير مذكور\npaid.safe: دُفع من القاصة\npaid.bank: دُفع من البنك\npaid.later: لم يُدفع بعد\npaid.already: الدفع مسجَّل في مكان آخر\npaid.none: لا دفعة مسجَّلة\npay.action: دفع\npay.title: دفع هذا الإيصال\npay.done: سُجّل الدفع\nundo.action: تراجع\nundo.title: التراجع عن هذا الإيصال؟\nundo.body: تخرج أصنافه من المخزون ويُلغى دفعه معًا.\nundo.then: وبعد ذلك\nundo.check: مراجعته من جديد\nundo.checkHint: يعود إلى القائمة لتصحّحه.\nundo.aside: استبعاده\nundo.asideHint: لإيصال ما كان يجب إدخاله.\nundo.reason: السبب\nundo.reasonPlaceholder: مثلًا: كمية خاطئة",
+      "body": "title: الإيصالات المنجزة\nlead: آخر 30 يومًا، وكل إيصال لم يُدفع بعد.\nempty: لم يُدخل أي إيصال إلى المخزون في آخر 30 يومًا.\nowedBadge: {count} غير مدفوع\nby: {name} · {time}\nlines: الأصناف: {count}\nnoSupplier: المورّد غير مذكور\npaid.safe: دُفع من القاصة\npaid.bank: دُفع من البنك\npaid.later: لم يُدفع بعد\npaid.already: الدفع مسجَّل في مكان آخر\npaid.driver: دُفع من نقد السائق\npaid.none: لا دفعة مسجَّلة\npay.action: دفع\npay.title: دفع هذا الإيصال\npay.done: سُجّل الدفع\nundo.action: تراجع\nundo.title: التراجع عن هذا الإيصال؟\nundo.body: تخرج أصنافه من المخزون ويُلغى دفعه معًا.\nundo.then: وبعد ذلك\nundo.check: مراجعته من جديد\nundo.checkHint: يعود إلى القائمة لتصحّحه.\nundo.aside: استبعاده\nundo.asideHint: لإيصال ما كان يجب إدخاله.\nundo.reason: السبب",
       "route": null
     },
     {
@@ -42318,7 +42566,7 @@
       "ref": "label:ws.receipts.booked",
       "lang": "en",
       "title": "ws.receipts.booked (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 2)",
-      "body": "title: Done receipts\nlead: The last 30 days, and every receipt still owed.\nempty: No receipts put into stock in the last 30 days.\nowedBadge: {count} not paid\nby: {name} · {time}\nlines: Items: {count}\nnoSupplier: Supplier not named\npaid.safe: Paid from the safe\npaid.bank: Paid from the bank\npaid.later: Not paid yet\npaid.already: Payment recorded elsewhere\npaid.none: No payment recorded\npay.action: Pay\npay.title: Pay this receipt\npay.done: Payment recorded\nundo.action: Undo\nundo.title: Undo this receipt?\nundo.body: Its items leave the stock and its payment goes back, together.\nundo.then: And then\nundo.check: Check it again\nundo.checkHint: It returns to the list so you can correct it.\nundo.aside: Set it aside",
+      "body": "title: Done receipts\nlead: The last 30 days, and every receipt still owed.\nempty: No receipts put into stock in the last 30 days.\nowedBadge: {count} not paid\nby: {name} · {time}\nlines: Items: {count}\nnoSupplier: Supplier not named\npaid.safe: Paid from the safe\npaid.bank: Paid from the bank\npaid.later: Not paid yet\npaid.already: Payment recorded elsewhere\npaid.driver: Paid from a driver's cash\npaid.none: No payment recorded\npay.action: Pay\npay.title: Pay this receipt\npay.done: Payment recorded\nundo.action: Undo\nundo.title: Undo this receipt?\nundo.body: Its items leave the stock and its payment goes back, together.\nundo.then: And then\nundo.check: Check it again\nundo.checkHint: It returns to the list so you can correct it.\nundo.aside: Set it aside",
       "route": null
     },
     {
@@ -42326,7 +42574,7 @@
       "ref": "label:ws.receipts.booked~2",
       "lang": "ar",
       "title": "ws.receipts.booked (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 2 of 2)",
-      "body": "title: الإيصالات المنجزة\nundo.check: مراجعته من جديد\nundo.checkHint: يعود إلى القائمة لتصحّحه.\nundo.aside: استبعاده\nundo.asideHint: لإيصال ما كان يجب إدخاله.\nundo.reason: السبب\nundo.reasonPlaceholder: مثلًا: كمية خاطئة\nundo.confirm: التراجع عن الإيصال\nundo.keep: إبقاؤه\nundo.done: تم التراجع عن الإيصال\nundo.doneCounted: تم التراجع عن الإيصال. أصناف جُردت بعده وبقيت كما جُردت: {count}\nundo.ledger: تراجع عن إيصال",
+      "body": "title: الإيصالات المنجزة\nundo.then: وبعد ذلك\nundo.check: مراجعته من جديد\nundo.checkHint: يعود إلى القائمة لتصحّحه.\nundo.aside: استبعاده\nundo.asideHint: لإيصال ما كان يجب إدخاله.\nundo.reason: السبب\nundo.reasonPlaceholder: مثلًا: كمية خاطئة\nundo.confirm: التراجع عن الإيصال\nundo.keep: إبقاؤه\nundo.done: تم التراجع عن الإيصال\nundo.doneCounted: تم التراجع عن الإيصال. أصناف جُردت بعده وبقيت كما جُردت: {count}\nundo.ledger: تراجع عن إيصال",
       "route": null
     },
     {
@@ -42430,7 +42678,7 @@
       "ref": "label:ws.receipts.review#2",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 4)",
-      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\npackPrinted: One {unitRead} counted as {size} {unit}, as the receipt says: check it\ngone: This receipt is done\ngoneBody: It was put into stock or set aside already.\nnotStock.mark: Not stock\nnotStock.badge: Not stock\nnotStock.body: Paid with the receipt, not put into stock.\nnotStock.back: It is stock\ncost.upLast: This comes to {cost} per {unit}. Last time it was {usual}, so it is {percent}% more.\ncost.downLast: This comes to {cost} per {unit}. Last time it was {usual}, so it is {percent}% less.\ncost.upPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% more.",
+      "body": "keepMine: Keep my edits\npackAssumed: Counted as packs of {size} {unit}: check the quantity\npackPrinted: One {unitRead} counted as {size} {unit}, as the receipt says: check it\ngone: This receipt is done\ngoneBody: It was put into stock or set aside already.\nnotStock.mark: Not stock\nnotStock.badge: Not stock\nnotStock.body: Paid with the receipt, not put into stock.\nnotStock.back: It is stock\ncost.upLast: This comes to {cost} per {unit}. Last time it was {usual}, so it is {percent}% more.\ncost.downLast: This comes to {cost} per {unit}. Last time it was {usual}, so it is {percent}% less.\ncost.upPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% more.",
       "route": null
     },
     {
@@ -42446,7 +42694,7 @@
       "ref": "label:ws.receipts.review#2~2",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 2 of 4)",
-      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\ncost.upPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% more.\ncost.downPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% less.\ncost.check: Check the quantity and the price against the photo.\ncost.ok: The quantity and price are right\nnewItem.add: Add as a new item\nnewItem.title: Add a new item\nnewItem.lead: From the receipt: {text}\nnewItem.nameEn: English name\nnewItem.nameAr: Arabic name\nnewItem.nameHint: One name is enough. The other can be added later on the Ingredients page.\nnewItem.unit: Counted in\nnewItem.pack: One pack holds ({unit})\nnewItem.packHint: For example 25000 for a 25 kg sack, or 24 for a carton of 24 cans.",
+      "body": "keepMine: Keep my edits\ncost.upPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% more.\ncost.downPack: This comes to {cost} per {unit}. The item’s set price is {usual}, so it is {percent}% less.\ncost.check: Check the quantity and the price against the photo.\ncost.ok: The quantity and price are right\nnewItem.add: Add as a new item\nnewItem.title: Add a new item\nnewItem.lead: From the receipt: {text}\nnewItem.nameEn: English name\nnewItem.nameAr: Arabic name\nnewItem.nameHint: One name is enough. The other can be added later on the Ingredients page.\nnewItem.unit: Counted in\nnewItem.pack: One pack holds ({unit})\nnewItem.packHint: For example 25000 for a 25 kg sack, or 24 for a carton of 24 cans.\nnewItem.packBad: Type a number above 0.",
       "route": null
     },
     {
@@ -42462,7 +42710,7 @@
       "ref": "label:ws.receipts.review#2~3",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 3 of 4)",
-      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\nnewItem.unit: Counted in\nnewItem.pack: One pack holds ({unit})\nnewItem.packHint: For example 25000 for a 25 kg sack, or 24 for a carton of 24 cans.\nnewItem.packBad: Type a number above 0.\nnewItem.exists: “{name}” is already in stock.\nnewItem.useIt: Use it for this line\nnewItem.save: Add and match\nnewItem.saved: Item added\ndoubles.title: This may already be entered\ndoubles.waiting: Another receipt like this one is waiting\ndoubles.receiptBooked: A receipt from {name} for {amount}, put into stock {at}.\ndoubles.receiptWaiting: A receipt from {name} for {amount}, scanned {at} and not checked yet.\ndoubles.purchase: The driver’s purchase from {name} for {amount}, {at}.",
+      "body": "keepMine: Keep my edits\nnewItem.unit: Counted in\nnewItem.pack: One pack holds ({unit})\nnewItem.packHint: For example 25000 for a 25 kg sack, or 24 for a carton of 24 cans.\nnewItem.packBad: Type a number above 0.\nnewItem.exists: “{name}” is already in stock.\nnewItem.useIt: Use it for this line\nnewItem.save: Add and match\nnewItem.saved: Item added\ndoubles.title: This may already be entered\ndoubles.waiting: Another receipt like this one is waiting\ndoubles.receiptBooked: A receipt from {name} for {amount}, put into stock {at}.\ndoubles.receiptWaiting: A receipt from {name} for {amount}, scanned {at} and not checked yet.\ndoubles.purchase: The driver’s purchase from {name} for {amount}, {at}.\ndoubles.safe: A payment of {amount} to {name}, written on the Safe page {at}.\ndoubles.noName: no name",
       "route": null
     },
     {
@@ -42470,7 +42718,7 @@
       "ref": "label:ws.receipts.review#2~4",
       "lang": "ar",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 4 of 4)",
-      "body": "packPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\ndoubles.noName: بلا اسم\ndoubles.noAmount: بلا مجموع\ndoubles.different: هذا إيصال مختلف\npay.title: الدفع\npay.from: دُفع من\npay.safe: القاصة\npay.bank: البنك\npay.later: لم يُدفع بعد\npay.already: مسجَّل من قبل\npay.amount: المبلغ المدفوع (د.ع)\npay.owed: المبلغ المستحق (د.ع)",
+      "body": "packPrinted: حُسبت كل {unitRead} بـ {size} {unit} كما في الإيصال: تحقق منها\ndoubles.noName: بلا اسم\ndoubles.noAmount: بلا مجموع\ndoubles.different: هذا إيصال مختلف\npay.title: الدفع\npay.from: دُفع من\npay.safe: القاصة\npay.bank: البنك\npay.later: لم يُدفع بعد\npay.already: مسجَّل من قبل\npay.driver: نقد السائق",
       "route": null
     },
     {
@@ -42478,7 +42726,7 @@
       "ref": "label:ws.receipts.review#2~4",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 4 of 4)",
-      "body": "packAssumed: Counted as packs of {size} {unit}: check the quantity\ndoubles.receiptWaiting: A receipt from {name} for {amount}, scanned {at} and not checked yet.\ndoubles.purchase: The driver’s purchase from {name} for {amount}, {at}.\ndoubles.safe: A payment of {amount} to {name}, written on the Safe page {at}.\ndoubles.noName: no name\ndoubles.noAmount: no total\ndoubles.different: This is a different receipt\npay.title: Payment",
+      "body": "keepMine: Keep my edits\ndoubles.purchase: The driver’s purchase from {name} for {amount}, {at}.\ndoubles.safe: A payment of {amount} to {name}, written on the Safe page {at}.\ndoubles.noName: no name\ndoubles.noAmount: no total",
       "route": null
     },
     {
@@ -42486,15 +42734,23 @@
       "ref": "label:ws.receipts.review#3",
       "lang": "ar",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts)",
-      "body": "pay.amountBad: اكتب المبلغ بالدينار من دون كسور.\npay.printed: المكتوب في الإيصال {amount}.\npay.safeAfter: في القاصة {balance} وسيبقى فيها {after}.\npay.safeBelow: في القاصة {balance} فقط. ستظهر {after} حتى يُضاف إليها نقد أو تُجرد.\npay.laterHint: يبقى ضمن «الإيصالات المنجزة» مستحقًّا حتى تدفعه.\npay.alreadyHint: لن يُخصم شيء من القاصة أو البنك. استخدم هذا الخيار إذا كان الدفع مسجَّلًا من قبل.",
+      "body": "pay.driverHint: الدفع كان من النقد الذي مع {name} وقد خُصم منه. غيّر المبلغ لتصحيحه، أو استبعد الإيصال لإعادته.\npay.driverTake: يُخصم من النقد الذي مع {name}. لم يُرسَل المجموع من الهاتف بعد.\npay.amount: المبلغ المدفوع (د.ع)\npay.owed: المبلغ المستحق (د.ع)\npay.amountBad: اكتب المبلغ بالدينار من دون كسور.\npay.printed: المكتوب في الإيصال {amount}.\npay.safeAfter: في القاصة {balance} وسيبقى فيها {after}.\npay.safeBelow: في القاصة {balance} فقط. ستظهر {after} حتى يُضاف إليها نقد أو تُجرد.\npay.laterHint: يبقى ضمن «الإيصالات المنجزة» مستحقًّا حتى تدفعه.\npay.alreadyHint: لن يُخصم شيء من القاصة أو البنك. استخدم هذا الخيار إذا كان الدفع مسجَّلًا من قبل.",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.receipts.review#3",
       "lang": "en",
-      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts)",
-      "body": "pay.from: Paid from\npay.safe: The safe\npay.bank: The bank\npay.later: Not paid yet\npay.already: Already recorded\npay.amount: Amount paid (IQD)\npay.owed: Amount owed (IQD)\npay.amountBad: Type the amount in whole dinars.\npay.printed: The receipt says {amount}.\npay.safeAfter: The safe has {balance} and will have {after}.\npay.safeBelow: The safe has only {balance}. It will show {after} until money is added or the safe is counted.\npay.laterHint: It stays under “Done receipts” as owed until you pay it.\npay.alreadyHint: Nothing is taken from the safe or the bank. Use this when the payment is already written down.",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 1 of 2)",
+      "body": "doubles.different: This is a different receipt\npay.title: Payment\npay.from: Paid from\npay.safe: The safe\npay.bank: The bank\npay.later: Not paid yet\npay.already: Already recorded\npay.driver: The driver's cash\npay.driverHint: {name} paid it, and it is already off the cash they hold. Change the amount to correct it, or set the receipt aside to give it back.\npay.driverTake: It comes off the cash {name} holds. They have not sent the total themselves.\npay.amount: Amount paid (IQD)\npay.owed: Amount owed (IQD)\npay.amountBad: Type the amount in whole dinars.\npay.printed: The receipt says {amount}.\npay.safeAfter: The safe has {balance} and will have {after}.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.receipts.review#3~2",
+      "lang": "en",
+      "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 2 of 2)",
+      "body": "doubles.different: This is a different receipt\npay.owed: Amount owed (IQD)\npay.amountBad: Type the amount in whole dinars.\npay.printed: The receipt says {amount}.\npay.safeAfter: The safe has {balance} and will have {after}.\npay.safeBelow: The safe has only {balance}. It will show {after} until money is added or the safe is counted.\npay.laterHint: It stays under “Done receipts” as owed until you pay it.\npay.alreadyHint: Nothing is taken from the safe or the bank. Use this when the payment is already written down.",
       "route": null
     },
     {
@@ -42518,7 +42774,7 @@
       "ref": "label:ws.receipts.review~3",
       "lang": "ar",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.ar.ts) (part 3 of 4)",
-      "body": "title: مراجعة إيصال ممسوح\ntotalOff: مجموع هذه الأسطر {drafted}، والمكتوب في الإيصال {printed}.\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmPay: إدخال إلى المخزون ودفع\nconfirmOnlyPay: حفظ ودفع\nconfirmed: أُدخل الإيصال إلى المخزون\nconfirmedPaidSafe: أُدخل إلى المخزون وخُصم {amount} من القاصة\nleft: أسطر لم تُحسم بعد: {count}\nnoLines: أضف أولًا سطرًا واحدًا على الأقل.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟\nrejectBody: لن يدخل أي شيء إلى المخزون. استخدم هذا الخيار لصورة ليست إيصال مورّد أو لإيصال سبق إدخاله.\nrejected: استُبعد الإيصال\nreadAgain: إعادة القراءة\nstale: توقفت القراءة عن الاستجابة. أعد القراءة أو استبعد الإيصال أو اكتب الأسطر من الصورة.\nnewReading: وصلت قراءة جديدة أثناء تعديلك.\nuseNewReading: استخدام القراءة الجديدة\nkeepMine: إبقاء تعديلاتي",
+      "body": "title: مراجعة إيصال ممسوح\ntotalOff: مجموع هذه الأسطر {drafted}، والمكتوب في الإيصال {printed}.\naddLine: إضافة سطر\nconfirm: إدخال إلى المخزون\nconfirmPay: إدخال إلى المخزون ودفع\nconfirmOnlyPay: حفظ ودفع\nconfirmed: أُدخل الإيصال إلى المخزون\nconfirmedPaidSafe: أُدخل إلى المخزون وخُصم {amount} من القاصة\nlinesLeft: أسطر لم تُحسم بعد: {count}\nnoLines: أضف أولًا سطرًا واحدًا على الأقل.\nreject: استبعاد\nrejectTitle: استبعاد هذا الإيصال؟\nrejectBody: لن يدخل أي شيء إلى المخزون. استخدم هذا الخيار لصورة ليست إيصال مورّد أو لإيصال سبق إدخاله.\nrejected: استُبعد الإيصال\nreadAgain: إعادة القراءة\nstale: توقفت القراءة عن الاستجابة. أعد القراءة أو استبعد الإيصال أو اكتب الأسطر من الصورة.\nnewReading: وصلت قراءة جديدة أثناء تعديلك.\nuseNewReading: استخدام القراءة الجديدة\nkeepMine: إبقاء تعديلاتي",
       "route": null
     },
     {
@@ -42526,7 +42782,7 @@
       "ref": "label:ws.receipts.review~3",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 3 of 4)",
-      "body": "title: Check a scanned receipt\ndated: Dated {date}\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock\nconfirmPay: Put into stock and pay\nconfirmOnlyPay: Save and pay\nconfirmed: Receipt put into stock\nconfirmedPaidSafe: In stock, and {amount} taken from the safe\nleft: Lines still to settle: {count}\nnoLines: Add at least one line first.\nreject: Set aside\nrejectTitle: Set this receipt aside?\nrejectBody: Nothing goes into stock. Use this for a photo that is not a supplier receipt, or one that was already entered.\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.",
+      "body": "title: Check a scanned receipt\ndated: Dated {date}\ntotal: These lines come to {drafted}.\ntotalOff: These lines come to {drafted}; the receipt says {printed}.\naddLine: Add a line\nconfirm: Put into stock\nconfirmPay: Put into stock and pay\nconfirmOnlyPay: Save and pay\nconfirmed: Receipt put into stock\nconfirmedPaidSafe: In stock, and {amount} taken from the safe\nlinesLeft: Lines still to settle: {count}\nnoLines: Add at least one line first.\nreject: Set aside\nrejectTitle: Set this receipt aside?\nrejectBody: Nothing goes into stock. Use this for a photo that is not a supplier receipt, or one that was already entered.\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.",
       "route": null
     },
     {
@@ -42542,7 +42798,7 @@
       "ref": "label:ws.receipts.review~4",
       "lang": "en",
       "title": "ws.receipts.review (packages/i18n/src/catalogs/ws/receipts.en.ts) (part 4 of 4)",
-      "body": "title: Check a scanned receipt\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading\nkeepMine: Keep my edits",
+      "body": "title: Check a scanned receipt\nrejected: Receipt set aside\nreadAgain: Read again\nstale: The reading stopped answering. Read again, set it aside, or type the lines from the photo.\nnewReading: A new reading arrived while you were editing.\nuseNewReading: Use the new reading",
       "route": null
     },
     {
@@ -43454,7 +43710,7 @@
       "ref": "label:ws.safe.costs",
       "lang": "ar",
       "title": "ws.safe.costs (packages/i18n/src/catalogs/ws/safe.ar.ts)",
-      "body": "title: أين ذهب المال\ntotal: {amount} هذا الشهر\nbyBank: منها {amount} بتحويل بنكي\nempty: لا مصاريف مسجّلة هذا الشهر.",
+      "body": "title: أين ذهب المال\ntotal: {amount} هذا الشهر\nbyDriver: {amount} من نقد السائقين\nbyBank: منها {amount} بتحويل بنكي\nempty: لا مصاريف مسجّلة هذا الشهر.",
       "route": null
     },
     {
@@ -43462,7 +43718,7 @@
       "ref": "label:ws.safe.costs",
       "lang": "en",
       "title": "ws.safe.costs (packages/i18n/src/catalogs/ws/safe.en.ts)",
-      "body": "title: Where the money went\ntotal: {amount} this month\nbyBank: {amount} by bank\nempty: No costs logged this month.",
+      "body": "title: Where the money went\ntotal: {amount} this month\nbyDriver: {amount} from drivers' cash\nbyBank: {amount} by bank\nempty: No costs logged this month.",
       "route": null
     },
     {
@@ -43499,34 +43755,82 @@
     },
     {
       "kind": "label",
+      "ref": "label:ws.safe.drivers",
+      "lang": "ar",
+      "title": "ws.safe.drivers (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 1 of 2)",
+      "body": "title: النقد مع السائقين\nheld: ومع السائقين أيضًا {amount}\nnone: لا يوجد سائقون في هذا الفرع. يمكن إضافة وظيفة السائق من صفحة الموظفين أولًا.\nowed: مستحق على النادي\nholds: معه الآن\ntoCheck: إيصالات بانتظار التدقيق: {amount}\nnotChecked: لم يُدقَّق بعد\nnoEntries: لا شيء بعد.\nreason: السبب، إن لم يتطابق المبلغ\ncorrected: صُحّح من {amount}\nvoided: أُلغي: {reason}\nactions.given: إعطاء نقد\nactions.handed_back: استرجاع\nactions.count: عدّ\nactions.history: السجل\ntitles.given: إعطاء نقد إلى {name}\ntitles.handed_back: استرجاع نقد من {name}\ntitles.count: عدّ النقد مع {name}\ntitles.history: {name}: كل الحركات\ndone.given: أُعطي {amount} إلى {name} وخرج من القاصة.\ndone.handed_back: استُرجع {amount} من {name} وعاد إلى القاصة.\ndone.count: تم العدّ. مع {name} الآن {amount}.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.safe.drivers",
+      "lang": "en",
+      "title": "ws.safe.drivers (packages/i18n/src/catalogs/ws/safe.en.ts) (part 1 of 2)",
+      "body": "title: Cash with drivers\nheld: Drivers hold another {amount}\nnone: No drivers at this branch. Give someone the driver job in Staff first.\nowed: the club owes them\nholds: Holds now\ntoCheck: {amount} in receipts to check\nnotChecked: Not checked yet\nnoEntries: Nothing yet.\nreason: Reason, if it does not match\ncorrected: corrected from {amount}\nvoided: Taken back: {reason}\nactions.given: Give cash\nactions.handed_back: Take back\nactions.count: Count\nactions.history: History\ntitles.given: Give cash to {name}\ntitles.handed_back: Take cash back from {name}\ntitles.count: Count the cash {name} holds\ntitles.history: {name}: every movement\ndone.given: Gave {amount} to {name}. It left the safe.\ndone.handed_back: Took {amount} back from {name}. It is in the safe.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.safe.drivers~2",
+      "lang": "ar",
+      "title": "ws.safe.drivers (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 2 of 2)",
+      "body": "title: النقد مع السائقين\ntitles.history: {name}: كل الحركات\ndone.given: أُعطي {amount} إلى {name} وخرج من القاصة.\ndone.handed_back: استُرجع {amount} من {name} وعاد إلى القاصة.\ndone.count: تم العدّ. مع {name} الآن {amount}.\nkinds.given: أُعطي من القاصة\nkinds.handed_back: أُعيد إلى القاصة\nkinds.delivery: توصيل دُفع نقدًا\nkinds.receipt: إيصال\nkinds.count: عدّ\nblock.amount: اكتب المبلغ أولًا.\nblock.safe: لا يوجد في القاصة هذا المبلغ.\nblock.holds: هذا أكثر مما معه.\nblock.reason: المبلغ لا يطابق. اكتب السبب.\nblock.noteLong: يجب ألّا تتجاوز الملاحظة 300 حرف.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.safe.drivers~2",
+      "lang": "en",
+      "title": "ws.safe.drivers (packages/i18n/src/catalogs/ws/safe.en.ts) (part 2 of 2)",
+      "body": "title: Cash with drivers\ntitles.history: {name}: every movement\ndone.given: Gave {amount} to {name}. It left the safe.\ndone.handed_back: Took {amount} back from {name}. It is in the safe.\ndone.count: Counted. {name} holds {amount}.\nkinds.given: Given from the safe\nkinds.handed_back: Handed back to the safe\nkinds.delivery: Delivery paid in cash\nkinds.receipt: Receipt\nkinds.count: Counted\nblock.amount: Type the amount first.\nblock.safe: The safe does not hold that much.\nblock.holds: That is more than they hold.\nblock.reason: It does not match. Say why.\nblock.noteLong: Keep the note under 300 characters.",
+      "route": null
+    },
+    {
+      "kind": "label",
       "ref": "label:ws.safe.ledger",
       "lang": "ar",
-      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 1 of 2)",
-      "body": "title: كل الحركات\nfilters.label: اعرض\nfilters.all: الكل\nfilters.payments: المدفوعات\nfilters.moves: النقل والعدّ\nemptyTitle: لا شيء مسجّل هذا الشهر\nemptyBody: ادفع مصروفًا أو انقل نقدًا وسيظهر هنا مع الرصيد بعده.\nbalanceAfter: الرصيد {amount}\ntoday: اليوم\nyesterday: أمس\ndayNet: الصافي {amount}\nby: بواسطة {name}\nhiddenPerson: أحد الموظفين\ndayClose: عند إغلاق اليوم\nkinds.paymentSafe: دُفع من القاصة\nkinds.paymentBank: دُفع بتحويل بنكي\nkinds.hand_in: وارد من {box}\nkinds.to_drawer: رصيد افتتاحي إلى {box}\nkinds.owner_in: أضاف المالك نقدًا\nkinds.owner_out: أخذ المالك نقدًا\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}",
+      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 1 of 3)",
+      "body": "title: كل الحركات\nfilters.label: اعرض\nfilters.all: الكل\nfilters.payments: المدفوعات\nfilters.moves: النقل والعدّ\nemptyTitle: لا شيء مسجّل هذا الشهر\nemptyBody: ادفع مصروفًا أو انقل نقدًا وسيظهر هنا مع الرصيد بعده.\nbalanceAfter: الرصيد {amount}\ntoday: اليوم\nyesterday: أمس\ndayNet: الصافي {amount}\nby: بواسطة {name}\nhiddenPerson: أحد الموظفين\ndayClose: عند إغلاق اليوم\nkinds.paymentSafe: دُفع من القاصة\nkinds.paymentBank: دُفع بتحويل بنكي\nkinds.paymentDriver: دُفع من نقد السائق\nkinds.driver_out: أُعطي إلى {name}\nkinds.driver_in: أعاده {name}\nkinds.hand_in: وارد من {box}\nkinds.to_drawer: رصيد افتتاحي إلى {box}\nkinds.owner_in: أضاف المالك نقدًا\nkinds.owner_out: أخذ المالك نقدًا\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.safe.ledger",
       "lang": "en",
-      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 1 of 2)",
-      "body": "title: Every movement\nfilters.label: Show\nfilters.all: All\nfilters.payments: Payments\nfilters.moves: Moves and counts\nemptyTitle: Nothing logged this month\nemptyBody: Pay a cost or move cash and it shows here, with the balance after it.\nbalanceAfter: Balance {amount}\ntoday: Today\nyesterday: Yesterday\ndayNet: Net {amount}\nby: by {name}\nhiddenPerson: A staff member\ndayClose: at day close\nkinds.paymentSafe: Paid from the safe\nkinds.paymentBank: Paid by bank\nkinds.hand_in: In from the {box}\nkinds.to_drawer: Float out to the {box}\nkinds.owner_in: The owner put cash in\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk",
+      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 1 of 3)",
+      "body": "title: Every movement\nfilters.label: Show\nfilters.all: All\nfilters.payments: Payments\nfilters.moves: Moves and counts\nemptyTitle: Nothing logged this month\nemptyBody: Pay a cost or move cash and it shows here, with the balance after it.\nbalanceAfter: Balance {amount}\ntoday: Today\nyesterday: Yesterday\ndayNet: Net {amount}\nby: by {name}\nhiddenPerson: A staff member\ndayClose: at day close\nkinds.paymentSafe: Paid from the safe\nkinds.paymentBank: Paid by bank\nkinds.paymentDriver: Paid from a driver's cash\nkinds.driver_out: Given to {name}\nkinds.driver_in: Handed back by {name}\nkinds.hand_in: In from the {box}\nkinds.to_drawer: Float out to the {box}\nkinds.owner_in: The owner put cash in\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.safe.ledger~2",
       "lang": "ar",
-      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 2 of 2)",
-      "body": "title: كل الحركات\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}\nlinkedHint: ألغِه من صفحة {page} وستتبعه القاصة.\npages.wage: الرواتب\npages.wage_advance: الرواتب\npages.coach_pay: أجور المدرّبين\npages.receipt: استلام البضائع، الإيصالات المنجزة\nvoid.action: إلغاء القيد\nvoid.actionFor: إلغاء {what}\nvoid.title: إلغاء هذا القيد؟\nvoid.body: يبقى في القائمة مشطوبًا، ولا يُحسب بعد الآن في الرصيد.\nvoid.reason: السبب\nvoid.reasonPlaceholder: مثلًا: سُجّل مرتين\nvoid.confirm: ألغِ القيد\nvoid.keep: أبقِه\nvoid.done: أُلغي القيد.",
+      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 2 of 3)",
+      "body": "title: كل الحركات\nkinds.to_drawer: رصيد افتتاحي إلى {box}\nkinds.owner_in: أضاف المالك نقدًا\nkinds.owner_out: أخذ المالك نقدًا\nkinds.bank_in: سُحب من البنك\nkinds.bank_out: أُودع في البنك\nkinds.count: عُدّت: {amount}\nboxes.cafe: كاشير الكافيه\nboxes.desk: مكتب الملاعب\nboxes.shop: متجر تتش\nvoided: ألغاه {name}: {reason}\nlinkedHint: ألغِه من صفحة {page} وستتبعه القاصة.\npages.wage: الرواتب\npages.wage_advance: الرواتب\npages.coach_pay: أجور المدرّبين\npages.receipt: استلام البضائع، الإيصالات المنجزة\npages.driver: القاصة، النقد مع السائقين\nvoid.action: إلغاء القيد\nvoid.actionFor: إلغاء {what}\nvoid.title: إلغاء هذا القيد؟\nvoid.body: يبقى في القائمة مشطوبًا، ولا يُحسب بعد الآن في الرصيد.\nvoid.reason: السبب\nvoid.reasonPlaceholder: مثلًا: سُجّل مرتين\nvoid.confirm: ألغِ القيد\nvoid.keep: أبقِه",
       "route": null
     },
     {
       "kind": "label",
       "ref": "label:ws.safe.ledger~2",
       "lang": "en",
-      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 2 of 2)",
-      "body": "title: Every movement\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk\nboxes.shop: shop desk\nvoided: Taken back by {name}: {reason}\nlinkedHint: Undo it on the {page} page and the safe follows.\npages.wage: Wages\npages.wage_advance: Wages\npages.coach_pay: Coach pay\npages.receipt: Goods in, Done receipts\nvoid.action: Take back\nvoid.actionFor: Take back {what}\nvoid.title: Take back this entry?\nvoid.body: It stays in the list, crossed out, and stops counting toward the balance.\nvoid.reason: Why\nvoid.reasonPlaceholder: For example: logged twice\nvoid.confirm: Take back\nvoid.keep: Keep it\nvoid.done: Taken back.",
+      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 2 of 3)",
+      "body": "title: Every movement\nkinds.hand_in: In from the {box}\nkinds.to_drawer: Float out to the {box}\nkinds.owner_in: The owner put cash in\nkinds.owner_out: The owner took cash out\nkinds.bank_in: Taken from the bank\nkinds.bank_out: Paid into the bank\nkinds.count: Counted {amount}\nboxes.cafe: café cashier\nboxes.desk: court desk\nboxes.shop: shop desk\nvoided: Taken back by {name}: {reason}\nlinkedHint: Undo it on the {page} page and the safe follows.\npages.wage: Wages\npages.wage_advance: Wages\npages.coach_pay: Coach pay\npages.receipt: Goods in, Done receipts\npages.driver: Safe, Cash with drivers\nvoid.action: Take back\nvoid.actionFor: Take back {what}\nvoid.title: Take back this entry?\nvoid.body: It stays in the list, crossed out, and stops counting toward the balance.\nvoid.reason: Why",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.safe.ledger~3",
+      "lang": "ar",
+      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.ar.ts) (part 3 of 3)",
+      "body": "title: كل الحركات\nvoid.title: إلغاء هذا القيد؟\nvoid.body: يبقى في القائمة مشطوبًا، ولا يُحسب بعد الآن في الرصيد.\nvoid.reason: السبب\nvoid.reasonPlaceholder: مثلًا: سُجّل مرتين\nvoid.confirm: ألغِ القيد\nvoid.keep: أبقِه\nvoid.done: أُلغي القيد.",
+      "route": null
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.safe.ledger~3",
+      "lang": "en",
+      "title": "ws.safe.ledger (packages/i18n/src/catalogs/ws/safe.en.ts) (part 3 of 3)",
+      "body": "title: Every movement\nvoid.action: Take back\nvoid.actionFor: Take back {what}\nvoid.title: Take back this entry?\nvoid.body: It stays in the list, crossed out, and stops counting toward the balance.\nvoid.reason: Why\nvoid.reasonPlaceholder: For example: logged twice\nvoid.confirm: Take back\nvoid.keep: Keep it\nvoid.done: Taken back.",
       "route": null
     },
     {
@@ -46735,6 +47039,14 @@
       "lang": "en",
       "title": "cron job tp_degraded_sweep",
       "body": "Runs select app.sweep_degraded_periods();. Schedules seen in migrations, latest last: '* * * * *' (0021), '*/2 * * * *' (0450). cron.schedule upserts by job name, so the latest definition that pg_cron accepts is live.",
+      "route": null
+    },
+    {
+      "kind": "system",
+      "ref": "system:cron:tp_delivery_purge",
+      "lang": "en",
+      "title": "cron job tp_delivery_purge",
+      "body": "Runs select app.delivery_purge_due();. Schedules seen in migrations, latest last: '20 2 * * *' (0479). cron.schedule upserts by job name, so the latest definition that pg_cron accepts is live.",
       "route": null
     },
     {

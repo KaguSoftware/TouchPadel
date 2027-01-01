@@ -114,6 +114,7 @@ export const safeEn = {
   costs: {
     title: 'Where the money went',
     total: '{amount} this month',
+    byDriver: '{amount} from drivers\' cash',
     byBank: '{amount} by bank',
     empty: 'No costs logged this month.',
   },
@@ -137,6 +138,9 @@ export const safeEn = {
     kinds: {
       paymentSafe: 'Paid from the safe',
       paymentBank: 'Paid by bank',
+      paymentDriver: 'Paid from a driver\'s cash',
+      driver_out: 'Given to {name}',
+      driver_in: 'Handed back by {name}',
       hand_in: 'In from the {box}',
       to_drawer: 'Float out to the {box}',
       owner_in: 'The owner put cash in',
@@ -157,6 +161,7 @@ export const safeEn = {
       wage_advance: 'Wages',
       coach_pay: 'Coach pay',
       receipt: 'Goods in, Done receipts',
+      driver: 'Safe, Cash with drivers',
     },
     void: {
       action: 'Take back',
@@ -168,6 +173,31 @@ export const safeEn = {
       confirm: 'Take back',
       keep: 'Keep it',
       done: 'Taken back.',
+    },
+  },
+  // Cash drivers hold (0478): DriversPanel.tsx.
+  drivers: {
+    title: 'Cash with drivers',
+    held: 'Drivers hold another {amount}',
+    none: 'No drivers at this branch. Give someone the driver job in Staff first.',
+    owed: 'the club owes them',
+    holds: 'Holds now',
+    toCheck: '{amount} in receipts to check',
+    notChecked: 'Not checked yet',
+    noEntries: 'Nothing yet.',
+    reason: 'Reason, if it does not match',
+    corrected: 'corrected from {amount}',
+    voided: 'Taken back: {reason}',
+    actions: { given: 'Give cash', handed_back: 'Take back', count: 'Count', history: 'History' },
+    titles: { given: 'Give cash to {name}', handed_back: 'Take cash back from {name}', count: 'Count the cash {name} holds', history: '{name}: every movement' },
+    done: { given: 'Gave {amount} to {name}. It left the safe.', handed_back: 'Took {amount} back from {name}. It is in the safe.', count: 'Counted. {name} holds {amount}.' },
+    kinds: { given: 'Given from the safe', handed_back: 'Handed back to the safe', delivery: 'Delivery paid in cash', receipt: 'Receipt', count: 'Counted' },
+    block: {
+      amount: 'Type the amount first.',
+      safe: 'The safe does not hold that much.',
+      holds: 'That is more than they hold.',
+      reason: 'It does not match. Say why.',
+      noteLong: 'Keep the note under 300 characters.',
     },
   },
   month: {

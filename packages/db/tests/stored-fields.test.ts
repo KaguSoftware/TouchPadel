@@ -787,6 +787,17 @@ const UNLINKED_PERSONAL: Record<string, Record<string, Field>> = {
     review_note: { category: 'User content', why: 'the manager’s note on an incident report', onDelete: 'purge' },
     purge_after: n, text_purged_at: n, photos_purged_at: n,
   },
+  // 0479 (customer_deliveries): where a driver takes an order, as the till
+  // typed it; app.delivery_purge_due empties it 90 days after the order.
+  customer_deliveries: {
+    id: n, venue_id: n, tab_id: n, driver_id: n,
+    customer_name: { category: 'Name', why: 'who a delivery is for', onDelete: 'purge' },
+    phone: { category: 'Phone number', why: 'for the driver to call about a delivery', onDelete: 'purge' },
+    address: { category: 'Other personal info', why: 'where a delivery goes', onDelete: 'purge' },
+    note: { category: 'User content', why: 'the till’s note to the driver about a delivery', onDelete: 'purge' },
+    created_at: n, created_by: n, notified_at: n, on_the_way_at: n, on_the_way_by: n,
+    delivered_at: n, delivered_by: n, purged_at: n,
+  },
 };
 
 const CONTAINER = process.env.SUPABASE_DB_CONTAINER ?? 'supabase_db_touchpadel';
@@ -1288,6 +1299,26 @@ describe.skipIf(!up)('SEC-20 stored-field allowlist', () => {
     expect(GUEST_DATA.coaches?.profile_id).toEqual(n);
   });
 
+  it.skipIf(!docker)('a delivery’s customer goes 90 days after the order, and not before (0479)', () => {
+    const raw = psql(`
+      begin;
+      create temp table d on commit drop as
+        select n as days, gen_random_uuid() as day, gen_random_uuid() as tab, gen_random_uuid() as id from unnest(array[89, 91]) n;
+      insert into day_sessions (id, business_date, opened_by, opening_float_iqd, venue_id, status, closed_at)
+      select day, date '3000-01-01' + (random() * 300000)::int, '${SEED_STAFF_IDS.owner}', 0, '${VENUE_A_ID}', 'closed', now() from d;
+      insert into tabs (id, venue_id, day_session_id, label, kind, status) select tab, '${VENUE_A_ID}', day, 'SEC20', 'cafe', 'void' from d;
+      insert into customer_deliveries (id, venue_id, tab_id, driver_id, customer_name, phone, address, note, created_by, created_at)
+      select id, '${VENUE_A_ID}', tab, '${SEED_STAFF_IDS.manager}', 'SEC20', '07700000000', 'SEC20 street', 'SEC20 note',
+             '${SEED_STAFF_IDS.cashier}', now() - make_interval(days => days) from d;
+      select app.delivery_purge_due();
+      select json_object_agg(d.days, json_build_array(c.customer_name, c.phone, c.address, c.note)) from customer_deliveries c join d using (id);
+      rollback;`);
+    expect(JSON.parse(raw.split('\n').pop()!)).toEqual({
+      89: ['SEC20', '07700000000', 'SEC20 street', 'SEC20 note'],
+      91: [null, null, null, null],
+    });
+  });
+
   it.skipIf(!docker)('the purge empties every UNLINKED_PERSONAL column declared purge', () => {
     // One rolled-back transaction: a report past its date, the text purge the
     // cron runs, and the photo pair the protocol-action tick calls.
@@ -1346,7 +1377,8 @@ describe.skipIf(!up)('SEC-20 stored-field allowlist', () => {
     lines.push('  Every "scrub"/"row" field above is proved erased by the test above this one.');
     lines.push('  "keep" is deliberate retention — the venue’s takings, not the guest’s identity.');
     lines.push('  "purge" is retention: staff-typed records with no guest link, emptied after a year');
-    lines.push('            (incident reports: app.incident_purge_due and the protocol-action tick).');
+    lines.push('            (incident reports: app.incident_purge_due and the protocol-action tick;');
+    lines.push('            deliveries: app.delivery_purge_due, 90 days after the order).');
     lines.push('  "empty" sets a NOT NULL text or list to empty on deletion (a coach’s bio and time-off');
     lines.push('            reasons, a guest’s friend names); a coach’s pay is the venue’s accounts and is kept.');
     console.log(lines.join('\n'));

@@ -79,6 +79,8 @@ import { UnsentLinesGuard } from './UnsentLinesGuard';
 import { chargeToBookingShown, payPressTarget } from './payGuards';
 import { canReadBookings, orderDelivery, tabDetailQuery, tabAnchorLabel, tabHasWebOrder, type OrderDelivery, type TabLineRow } from './tillData';
 import { DeliveryDialog } from './DeliveryDialog';
+import { DELIVERIES_QUERY, DK, canDeliver } from './deliveries';
+import { DeliveryInfo } from './DeliveriesPanel';
 import { actionButton, actionGrid, kvRow, muted, numeric, sectionTitle } from './tillStyles';
 import { DRAWER_REASONS } from './drawerReasons';
 import { useTillShiftOptional } from '../tillShift/shiftContext';
@@ -206,6 +208,10 @@ export function TabDetailPanel({
 
   const tabQ = useQuery(tabDetailQuery(tabId));
 
+  // 0479: a counter bill that goes to an address, and who takes it there.
+  const deliveriesQ = useQuery({ ...DELIVERIES_QUERY, enabled: canDeliver(staff) && !tabId.startsWith(LOCAL_TAB_PREFIX) });
+  const customerDelivery = deliveriesQ.data?.find((d) => d.tab_id === tabId);
+
   const taxCtx = useTaxContext();
 
   const tab = tabQ.data;
@@ -321,6 +327,7 @@ export function TabDetailPanel({
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ['tab', tabId] });
     void queryClient.invalidateQueries({ queryKey: ['tabs'] });
+    void queryClient.invalidateQueries({ queryKey: DK.today });
   }
   const close = () => setOverlay({ kind: 'none' });
 
@@ -357,9 +364,9 @@ export function TabDetailPanel({
         if (printsByItself()) void printPaid(method, amountIqd ?? due, false);
         if (outcome.result.status === 'settled') {
           // 0456: paid first, then the till asks where it goes: a table (which
-          // stays busy until marked empty), pickup or takeaway.
+          // stays busy until marked empty), pickup or takeaway. A delivery's address is already known.
           const last = [...liveOrders].filter((o) => ['sent', 'preparing', 'ready'].includes(o.status)).sort((a, b) => b.placed_at.localeCompare(a.placed_at))[0];
-          if (last) setDeliveryOrderId(last.id);
+          if (last && !customerDelivery) setDeliveryOrderId(last.id);
           return 'settled';
         }
         return 'partial';
@@ -405,6 +412,7 @@ export function TabDetailPanel({
           orders: paidTab.orders,
           totals: computeTabTotals(paidTab, taxCtx, fresh?.status === 'settled' ? fresh.court_iqd : court),
           courtLabel,
+          delivery: customerDelivery,
           payments: paidTab.payments,
           taxInclusive: Boolean(taxCtx?.taxInclusive),
           note: queued ? tr('ws.kit.print.waitingSync') : undefined,
@@ -643,6 +651,7 @@ export function TabDetailPanel({
 
       {/* ---- zone 2: everything that grows ---- */}
       <div style={{ flex: 1, minBlockSize: 0, overflowY: 'auto', display: 'grid', gap: 'var(--tp-sp-3)', alignContent: 'start', paddingBlock: 'var(--tp-sp-3)' }}>
+        {customerDelivery && <DeliveryInfo delivery={customerDelivery} />}
         {/* ---- lines (sent = not editable, void = waste) ---- */}
         <div style={{ display: 'grid', gap: 'var(--tp-sp-1)' }}>
           <h3 style={sectionTitle}>{tr('ws.cashier.detail.linesTitle')}</h3>
@@ -655,7 +664,7 @@ export function TabDetailPanel({
             {/* 0352: how this order reaches the guest, changeable while it is live. */}
             <OrderDeliveryRow
               delivery={orderDelivery(o, tab, tr('op.till.table'), (c) => pickName(locale, c), tr('op.till.court'))}
-              editable={['sent', 'preparing', 'ready'].includes(o.status)}
+              editable={!customerDelivery && ['sent', 'preparing', 'ready'].includes(o.status)}
               onEdit={() => setDeliveryOrderId(o.id)}
             />
             {o.note && (
@@ -1059,6 +1068,7 @@ export function TabDetailPanel({
           orders={tab.orders}
           totals={totals}
           courtLabel={courtLabel}
+          delivery={customerDelivery}
           payments={tab.payments}
           taxInclusive={Boolean(taxCtx?.taxInclusive)}
           onClose={close}
@@ -1222,10 +1232,12 @@ function OrderDeliveryRow({ delivery, editable, onEdit }: { delivery: OrderDeliv
       }}
     >
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--tp-sp-1)', minInlineSize: 0, ...(waiting ? {} : muted) }}>
-        <Icon name={delivery.kind === 'pickup' ? 'package' : 'arrowEnd'} size={13} />
+        <Icon name={delivery.kind === 'pickup' || delivery.kind === 'takeaway' ? 'package' : 'arrowEnd'} size={13} />
         <bdi style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {delivery.kind === 'pickup'
             ? tr('ws.cashier.till.basket.pickup')
+            : delivery.kind === 'takeaway'
+              ? tr('ws.cashier.till.basket.takeaway')
             : delivery.kind === 'deliver'
               ? tr('ws.cashier.till.basket.deliverTo', { spot: delivery.spot })
               : tr('ws.cashier.delivery.rowNoSpot')}
