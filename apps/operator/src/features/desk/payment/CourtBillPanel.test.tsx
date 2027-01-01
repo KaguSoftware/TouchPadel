@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,9 +14,14 @@ import type { BookingBill, BookingBillMatch, LiveTab } from './deskPaymentLogic'
 
 let role = 'court_desk';
 
+const printer = vi.hoisted(() => ({ electron: false, print: vi.fn() }));
+vi.mock('../../../ipc/bridge', async (orig) => {
+  const real = await orig<{ touch: object }>();
+  return { ...real, touch: { ...real.touch, print: (job: unknown) => printer.print(job) } };
+});
 vi.mock('../../../lib/mutate', () => ({
+  isElectron: () => printer.electron,
   mutate: vi.fn(async () => ({ queued: false, localId: '', idempotencyKey: '', result: { tab_id: 't-new', change_iqd: null, status: 'settled' } })),
-  isElectron: () => false,
 }));
 vi.mock('../../../lib/appRpc', () => ({
   AppRpcError: class AppRpcError extends Error {
@@ -378,5 +383,44 @@ describe('CourtBillView — printed receipt (F-30)', () => {
     cleanup();
     view(bill({ live_tab: tab() }));
     expect(screen.getByTestId('court-receipt-print').textContent).toContain('Print receipt');
+  });
+});
+
+describe('CourtBillView — receipts after a payment', () => {
+  const printed = () => printer.print.mock.calls.map(([job]) => (job as { data: { html: string } }).data.html);
+  const payCard = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Card' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Record payment' }));
+  };
+  beforeEach(() => {
+    printer.electron = true;
+    printer.print.mockReset();
+    printer.print.mockResolvedValue({ ok: true });
+  });
+  afterEach(() => {
+    printer.electron = false;
+  });
+
+  it('prints the customer copy and the venue copy of the bill as the server now has it', async () => {
+    const paid = bill({
+      court_remaining_iqd: 0,
+      settled_tabs: [{ tab_id: 't1', settled_at: '2099-09-03T18:00:00Z', court_iqd: 30000, total_iqd: 45000, refunds_iqd: 0, payments: [{ id: 'p', method: 'card', amount_iqd: 45000, tendered_iqd: null, change_iqd: null, created_at: '2099-09-03T18:00:00Z', recorded_by_name: null }] }],
+    });
+    view(bill({ live_tab: tab() }), vi.fn(async () => ({ data: paid, isError: false }) as never));
+    await payCard();
+    await waitFor(() => expect(printer.print).toHaveBeenCalledTimes(2));
+    expect(printed()[0]).toContain('Customer copy');
+    expect(printed()[1]).toContain('Venue copy');
+    expect(printed()[1]).toContain('Paid by card');
+    expect(printed()[1]).not.toContain('Payment saved on this station');
+  });
+
+  it('a payment still on the queue prints as paid, and says it waits', async () => {
+    vi.mocked(mutate).mockResolvedValueOnce({ queued: true, localId: 'L9', idempotencyKey: 'k', result: null } as never);
+    view(bill({ live_tab: tab({ id: 't-queued' }) }));
+    await payCard();
+    await waitFor(() => expect(printer.print).toHaveBeenCalledTimes(2));
+    expect(printed()[0]).toContain('Payment saved on this station');
+    expect(printed()[0]).toContain('−45,000');
   });
 });

@@ -264,5 +264,8 @@ export const kitAr: DeepMessages<typeof kitEn> = {
     failed: 'لم يُطبع الإيصال. تأكد أن الطابعة تعمل وفيها ورق وموصولة، ثم اطبع مرة أخرى.',
     again: 'اطبع مرة أخرى',
     otherPrinter: 'استخدام طابعة أخرى',
+    customerCopy: 'نسخة العميل',
+    venueCopy: 'نسخة المكان',
+    waitingSync: 'حُفظت الدفعة على هذا الجهاز. تُؤكَّد عند عودة الاتصال.',
   },
 };

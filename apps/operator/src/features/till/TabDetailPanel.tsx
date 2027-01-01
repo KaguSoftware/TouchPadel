@@ -68,7 +68,9 @@ import { Icon } from '../../components/icons';
 import { holdQueuedSettle, holdQueuedWrite, useQueuedSettleHeld, useQueuedWrites } from '../desk/payment/queuedSettles';
 import { computeTabTotals, discountBreakdown, liveLines } from './tabTotals';
 import { useTaxContext } from './useTaxContext';
-import { BillView } from './BillView';
+import { BillView, billReceiptHtml } from './BillView';
+import { PrintStatus, usePrint, useReceiptCopies } from '../../components/PrintStatus';
+import { printsByItself } from '../../lib/print';
 import { MergeTabsDialog, OverridePriceDialog, RefundDialog } from './ManagerActions';
 import { SplitBillDialog } from './SplitBillDialog';
 import { ChargeToBookingDialog } from './ChargeToBookingDialog';
@@ -127,7 +129,10 @@ export function TabDetailPanel({
   /** The tab was merged into / replaced by another one — select that instead. */
   onSwitchTab: (id: string) => void;
 }) {
-  const { tr, locale } = useLocale();
+  const { tr, locale, dir } = useLocale();
+  const receipts = usePrint('till_bill', () => null, 'document', useReceiptCopies());
+  /** The tab whose receipts the status below is about. */
+  const [receiptTab, setReceiptTab] = useState<string | null>(null);
   const can = usePermissions();
   const { staff } = useAuth();
   const tillShift = useTillShiftOptional();
@@ -349,6 +354,7 @@ export function TabDetailPanel({
         // The change shown is the SERVER's figure.
         setLastChange(outcome.result.change_iqd ?? null);
         refresh();
+        if (printsByItself()) void printPaid(method, amountIqd ?? due, false);
         if (outcome.result.status === 'settled') {
           // 0456: paid first, then the till asks where it goes: a table (which
           // stays busy until marked empty), pickup or takeaway.
@@ -364,6 +370,7 @@ export function TabDetailPanel({
       pendingSettles.add(outcome.localId, outcome.localId);
       holdQueuedSettle(tabId, outcome.localId);
       refresh();
+      if (printsByItself()) void printPaid(method, amountIqd ?? due, true);
       return 'queued';
     } catch (e) {
       if (e instanceof AppRpcError && (e.code === 'TOTAL_CHANGED' || e.code === 'INVALID_AMOUNT')) {
@@ -377,6 +384,35 @@ export function TabDetailPanel({
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * The customer's and the venue's receipt, by themselves, after every payment.
+   * They read the tab again, so the paper carries the server's figures; with no
+   * answer (or a payment still on the queue) they print what this screen knows
+   * with the payment added.
+   */
+  async function printPaid(method: PaymentMethod, paidIqd: number, queued: boolean) {
+    if (!tab) return;
+    setReceiptTab(tabId);
+    const fresh = queued ? null : await queryClient.fetchQuery({ ...tabDetailQuery(tabId), staleTime: 0 }).catch(() => null);
+    const paidTab = fresh ?? { ...tab, payments: [...tab.payments, { id: 'just-paid', method, amount_iqd: paidIqd }] };
+    await receipts.print((copy) =>
+      billReceiptHtml(
+        {
+          venueName: tr('common.appName'),
+          heading: label,
+          orders: paidTab.orders,
+          totals: computeTabTotals(paidTab, taxCtx, fresh?.status === 'settled' ? fresh.court_iqd : court),
+          courtLabel,
+          payments: paidTab.payments,
+          taxInclusive: Boolean(taxCtx?.taxInclusive),
+          note: queued ? tr('ws.kit.print.waitingSync') : undefined,
+        },
+        { tr, locale, dir },
+        copy,
+      ),
+    );
   }
 
   async function recordDrawerOpen(reasonCode: string) {
@@ -792,6 +828,7 @@ export function TabDetailPanel({
           </div>
         )}
         {settled && <MessagePresenter tone="success" message={tr('op.till.paidInFull')} />}
+        {receiptTab === tabId && <PrintStatus printer={receipts} />}
         {drawerNoted && <MessagePresenter tone="success" icon="drawer" message={tr('op.till.drawerNoted')} />}
         <ErrorText error={actionError} />
       </div>

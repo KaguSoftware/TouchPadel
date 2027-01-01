@@ -47,6 +47,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { formatDateTime, formatIQD, formatNumber, formatTime, VENUE_TZ, type MessageKey } from '@touch/i18n';
 import { mutate } from '../../../lib/mutate';
+import { printsByItself } from '../../../lib/print';
 import { AppRpcError } from '../../../lib/appRpc';
 import { QK } from '../../../lib/queryKeys';
 import { resultErrorCode } from '../../../lib/queueResults';
@@ -59,7 +60,8 @@ import { Button, ErrorText, Modal } from '../../../components/ui';
 import { MessagePresenter, Money, Panel, StatusBadge, ViewMore, useListCap, type Tone } from '../../../components/kit';
 import { PaymentPane } from '../../till/PaymentPane';
 import { AddCafeBillDialog } from './AddCafeBillDialog';
-import { CourtReceiptPrint } from './CourtReceiptPrint';
+import { CourtReceiptPrint, useCourtReceipt } from './CourtReceiptPrint';
+import { withQueuedPayment } from './courtReceipt';
 import { MemberAttach } from '../../loyalty/MemberAttach';
 import { useCourtReward, useMemberBenefits } from '../../loyalty/useLoyalty';
 import {
@@ -139,6 +141,7 @@ export function CourtBillView({
   const allowed = permissionsFor(staff).takeCourtPayment;
   const canOpenTill = canAccess(staff, '/till');
 
+  const receipt = useCourtReceipt(tz);
   const [paying, setPaying] = useState<Method | null>(null);
   // What the last settle did, kept on screen until the clerk chooses where to
   // go next. A toast could not carry those two choices — toast.ok() takes a
@@ -234,6 +237,7 @@ export function CourtBillView({
       if (out.queued) holdQueuedSettle(tab.id, out.localId);
       setSettled({ changeIqd: out.result?.change_iqd ?? 0, queued: out.queued === true });
       invalidate();
+      if (printsByItself()) void printPaid(out.queued === true, amountIqd ?? tab.due_iqd);
     } catch (e) {
       setError(e);
       // The bill moved under the clerk: show the new figure in the same pane.
@@ -241,6 +245,15 @@ export function CourtBillView({
     } finally {
       setBusy(false);
     }
+  }
+
+  /** The customer's and the venue's receipt, as soon as the payment is in. */
+  async function printPaid(queued: boolean, paidIqd: number) {
+    if (queued) return receipt.printBill(withQueuedPayment(bill, paidIqd), tr('ws.kit.print.waitingSync'));
+    const read = await onRefetch().catch(() => null);
+    const fresh = (read as { data?: BookingBill; isError?: boolean } | null) ?? null;
+    // Paid but not re-read: what this screen knows, with the payment on it.
+    return receipt.printBill(fresh?.data && !fresh.isError ? fresh.data : withQueuedPayment(bill, paidIqd));
   }
 
   async function closeBill() {
@@ -506,7 +519,7 @@ export function CourtBillView({
         )}
 
         {/* F-30: the desk prints its own receipt, with Print again. */}
-        <CourtReceiptPrint bill={bill} tz={tz} />
+        <CourtReceiptPrint bill={bill} receipt={receipt} />
 
         {history.length > 0 && (
           <section>

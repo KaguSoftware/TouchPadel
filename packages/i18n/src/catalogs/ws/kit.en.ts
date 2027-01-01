@@ -295,5 +295,8 @@ export const kitEn = {
     failed: 'The receipt did not print. Check the printer is on, has paper and is connected, then print again.',
     again: 'Print again',
     otherPrinter: 'Use another printer',
+    customerCopy: 'Customer copy',
+    venueCopy: 'Venue copy',
+    waitingSync: 'Payment saved on this station. It is confirmed when the connection is back.',
   },
 } as const;

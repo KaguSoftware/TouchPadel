@@ -1,5 +1,5 @@
 {
-  "generated_from": "588abbd6b99b075e1b3a7b46a401e10ffc61f89e",
+  "generated_from": "c6bf353737bbe4d87d6fe0edd6d15f21f03262e5",
   "chunks": [
     {
       "kind": "page",
@@ -33902,7 +33902,7 @@
       "ref": "label:ws.kit.print",
       "lang": "ar",
       "title": "ws.kit.print (packages/i18n/src/catalogs/ws/kit.ar.ts)",
-      "body": "printed: أُرسل إلى الطابعة.\nprinting: جارٍ الطباعة…\nnoPrinter: لم يُطبع الإيصال: لا توجد طابعة إيصالات مضبوطة على هذا الجهاز. اطلب من المدير ضبطها، أو استخدم طابعة أخرى.\nfailed: لم يُطبع الإيصال. تأكد أن الطابعة تعمل وفيها ورق وموصولة، ثم اطبع مرة أخرى.\nagain: اطبع مرة أخرى\notherPrinter: استخدام طابعة أخرى",
+      "body": "printed: أُرسل إلى الطابعة.\nprinting: جارٍ الطباعة…\nnoPrinter: لم يُطبع الإيصال: لا توجد طابعة إيصالات مضبوطة على هذا الجهاز. اطلب من المدير ضبطها، أو استخدم طابعة أخرى.\nfailed: لم يُطبع الإيصال. تأكد أن الطابعة تعمل وفيها ورق وموصولة، ثم اطبع مرة أخرى.\nagain: اطبع مرة أخرى\notherPrinter: استخدام طابعة أخرى\ncustomerCopy: نسخة العميل\nvenueCopy: نسخة المكان\nwaitingSync: حُفظت الدفعة على هذا الجهاز. تُؤكَّد عند عودة الاتصال.",
       "route": null
     },
     {
@@ -33910,7 +33910,7 @@
       "ref": "label:ws.kit.print",
       "lang": "en",
       "title": "ws.kit.print (packages/i18n/src/catalogs/ws/kit.en.ts)",
-      "body": "printed: Sent to the printer.\nprinting: Printing…\nnoPrinter: The receipt did not print: no receipt printer is set up on this station. Ask a manager to set one up, or use another printer.\nfailed: The receipt did not print. Check the printer is on, has paper and is connected, then print again.\nagain: Print again\notherPrinter: Use another printer",
+      "body": "printed: Sent to the printer.\nprinting: Printing…\nnoPrinter: The receipt did not print: no receipt printer is set up on this station. Ask a manager to set one up, or use another printer.\nfailed: The receipt did not print. Check the printer is on, has paper and is connected, then print again.\nagain: Print again\notherPrinter: Use another printer\ncustomerCopy: Customer copy\nvenueCopy: Venue copy\nwaitingSync: Payment saved on this station. It is confirmed when the connection is back.",
       "route": null
     },
     {

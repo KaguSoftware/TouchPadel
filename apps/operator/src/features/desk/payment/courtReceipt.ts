@@ -45,6 +45,13 @@ export function hasCourtReceipt(bill: BookingBill): boolean {
   return bill.live_tab !== null || bill.settled_tabs.some((t) => t.payments.length > 0) || (bill.online_paid_iqd ?? 0) > 0;
 }
 
+/** The bill as it stands once a payment still on the station's queue lands. */
+export function withQueuedPayment(bill: BookingBill, amountIqd: number): BookingBill {
+  const tab = bill.live_tab;
+  if (!tab) return bill;
+  return { ...bill, live_tab: { ...tab, paid_iqd: tab.paid_iqd + amountIqd, due_iqd: Math.max(tab.due_iqd - amountIqd, 0) } };
+}
+
 export function courtReceiptLines(bill: BookingBill): ReceiptLine[] {
   const out: ReceiptLine[] = [];
   const online = bill.online_paid_iqd ?? 0;
