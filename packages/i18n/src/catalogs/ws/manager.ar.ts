@@ -279,7 +279,7 @@ export const managerAr: DeepMessages<typeof managerEn> = {
       noCount: 'أدخل النقد المعدود أولًا.',
     },
     confirmTitle: 'إغلاق يوم العمل {date}؟',
-    confirmBody: 'النقد المعدود: {cash}. جهاز البطاقة: {card}. لا يمكن التراجع عن هذا، ولن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي.',
+    confirmBody: 'النقد المعدود: {cash}. جهاز البطاقة: {card}. لن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي. لا يتراجع عن هذا إلا المدير برقمه السري.',
     notEntered: 'لم يُدخل',
     closeStep: {
       holds: 'يمنع الإغلاق',
@@ -372,6 +372,19 @@ export const managerAr: DeepMessages<typeof managerEn> = {
     openingFloatInput: 'الرصيد الافتتاحي في الدرج (د.ع)',
     openDayBtn: 'فتح اليوم',
     lastClose: 'آخر إغلاق',
+    // 0468: today's day is closed already, and putting it back to open.
+    reopen: {
+      closedMessage: 'يوم العمل {date} مُغلق. يمكن فتح اليوم التالي ابتداءً من {time}. لمواصلة البيع الآن، أعد فتح هذا اليوم.',
+      closedNoTime: 'يوم العمل {date} مُغلق. لمواصلة البيع فيه، أعد فتحه.',
+      button: 'إعادة فتح هذا اليوم',
+      title: 'إعادة فتح يوم العمل {date}؟',
+      lead: 'يستطيع الكافيه البيع مجددًا في هذا اليوم. يُعدّ النقد مرة أخرى عند الإغلاق التالي، ويبقى هذا العدّ في سجل التدقيق.',
+      reason: 'ما سبب إعادة الفتح؟',
+      confirm: 'إعادة فتح اليوم',
+      pinAction: 'إعادة فتح يوم العمل {date}',
+      openSafe: 'فتح صفحة القاصة',
+      toast: 'أُعيد فتح يوم العمل {date}.',
+    },
     lastCloseLine: 'يوم العمل {date}',
     lastCloseNone: 'لم يُغلق أي يوم بعد.',
     csv: {
@@ -1033,6 +1046,7 @@ export const managerAr: DeepMessages<typeof managerEn> = {
       customerNoteEdit: 'عُدّلت ملاحظة عن زبون',
       dayClose: 'أُغلق يوم العمل',
       dayOpen: 'فُتح يوم العمل',
+      dayReopen: 'أُعيد فتح يوم العمل',
       discountApply: 'مُنح خصم',
       drawerOpen: 'فُتح درج النقد',
       // Wave 5, till shifts (wave5-addendum-2026-09-25 §5.2).

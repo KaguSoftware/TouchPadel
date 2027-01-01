@@ -5,7 +5,7 @@
  * DAY_UNSYNCED → the queued writes), the discounts / voids / refunds / waste
  * summary with authoriser names, and a client-side CSV of the summary.
  *
- * RPCs: app.open_day (0015), app.close_day (0020). Reads: day session (shared
+ * RPCs: app.open_day (0015), app.close_day (0020), app.reopen_day (0468). Reads: day session (shared
  * QK.day), tabs, v_day_close_summary, v_day_close_adjustments.
  *
  * WHY THIS LAYOUT
@@ -48,6 +48,10 @@
  * the safe" (HandInToSafe.tsx) moves each drawer box's cash into the safe, one
  * hand-in per box. The same panel sits beside "Open the day" while the last
  * closed day still has a box that took cash and was not handed in.
+ *
+ * Reopening (0468): a day closed by accident is put back to open from the
+ * closed result, or from the message "Open the day" shows when today's day is
+ * closed already (ReopenDay.tsx). The count then starts afresh.
  */
 import { DayCloseShop, shopDayIsEmpty, useDayCloseShop } from '../shop/DayCloseShop';
 import { DayCloseOnline, useDayCloseOnline } from './DayCloseOnline';
@@ -59,6 +63,7 @@ import { currentBranchId } from '../../lib/venueScope';
 import { CheckCard, CheckCardSkeleton, CloseGroup, CloseItem, DetailFrame, FrameRetry, GREEN_TABLE, IconSquare, LineFigure, LineList, LineRow, OpenTabsReview, RecordTile, TileGrid, TileSkeletons } from './DayCloseTiles';
 import { HandInToSafe, useDayBoxes } from './HandInToSafe';
 import { hasPendingHandIn } from './handInLogic';
+import { ReopenDayDialog } from './ReopenDay';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -78,6 +83,7 @@ import {
   DataTable,
   EmptyState,
   ExportButton,
+  MessagePresenter,
   HeadlineFigure,
   Money,
   PageHeader,
@@ -99,6 +105,7 @@ import type {
   OPEN_TAB_KINDS} from './dayCloseLogic';
 import {
   closeBlock,
+  closedDayRefusal,
   crossDayKey,
   dayCloseCsv,
   deriveDayCloseState,
@@ -237,6 +244,8 @@ function DayCloseBody() {
     setStage('check');
     setShowFigures(false);
   }
+  // The business date (ISO) whose reopen dialog is up.
+  const [reopening, setReopening] = useState<string | null>(null);
 
   // Identical query to the till's — same key, same shape, deliberately shared.
   const dayQ = useQuery({ queryKey: QK.day, queryFn: fetchOpenDay });
@@ -444,9 +453,16 @@ function DayCloseBody() {
     }
   }
 
+  function dayReopened() {
+    setReopening(null);
+    setError(null);
+    startNextDay();
+    refresh();
+  }
+
   async function closeDay() {
     if (countedCash === null || !day) return;
-    // Closing cannot be undone and stops the till, so it is confirmed with the
+    // Closing stops the till until someone reopens it, so it is confirmed with the
     // two figures the manager typed, where a slipped digit is still visible.
     const ok = await confirm({
       title: tr('ws.manager.dayClose.confirmTitle', { date: showDate(day.business_date, locale) }),
@@ -574,8 +590,13 @@ function DayCloseBody() {
     );
   }
 
+  const reopenDialog = reopening && (
+    <ReopenDayDialog date={showDate(reopening, locale)} onClose={() => setReopening(null)} onDone={dayReopened} />
+  );
+
   // ------------------------------------------------------------- no open day
   if (state === 'noOpenDay') {
+    const closedDay = closedDayRefusal(error);
     return (
       <div>
         <PageHeader title={tr('ws.manager.dayClose.openDayTitle')} subtitle={tr('ws.manager.dayClose.openDayLead')} />
@@ -596,7 +617,23 @@ function DayCloseBody() {
             <div style={{ display: 'flex', justifyContent: 'center', marginBlockEnd: 'var(--tp-sp-2-5)' }}>
               <AmountPad value={openingFloat} onChange={setOpeningFloat} onConfirm={() => void openDay()} disabled={busy} />
             </div>
-            <ErrorText error={error} />
+            {closedDay ? (
+              <div data-testid="day-already-closed" style={{ display: 'grid', gap: 'var(--tp-sp-2)', justifyItems: 'start', marginBlockEnd: 'var(--tp-sp-3)' }}>
+                <MessagePresenter
+                  tone="error"
+                  message={
+                    closedDay.nextAt
+                      ? tr('ws.manager.dayClose.reopen.closedMessage', { date: showDate(closedDay.date, locale), time: formatTime(closedDay.nextAt, locale) })
+                      : tr('ws.manager.dayClose.reopen.closedNoTime', { date: showDate(closedDay.date, locale) })
+                  }
+                />
+                <Button icon="refresh" disabled={!can.closeDay} onClick={() => setReopening(closedDay.date)}>
+                  {tr('ws.manager.dayClose.reopen.button')}
+                </Button>
+              </div>
+            ) : (
+              <ErrorText error={error} />
+            )}
             {!can.closeDay && <PermissionRefusedNotice action={tr('ws.manager.dayClose.openDayBtn')} requiredRole={requiredRoleFor('closeDay')} style={{ marginBlockEnd: 'var(--tp-sp-2)' }} />}
             <Button kind="primary" size="lg" icon="sun" busy={busy} disabled={!can.closeDay} onClick={() => void openDay()}>
               {tr('ws.manager.dayClose.openDayBtn')}
@@ -607,6 +644,7 @@ function DayCloseBody() {
             {can.closeDay && lastClosedDayId && <HandInToSafe mode="pending" daySessionId={lastClosedDayId} />}
           </div>
         </div>
+        {reopenDialog}
       </div>
     );
   }
@@ -683,7 +721,7 @@ function DayCloseBody() {
         {/* ------------------------------------------------ the close itself */}
         {closeResult && businessDate ? (
           <div style={{ display: 'grid', gap: 'var(--tp-sp-4)', minInlineSize: 0 }}>
-            <ClosedResult result={closeResult} businessDate={businessDate} onNextDay={startNextDay} quietNextDay={handInPending} />
+            <ClosedResult result={closeResult} businessDate={businessDate} onNextDay={startNextDay} onReopen={can.closeDay ? () => setReopening(businessDate) : undefined} quietNextDay={handInPending} />
             {/* Main cash (0343): each drawer box hands its cash to the safe, once. */}
             {can.closeDay && <HandInToSafe mode="closed" daySessionId={closeResult.day_session_id} />}
           </div>
@@ -997,6 +1035,7 @@ function DayCloseBody() {
         )}
       </div>
 
+      {reopenDialog}
       {reviewOpen && <OpenTabsReview tabs={openTabs} nameOf={(t) => tabName(t, tr)} onClose={() => setReviewOpen(false)} />}
 
       {/* Each tile's pop-up, all in one frame (Majed 2026-12-07, "Day close pop-up options" A). */}
@@ -1832,11 +1871,14 @@ function ClosedResult({
   result,
   businessDate,
   onNextDay,
+  onReopen,
   quietNextDay,
 }: {
   result: CloseResult;
   businessDate: string;
   onNextDay: () => void;
+  /** 0468: put this day back to open; absent for who may not. */
+  onReopen?: () => void;
   /** The cash is not in the safe yet: the hand-in below is the next thing to do, so this steps back. */
   quietNextDay?: boolean;
 }) {
@@ -1854,10 +1896,15 @@ function ClosedResult({
         <FigureRow label={tr('ws.manager.dayClose.cardExpected')} value={<Money amount={result.card_expected_iqd} />} />
         <FigureRow label={tr('ws.manager.dayClose.cardBatchShort')} value={<Money amount={result.card_terminal_batch_iqd} />} />
       </RowList>
-      <div style={{ marginBlockStart: 'var(--tp-sp-3)' }}>
+      <div style={{ marginBlockStart: 'var(--tp-sp-3)', display: 'flex', gap: 'var(--tp-sp-2)', flexWrap: 'wrap' }}>
         <Button kind={quietNextDay ? 'default' : 'primary'} icon="sun" onClick={onNextDay}>
           {tr('ws.manager.dayClose.nextDay')}
         </Button>
+        {onReopen && (
+          <Button icon="refresh" onClick={onReopen}>
+            {tr('ws.manager.dayClose.reopen.button')}
+          </Button>
+        )}
       </div>
     </Panel>
   );

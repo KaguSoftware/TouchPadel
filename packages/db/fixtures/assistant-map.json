@@ -1,5 +1,5 @@
 {
-  "generated_from": "7464f24f55cbcf8467b58fd48718d4a31e26a9de",
+  "generated_from": "a69f9b315f88c151bef9cc7d750ac1bb2bfe56c6",
   "chunks": [
     {
       "kind": "page",
@@ -7677,8 +7677,16 @@
       "kind": "action",
       "ref": "action:app.open_day",
       "lang": "en",
-      "title": "app.open_day",
-      "body": "0015, 0216. Manager or owner at the branch: open that branch's business day (p_venue_id, else the station on the request / the caller's only membership). A second call on the same date returns duplicate; PREVIOUS_DAY_OPEN when that branch still has a day open.\nSignature: app.open_day(p_opening_float_iqd bigint, p_business_date date DEFAULT NULL::date, p_device_id text DEFAULT NULL::text, p_venue_id uuid DEFAULT NULL::uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: day.open.\nError codes: FORBIDDEN, VENUE_CLOSED, INVALID_FLOAT, PREVIOUS_DAY_OPEN.\nCalled from: apps/operator/src/features/admin/DayClose.tsx (pages /admin).\nDefined in migration 0233 (last definition). The assistant cannot call this; it only explains it.",
+      "title": "app.open_day (part 1 of 2)",
+      "body": "0015, 0216, 0468. Manager or owner at the branch: open that branch's business day (p_venue_id, else the station on the request / the caller's only membership). The date defaults to app.venue_business_date (before the business-day start hour, 04:00 by default, it is still the day before). A second call while that day is open returns {duplicate: true}; a day already closed on that date is DAY_ALREADY_CLOSED (detail the date; hint the instant the next business day starts, when the date was defaulted): app.reopen_day puts it back. PREVIOUS_DAY_OPEN while another day is open.",
+      "route": "/admin"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.open_day~2",
+      "lang": "en",
+      "title": "app.open_day (part 2 of 2)",
+      "body": "0015, 0216, 0468. Manager or owner at the branch: open that branch's business day (p_venue_id, else the station on the request / the caller's only membership). \nSignature: app.open_day(p_opening_float_iqd bigint, p_business_date date DEFAULT NULL::date, p_device_id text DEFAULT NULL::text, p_venue_id uuid DEFAULT NULL::uuid) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: day.open.\nError codes: FORBIDDEN, VENUE_CLOSED, INVALID_FLOAT, DAY_ALREADY_CLOSED, PREVIOUS_DAY_OPEN.\nCalled from: apps/operator/src/features/admin/DayClose.tsx (pages /admin).\nDefined in migration 0468 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/admin"
     },
     {
@@ -8687,6 +8695,22 @@
       "lang": "en",
       "title": "app.rename_staff",
       "body": "Signature: app.rename_staff(p_staff_id uuid, p_display_name text) returns jsonb.\nGranted to: authenticated. Guard: staff role in (owner).\nAudit actions written: staff.rename.\nError codes: FORBIDDEN, NAME_LENGTH, STAFF_NOT_FOUND.\nCalled from: apps/operator/src/features/admin/staff/StaffAccountEditor.tsx (pages /admin).\nDefined in migration 0051 (last definition). The assistant cannot call this; it only explains it.",
+      "route": "/admin"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.reopen_day",
+      "lang": "en",
+      "title": "app.reopen_day (part 1 of 2)",
+      "body": "0468. Manager or owner at the branch, with a manager PIN (app.verify_manager_pin first, 0115) and a reason (1 to 300): put today's closed business day back to open, so a day closed by accident can go on selling. Only the current business day (DAY_NOT_REOPENABLE), only while no other day is open (PREVIOUS_DAY_OPEN), and only once the day's hand-in to the safe is voided (DAY_CASH_HANDED_IN). The close figures are cleared and taken again at the next close; the first ones stay in the audit row day.reopen, with the reason and whose PIN it was. Its till shifts stay closed. Returns {duplicate, day_session_id, business_date}; duplicate",
+      "route": "/admin"
+    },
+    {
+      "kind": "action",
+      "ref": "action:app.reopen_day~2",
+      "lang": "en",
+      "title": "app.reopen_day (part 2 of 2)",
+      "body": "0468. Manager or owner at the branch, with a manager PIN (app.verify_manager_pin first, 0115) and a reason (1 to 300): put today's closed business day back to o\ntrue when the day is already open. Also REASON_REQUIRED, TEXT_TOO_LONG (hint reason), PIN_GRANT_REQUIRED, FORBIDDEN.\nSignature: app.reopen_day(p_pin text, p_reason text, p_device_id text default null, p_venue_id uuid default null) returns jsonb.\nGranted to: authenticated. Guard: staff role in (manager,owner).\nAudit actions written: day.reopen.\nError codes: FORBIDDEN, REASON_REQUIRED, TEXT_TOO_LONG, DAY_NOT_REOPENABLE, PREVIOUS_DAY_OPEN, DAY_CASH_HANDED_IN.\nCalled from: apps/operator/src/features/admin/ReopenDay.tsx (pages /admin).\nDefined in migration 0468 (last definition). The assistant cannot call this; it only explains it.",
       "route": "/admin"
     },
     {
@@ -34694,7 +34718,7 @@
       "ref": "label:ws.manager.audit#2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.analyticsInsightUnreject: استُعيد استنتاج تحليلي\nactions.analyticsInsightsSave: حُفظت الاستنتاجات التحليلية\nactions.analyticsPatternsSave: حُفظت الأنماط التحليلية\nactions.courtsCreate: أُضيف ملعب\nactions.courtsDelete: أُزيل ملعب\nactions.courtsReorder: أُعيد ترتيب الملاعب\nactions.courtsUpdate: عُدّل ملعب\nactions.customerCreate: أُضيف زبون\nactions.customerDraft: حُفظ زبون بالاسم فقط\nactions.customerFlagsSet: عُدّلت علامات زبون\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.analyticsInsightUnreject: استُعيد استنتاج تحليلي\nactions.analyticsInsightsSave: حُفظت الاستنتاجات التحليلية\nactions.analyticsPatternsSave: حُفظت الأنماط التحليلية\nactions.courtsCreate: أُضيف ملعب\nactions.courtsDelete: أُزيل ملعب\nactions.courtsReorder: أُعيد ترتيب الملاعب\nactions.courtsUpdate: عُدّل ملعب\nactions.customerCreate: أُضيف زبون\nactions.customerDraft: حُفظ زبون بالاسم فقط\nactions.customerFlagsSet: عُدّلت علامات زبون\nactions.customerNoteAdd: أُضيفت ملاحظة عن زبون\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.dayReopen: أُعيد فتح يوم العمل\nactions.discountApply: مُنح خصم",
       "route": "/admin/audit"
     },
     {
@@ -34710,7 +34734,7 @@
       "ref": "label:ws.manager.audit#2~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد\nactions.drawerShiftOpen: بدأت وردية الكاشير\nactions.drawerShiftClose: انتهت وردية الكاشير وعُدّ درج النقد\nactions.drawerShiftCloseByDay: انتهت وردية الكاشير بإغلاق اليوم دون عدّ النقد\nactions.marketingAudienceSave: حُفظ جمهور تسويقي\nactions.marketingCampaignSave: حُفظت حملة\nactions.marketingCampaignStatus: أُطلقت حملة أو أُوقفت\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو\nactions.menuCategoryPhoto: تغيّرت صورة فئة\nactions.menuCategoryReorder: أُعيد ترتيب فئات المنيو\nactions.menuCategoryUpdate: عُدّلت فئة في المنيو",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.customerNoteEdit: عُدّلت ملاحظة عن زبون\nactions.dayClose: أُغلق يوم العمل\nactions.dayOpen: فُتح يوم العمل\nactions.dayReopen: أُعيد فتح يوم العمل\nactions.discountApply: مُنح خصم\nactions.drawerOpen: فُتح درج النقد\nactions.drawerShiftOpen: بدأت وردية الكاشير\nactions.drawerShiftClose: انتهت وردية الكاشير وعُدّ درج النقد\nactions.drawerShiftCloseByDay: انتهت وردية الكاشير بإغلاق اليوم دون عدّ النقد\nactions.marketingAudienceSave: حُفظ جمهور تسويقي\nactions.marketingCampaignSave: حُفظت حملة\nactions.marketingCampaignStatus: أُطلقت حملة أو أُوقفت\nactions.menuCategoryCreate: أُضيفت فئة إلى المنيو\nactions.menuCategoryPhoto: تغيّرت صورة فئة\nactions.menuCategoryReorder: أُعيد ترتيب فئات المنيو",
       "route": "/admin/audit"
     },
     {
@@ -34718,7 +34742,7 @@
       "ref": "label:ws.manager.audit#2~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed\nactions.dayOpen: Business day opened\nactions.discountApply: Discount given\nactions.drawerOpen: Cash drawer opened\nactions.drawerShiftOpen: Cashier shift started\nactions.drawerShiftClose: Cashier shift ended and counted\nactions.drawerShiftCloseByDay: Cashier shift ended with the day, not counted\nactions.marketingAudienceSave: Marketing audience saved\nactions.marketingCampaignSave: Campaign saved\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered",
+      "body": "actions.accountDelete: Guest account deleted\nactions.customerNoteAdd: Customer note added\nactions.customerNoteEdit: Customer note edited\nactions.dayClose: Business day closed\nactions.dayOpen: Business day opened\nactions.dayReopen: Business day reopened\nactions.discountApply: Discount given\nactions.drawerOpen: Cash drawer opened\nactions.drawerShiftOpen: Cashier shift started\nactions.drawerShiftClose: Cashier shift ended and counted\nactions.drawerShiftCloseByDay: Cashier shift ended with the day, not counted\nactions.marketingAudienceSave: Marketing audience saved\nactions.marketingCampaignSave: Campaign saved\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed",
       "route": "/admin/audit"
     },
     {
@@ -34734,7 +34758,7 @@
       "ref": "label:ws.manager.audit#2~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered\nactions.menuCategoryUpdate: Menu category changed\nactions.menuItemAddons: Item add-ons changed\nactions.menuItemAvailability: Item marked off today or back on\nactions.menuItemCost: Item cost changed\nactions.menuItemCreate: Menu item added\nactions.menuItemLinkGroup: Add-on group linked or unlinked\nactions.menuItemPhoto: Item photo changed\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered",
+      "body": "actions.accountDelete: Guest account deleted\nactions.marketingCampaignStatus: Campaign started or stopped\nactions.menuCategoryCreate: Menu category added\nactions.menuCategoryPhoto: Category photo changed\nactions.menuCategoryReorder: Menu categories reordered\nactions.menuCategoryUpdate: Menu category changed\nactions.menuItemAddons: Item add-ons changed\nactions.menuItemAvailability: Item marked off today or back on\nactions.menuItemCost: Item cost changed\nactions.menuItemCreate: Menu item added\nactions.menuItemLinkGroup: Add-on group linked or unlinked\nactions.menuItemPhoto: Item photo changed\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added",
       "route": "/admin/audit"
     },
     {
@@ -34742,7 +34766,7 @@
       "ref": "label:ws.manager.audit#2~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع\nactions.menuItemUpdate: عُدّل صنف في المنيو\nactions.menuModifierCreate: أُضيف خيار إضافة\nactions.menuModifierReorder: أُعيد ترتيب خيارات الإضافة\nactions.menuModifierReveals: تغيّرت المجموعات الفرعية لخيار\nactions.menuModifierUpdate: عُدّل خيار إضافة\nactions.menuModifierGroupCreate: أُضيفت مجموعة إضافات\nactions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات",
+      "body": "actions.analyticsInsightReject: استُبعد استنتاج تحليلي\nactions.menuItemSoldOut: نفد صنف أو عاد للبيع\nactions.menuItemUpdate: عُدّل صنف في المنيو\nactions.menuModifierCreate: أُضيف خيار إضافة\nactions.menuModifierReorder: أُعيد ترتيب خيارات الإضافة\nactions.menuModifierReveals: تغيّرت المجموعات الفرعية لخيار\nactions.menuModifierUpdate: عُدّل خيار إضافة\nactions.menuModifierGroupCreate: أُضيفت مجموعة إضافات",
       "route": "/admin/audit"
     },
     {
@@ -34750,7 +34774,7 @@
       "ref": "label:ws.manager.audit#2~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.accountDelete: Guest account deleted\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered\nactions.menuModifierReveals: Option sub-groups changed\nactions.menuModifierUpdate: Add-on option changed",
+      "body": "actions.accountDelete: Guest account deleted\nactions.menuItemReorder: Menu items reordered\nactions.menuItemSoldOut: Item sold out or back on sale\nactions.menuItemUpdate: Menu item changed\nactions.menuModifierCreate: Add-on option added\nactions.menuModifierReorder: Add-on options reordered\nactions.menuModifierReveals: Option sub-groups changed",
       "route": "/admin/audit"
     },
     {
@@ -34758,7 +34782,7 @@
       "ref": "label:ws.manager.audit#3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.menuVariantUpdate: عُدّل حجم أو سعر\nactions.orderItemVoid: أُلغي سطر من طلب\nactions.paymentRefund: رُدّ مبلغ\nactions.priceOverride: عُدّل سعر يدويًا\nactions.promotionApply: طُبّق عرض على فاتورة\nactions.promotionDropOnMerge: أُسقط عرض عند دمج الفواتير\nactions.promotionGenerateCode: أُنشئ رمز عرض\nactions.promotionReplace: استُبدل عرض بعرض أفضل\nactions.promotionSetEnabled: شُغّل عرض أو أُوقف\nactions.promotionUpsert: حُفظ عرض\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.menuVariantCreate: أُضيف حجم\nactions.menuVariantUpdate: عُدّل حجم أو سعر\nactions.orderItemVoid: أُلغي سطر من طلب\nactions.paymentRefund: رُدّ مبلغ\nactions.priceOverride: عُدّل سعر يدويًا\nactions.promotionApply: طُبّق عرض على فاتورة\nactions.promotionDropOnMerge: أُسقط عرض عند دمج الفواتير\nactions.promotionGenerateCode: أُنشئ رمز عرض\nactions.promotionReplace: استُبدل عرض بعرض أفضل\nactions.promotionSetEnabled: شُغّل عرض أو أُوقف\nactions.promotionUpsert: حُفظ عرض\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز",
       "route": "/admin/audit"
     },
     {
@@ -34766,7 +34790,7 @@
       "ref": "label:ws.manager.audit#3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.menuModifierGroupUpdate: Add-on group changed\nactions.menuVariantCreate: Size added\nactions.menuVariantUpdate: Size or price changed\nactions.orderItemVoid: Order line voided\nactions.paymentRefund: Refund given\nactions.priceOverride: Price changed by hand\nactions.promotionApply: Promotion applied to a bill\nactions.promotionDropOnMerge: Promotion dropped when tabs merged\nactions.promotionGenerateCode: Promotion code created\nactions.promotionReplace: Promotion replaced by a better one\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.menuModifierGroupCreate: Add-on group added\nactions.menuModifierGroupUpdate: Add-on group changed\nactions.menuVariantCreate: Size added\nactions.menuVariantUpdate: Size or price changed\nactions.orderItemVoid: Order line voided\nactions.paymentRefund: Refund given\nactions.priceOverride: Price changed by hand\nactions.promotionApply: Promotion applied to a bill\nactions.promotionDropOnMerge: Promotion dropped when tabs merged\nactions.promotionGenerateCode: Promotion code created\nactions.promotionReplace: Promotion replaced by a better one\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added",
       "route": "/admin/audit"
     },
     {
@@ -34774,7 +34798,7 @@
       "ref": "label:ws.manager.audit#3~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز\nactions.reservationMarkArrived: وصل الضيف\nactions.reservationMarkCompleted: اكتمل حجز\nactions.reservationMarkNoShow: سُجّل غياب\nactions.reservationMove: نُقل حجز\nactions.reservationPriceOverride: عُدّل سعر حجز يدويًا\nactions.reservationRelease: حُرّر موعد محجوز مؤقتًا\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.ratesRuleCreate: أُضيف سعر ملعب\nactions.ratesRuleUpdate: عُدّل سعر ملعب\nactions.reservationCancel: أُلغي حجز\nactions.reservationConfirm: أُكّد حجز\nactions.reservationCreate: أُنشئ حجز\nactions.reservationExtend: مُدّد حجز\nactions.reservationHold: حُجز موعد مؤقتًا أثناء الحجز\nactions.reservationMarkArrived: وصل الضيف\nactions.reservationMarkCompleted: اكتمل حجز\nactions.reservationMarkNoShow: سُجّل غياب\nactions.reservationMove: نُقل حجز\nactions.reservationPriceOverride: عُدّل سعر حجز يدويًا\nactions.reservationRelease: حُرّر موعد محجوز مؤقتًا\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل",
       "route": "/admin/audit"
     },
     {
@@ -34782,7 +34806,7 @@
       "ref": "label:ws.manager.audit#3~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed\nactions.reservationCancel: Booking cancelled\nactions.reservationConfirm: Booking confirmed\nactions.reservationCreate: Booking made\nactions.reservationExtend: Booking extended\nactions.reservationHold: Slot held during booking\nactions.reservationMarkArrived: Guest arrived\nactions.reservationMarkCompleted: Booking completed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.promotionSetEnabled: Promotion switched on or off\nactions.promotionUpsert: Promotion saved\nactions.ratesRuleCreate: Court rate added\nactions.ratesRuleUpdate: Court rate changed\nactions.reservationCancel: Booking cancelled\nactions.reservationConfirm: Booking confirmed\nactions.reservationCreate: Booking made\nactions.reservationExtend: Booking extended\nactions.reservationHold: Slot held during booking\nactions.reservationMarkArrived: Guest arrived\nactions.reservationMarkCompleted: Booking completed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released",
       "route": "/admin/audit"
     },
     {
@@ -34790,7 +34814,7 @@
       "ref": "label:ws.manager.audit#3~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف\nactions.staffPasswordReset: أُعيد تعيين كلمة مرور موظف\nactions.staffPinCleared: أُزيل الرقم السري لموظف\nactions.staffPinCollision: الرقم السري مستخدم بالفعل\nactions.staffPinLocked: قُفل الرقم السري بعد محاولات خاطئة\nactions.staffPinLockoutCleared: رُفع قفل الرقم السري\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.seriesCancel: أُلغي حجز متكرر\nactions.seriesCreate: أُنشئ حجز متكرر\nactions.settingsCafe: عُدّل إعداد الكافيه\nactions.settingsOpeningHours: عُدّلت ساعات العمل\nactions.settingsWaiterCooldown: عُدّلت مهلة نداء النادل\nactions.staffActiveSet: فُعّل حساب موظف أو أُوقف\nactions.staffCreate: أُنشئ حساب موظف\nactions.staffPasswordReset: أُعيد تعيين كلمة مرور موظف\nactions.staffPinCleared: أُزيل الرقم السري لموظف\nactions.staffPinCollision: الرقم السري مستخدم بالفعل\nactions.staffPinLocked: قُفل الرقم السري بعد محاولات خاطئة\nactions.staffPinLockoutCleared: رُفع قفل الرقم السري\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف",
       "route": "/admin/audit"
     },
     {
@@ -34798,7 +34822,7 @@
       "ref": "label:ws.manager.audit#3~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released\nactions.seriesCancel: Repeat booking cancelled\nactions.seriesCreate: Repeat booking made\nactions.settingsCafe: Cafe setting changed\nactions.settingsOpeningHours: Opening hours changed\nactions.settingsWaiterCooldown: Waiter-call wait changed\nactions.staffActiveSet: Staff account switched on or off\nactions.staffCreate: Staff account created\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.reservationMarkNoShow: Marked as no-show\nactions.reservationMove: Booking moved\nactions.reservationPriceOverride: Booking price changed by hand\nactions.reservationRelease: Held slot released\nactions.seriesCancel: Repeat booking cancelled\nactions.seriesCreate: Repeat booking made\nactions.settingsCafe: Cafe setting changed\nactions.settingsOpeningHours: Opening hours changed\nactions.settingsWaiterCooldown: Waiter-call wait changed\nactions.staffActiveSet: Staff account switched on or off\nactions.staffCreate: Staff account created\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries",
       "route": "/admin/audit"
     },
     {
@@ -34806,7 +34830,7 @@
       "ref": "label:ws.manager.audit#3~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.menuVariantCreate: أُضيف حجم\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون\nactions.stockIngredientCreate: أُضيف مكوّن\nactions.stockIngredientUpdate: عُدّل مكوّن",
+      "body": "actions.menuModifierGroupUpdate: عُدّلت مجموعة إضافات\nactions.staffPinSet: عُيّن الرقم السري لموظف\nactions.staffRename: تغيّر اسم موظف\nactions.staffRoleSet: تغيّر دور موظف\nactions.staffRequestDecide: رُدّ على طلب موظف\nactions.staffRequestSubmit: أُرسل طلب موظف\nactions.staffRequestWithdraw: سُحب طلب موظف\nactions.stockFinalizeCount: اكتمل جرد المخزون\nactions.stockIngredientCreate: أُضيف مكوّن",
       "route": "/admin/audit"
     },
     {
@@ -34814,7 +34838,7 @@
       "ref": "label:ws.manager.audit#3~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.menuModifierGroupCreate: Add-on group added\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries\nactions.staffPinLockoutCleared: PIN lock cleared\nactions.staffPinSet: Staff PIN set\nactions.staffRename: Staff member renamed\nactions.staffRoleSet: Staff role changed",
+      "body": "actions.menuModifierUpdate: Add-on option changed\nactions.staffPasswordReset: Staff password reset\nactions.staffPinCleared: Staff PIN removed\nactions.staffPinCollision: PIN already in use\nactions.staffPinLocked: PIN locked after wrong tries\nactions.staffPinLockoutCleared: PIN lock cleared\nactions.staffPinSet: Staff PIN set\nactions.staffRename: Staff member renamed",
       "route": "/admin/audit"
     },
     {
@@ -34822,7 +34846,7 @@
       "ref": "label:ws.manager.audit#4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.stockRecipeSet: عُدّلت وصفة\nactions.stockRecordProduction: حُضّرت دفعة\nactions.stockRecordWaste: سُجّل هدر\nactions.stockStartCount: بدأ جرد المخزون\nactions.stockWriteOffExpired: شُطب مخزون منتهي الصلاحية\nactions.stockTransfer: نُقل مخزون بين المخزنين\nactions.stockLog: أضاف موظف مخزونًا\nactions.stockPriceLog: حُدّدت كلفة مخزون أضافه موظف\nactions.stockSubmitCount: أُرسل جرد من الهاتف\nactions.stockDiscardCount: أُلغي جرد مخزون\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.stockReceiveDelivery: استُلمت بضائع\nactions.stockRecipeSet: عُدّلت وصفة\nactions.stockRecordProduction: حُضّرت دفعة\nactions.stockRecordWaste: سُجّل هدر\nactions.stockStartCount: بدأ جرد المخزون\nactions.stockWriteOffExpired: شُطب مخزون منتهي الصلاحية\nactions.stockTransfer: نُقل مخزون بين المخزنين\nactions.stockLog: أضاف موظف مخزونًا\nactions.stockPriceLog: حُدّدت كلفة مخزون أضافه موظف\nactions.stockSubmitCount: أُرسل جرد من الهاتف\nactions.stockDiscardCount: أُلغي جرد مخزون\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات",
       "route": "/admin/audit"
     },
     {
@@ -34830,7 +34854,7 @@
       "ref": "label:ws.manager.audit#4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.staffRequestSubmit: Staff request sent\nactions.staffRequestWithdraw: Staff request withdrawn\nactions.stockFinalizeCount: Stock count finished\nactions.stockIngredientCreate: Ingredient added\nactions.stockIngredientUpdate: Ingredient changed\nactions.stockReceiveDelivery: Delivery received\nactions.stockRecipeSet: Recipe changed\nactions.stockRecordProduction: Batch prepared\nactions.stockRecordWaste: Waste recorded\nactions.stockStartCount: Stock count started\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.staffRequestDecide: Staff request answered\nactions.staffRequestSubmit: Staff request sent\nactions.staffRequestWithdraw: Staff request withdrawn\nactions.stockFinalizeCount: Stock count finished\nactions.stockIngredientCreate: Ingredient added\nactions.stockIngredientUpdate: Ingredient changed\nactions.stockReceiveDelivery: Delivery received\nactions.stockRecipeSet: Recipe changed\nactions.stockRecordProduction: Batch prepared\nactions.stockRecordWaste: Waste recorded\nactions.stockStartCount: Stock count started\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock",
       "route": "/admin/audit"
     },
     {
@@ -34838,7 +34862,7 @@
       "ref": "label:ws.manager.audit#4~2",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات\nactions.tableUpsert: حُفظت طاولة\nactions.tableTokenAcceptedPrevSecret: قُبل رمز QR قديم لطاولة\nactions.tableTokenPrevSecretCleared: أُوقفت رموز QR القديمة للطاولات\nactions.tableTokenSecretRotated: استُبدل مفتاح أمان رموز QR للطاولات\nactions.telegramStaffSet: عُدّل موظفو تيليغرام\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.tabCancel: أُلغيت فاتورة\nactions.tabMerge: دُمجت فواتير\nactions.tabSettle: دُفعت فاتورة وأُغلقت\nactions.tableBell: عُدّل جرس الطاولة\nactions.tableQrTokensRead: عُرضت رموز QR للطاولات\nactions.tableTokenRotate: استُبدلت رموز QR للطاولات\nactions.tableUpsert: حُفظت طاولة\nactions.tableTokenAcceptedPrevSecret: قُبل رمز QR قديم لطاولة\nactions.tableTokenPrevSecretCleared: أُوقفت رموز QR القديمة للطاولات\nactions.tableTokenSecretRotated: استُبدل مفتاح أمان رموز QR للطاولات\nactions.telegramStaffSet: عُدّل موظفو تيليغرام\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام",
       "route": "/admin/audit"
     },
     {
@@ -34846,7 +34870,7 @@
       "ref": "label:ws.manager.audit#4~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock\nactions.stockSubmitCount: Count sent from the phone\nactions.stockDiscardCount: Stock count discarded\nactions.tabCancel: Tab cancelled\nactions.tabMerge: Tabs merged\nactions.tabSettle: Tab paid and closed\nactions.tableBell: Table bell changed\nactions.tableQrTokensRead: Table QR codes viewed\nactions.tableTokenRotate: Table QR codes replaced\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.stockWriteOffExpired: Expired stock written off\nactions.stockTransfer: Stock moved between stores\nactions.stockLog: Stock added by staff\nactions.stockPriceLog: Cost set on staff-added stock\nactions.stockSubmitCount: Count sent from the phone\nactions.stockDiscardCount: Stock count discarded\nactions.tabCancel: Tab cancelled\nactions.tabMerge: Tabs merged\nactions.tabSettle: Tab paid and closed\nactions.tableBell: Table bell changed\nactions.tableQrTokensRead: Table QR codes viewed\nactions.tableTokenRotate: Table QR codes replaced\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired",
       "route": "/admin/audit"
     },
     {
@@ -34854,7 +34878,7 @@
       "ref": "label:ws.manager.audit#4~3",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول\nactions.protocolSubmit: أُرسلت خطوة بروتوكول\nactions.protocolAuto: اجتازت خطوة بروتوكول بقرار مرسلها\nactions.protocolWithdraw: سُحبت خطوة بروتوكول\nactions.protocolWithdrawRun: سُحب بروتوكول بواسطة من بدأه\nactions.protocolDecide: اتُّخذ قرار بشأن خطوة بروتوكول\nactions.protocolSkip: سُجّل تخطّي خطوة بروتوكول\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.telegramOSeen: شوهد طلب عبر تيليغرام\nactions.telegramOServed: قُدّم طلب عبر تيليغرام\nactions.telegramOVoid: أُلغي طلب عبر تيليغرام\nactions.telegramWAck: رُدّ على نداء نادل عبر تيليغرام\nactions.telegramWDone: أُنجز نداء نادل عبر تيليغرام\nactions.protocolStart: بدأ بروتوكول\nactions.protocolSubmit: أُرسلت خطوة بروتوكول\nactions.protocolAuto: اجتازت خطوة بروتوكول بقرار مرسلها\nactions.protocolWithdraw: سُحبت خطوة بروتوكول\nactions.protocolWithdrawRun: سُحب بروتوكول بواسطة من بدأه\nactions.protocolDecide: اتُّخذ قرار بشأن خطوة بروتوكول\nactions.protocolSkip: سُجّل تخطّي خطوة بروتوكول\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد",
       "route": "/admin/audit"
     },
     {
@@ -34862,7 +34886,7 @@
       "ref": "label:ws.manager.audit#4~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired\nactions.tableTokenSecretRotated: Table QR security key replaced\nactions.telegramStaffSet: Telegram staff changed\nactions.telegramOSeen: Order seen on Telegram\nactions.telegramOServed: Order served, from Telegram\nactions.telegramOVoid: Order voided, from Telegram\nactions.telegramWAck: Waiter call answered, from Telegram\nactions.telegramWDone: Waiter call done, from Telegram\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.tableUpsert: Table saved\nactions.tableTokenAcceptedPrevSecret: Old table QR code still accepted\nactions.tableTokenPrevSecretCleared: Old table QR codes retired\nactions.tableTokenSecretRotated: Table QR security key replaced\nactions.telegramStaffSet: Telegram staff changed\nactions.telegramOSeen: Order seen on Telegram\nactions.telegramOServed: Order served, from Telegram\nactions.telegramOVoid: Order voided, from Telegram\nactions.telegramWAck: Waiter call answered, from Telegram\nactions.telegramWDone: Waiter call done, from Telegram\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn",
       "route": "/admin/audit"
     },
     {
@@ -34870,7 +34894,7 @@
       "ref": "label:ws.manager.audit#4~4",
       "lang": "ar",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "actions.stockReceiveDelivery: استُلمت بضائع\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد\nactions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.protocolReleaseAccept: قُبل اقتراح صنف جديد\nactions.protocolReleaseLaunch: أُطلق صنف جديد",
+      "body": "actions.stockIngredientUpdate: عُدّل مكوّن\nactions.protocolStop: أُوقف بروتوكول\nactions.protocolUnschedule: أُلغي إطلاق أو تغيير مجدول\nactions.protocolRunEditItems: تغيّرت قائمة التحقق في تشغيل واحد\nactions.protocolRunAddStep: أُضيفت خطوة إلى تشغيل واحد\nactions.protocolTemplateSave: تغيّرت طريقة عمل بروتوكول\nactions.protocolReleaseAccept: قُبل اقتراح صنف جديد\nactions.protocolReleaseLaunch: أُطلق صنف جديد",
       "route": "/admin/audit"
     },
     {
@@ -34878,7 +34902,7 @@
       "ref": "label:ws.manager.audit#4~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.staffRequestDecide: Staff request answered\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn\nactions.protocolWithdrawRun: Protocol withdrawn by its starter\nactions.protocolDecide: Protocol step decided\nactions.protocolSkip: Protocol step skipped\nactions.protocolStop: Protocol stopped",
+      "body": "actions.staffRoleSet: Staff role changed\nactions.protocolStart: Protocol started\nactions.protocolSubmit: Protocol step sent\nactions.protocolAuto: Protocol step passed by its decider\nactions.protocolWithdraw: Protocol step withdrawn\nactions.protocolWithdrawRun: Protocol withdrawn by its starter\nactions.protocolDecide: Protocol step decided\nactions.protocolSkip: Protocol step skipped",
       "route": "/admin/audit"
     },
     {
@@ -34894,7 +34918,7 @@
       "ref": "label:ws.manager.audit#5",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolRunEditItems: One run’s checklist changed\nactions.protocolRunAddStep: Step added to one run\nactions.protocolTemplateSave: How a protocol works changed\nactions.protocolReleaseAccept: New item proposal accepted\nactions.protocolReleaseLaunch: New item launched\nactions.protocolReleaseReview: 30-day review written\nactions.protocolReleaseIdeaSubmit: New item idea sent\nactions.protocolReleaseIdeaWithdraw: New item idea withdrawn\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied",
+      "body": "actions.protocolStop: Protocol stopped\nactions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolRunEditItems: One run’s checklist changed\nactions.protocolRunAddStep: Step added to one run\nactions.protocolTemplateSave: How a protocol works changed\nactions.protocolReleaseAccept: New item proposal accepted\nactions.protocolReleaseLaunch: New item launched\nactions.protocolReleaseReview: 30-day review written\nactions.protocolReleaseIdeaSubmit: New item idea sent\nactions.protocolReleaseIdeaWithdraw: New item idea withdrawn\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied",
       "route": "/admin/audit"
     },
     {
@@ -34910,7 +34934,7 @@
       "ref": "label:ws.manager.audit#5~2",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied\nactions.protocolPromoApply: Approved promotion change applied\nactions.protocolHiringCandidateSave: Candidate saved\nactions.protocolHiringCandidateDelete: Candidate removed\nactions.protocolHiringComplete: Hire completed\nactions.protocolHiringPurge: Candidate details deleted after 90 days\nactions.stockProductTest: Stock used in a product test\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved",
+      "body": "actions.protocolStop: Protocol stopped\nactions.protocolReleaseIdeaDecline: New item idea declined\nactions.protocolReleaseIdeaStart: New item idea started as a proposal\nactions.protocolPriceApply: Approved price change applied\nactions.protocolPromoApply: Approved promotion change applied\nactions.protocolHiringCandidateSave: Candidate saved\nactions.protocolHiringCandidateDelete: Candidate removed\nactions.protocolHiringComplete: Hire completed\nactions.protocolHiringPurge: Candidate details deleted after 90 days\nactions.stockProductTest: Stock used in a product test\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved",
       "route": "/admin/audit"
     },
     {
@@ -34926,7 +34950,7 @@
       "ref": "label:ws.manager.audit#5~3",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved\nactions.stockRecipeChangeDecline: Recipe change declined\nactions.checklistTemplateSave: Daily checklist changed\nactions.shoppingAdd: Added to the shopping list\nactions.shoppingCancel: Removed from the shopping list\nactions.shoppingApprove: Shopping line approved\nactions.shoppingDecline: Shopping line declined\nactions.purchaseRecord: Driver’s purchase recorded\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered",
+      "body": "actions.protocolStop: Protocol stopped\nactions.stockRecipeChangeSubmit: Recipe change asked for\nactions.stockRecipeChangeWithdraw: Recipe change request withdrawn\nactions.stockRecipeChangeApprove: Recipe change approved\nactions.stockRecipeChangeDecline: Recipe change declined\nactions.checklistTemplateSave: Daily checklist changed\nactions.shoppingAdd: Added to the shopping list\nactions.shoppingCancel: Removed from the shopping list\nactions.shoppingApprove: Shopping line approved\nactions.shoppingDecline: Shopping line declined\nactions.purchaseRecord: Driver’s purchase recorded\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered\nactions.marketingCampaignSuggest: Campaign draft suggested",
       "route": "/admin/audit"
     },
     {
@@ -34942,7 +34966,7 @@
       "ref": "label:ws.manager.audit#5~4",
       "lang": "en",
       "title": "ws.manager.audit (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "actions.protocolUnschedule: Scheduled launch or change cancelled\nactions.purchaseReceive: Driver’s purchase received\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered\nactions.marketingCampaignSuggest: Campaign draft suggested\nactions.marketingNoteAdd: Marketing note added\nactions.marketingRequestAdd: Request to marketing sent\nactions.marketingRequestWithdraw: Request to marketing withdrawn",
+      "body": "actions.protocolStop: Protocol stopped\nactions.purchaseAcknowledge: Purchase line checked\nactions.purchaseDeliver: Purchase marked delivered\nactions.marketingCampaignSuggest: Campaign draft suggested\nactions.marketingNoteAdd: Marketing note added\nactions.marketingRequestAdd: Request to marketing sent\nactions.marketingRequestWithdraw: Request to marketing withdrawn",
       "route": "/admin/audit"
     },
     {
@@ -35150,7 +35174,7 @@
       "ref": "label:ws.manager.dayClose#3~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "steps.cardOptional: اختياري\ncardBatch: إجمالي جهاز البطاقة (د.ع)\ncardBatchHint: الإجمالي المطبوع على إيصال نهاية اليوم من الجهاز. اتركه فارغًا إن لم يدفع أحد بالبطاقة.\nnotes: ملاحظات الإغلاق\nnotesHint: اختياري. أي شيء يجب أن يعرفه المالك عن عدّ اليوم.\ncloseBtn: إغلاق اليوم\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟\nconfirmBody: النقد المعدود: {cash}. جهاز البطاقة: {card}. لا يمكن التراجع عن هذا، ولن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي.\nnotEntered: لم يُدخل\ncloseStep.holds: يمنع الإغلاق\ncloseStep.check: راجِع قبل الإغلاق\ncloseStep.record: للسجل\ncloseStep.reviewTabs: مراجعة الحسابات",
+      "body": "steps.cardOptional: اختياري\ncardBatch: إجمالي جهاز البطاقة (د.ع)\ncardBatchHint: الإجمالي المطبوع على إيصال نهاية اليوم من الجهاز. اتركه فارغًا إن لم يدفع أحد بالبطاقة.\nnotes: ملاحظات الإغلاق\nnotesHint: اختياري. أي شيء يجب أن يعرفه المالك عن عدّ اليوم.\ncloseBtn: إغلاق اليوم\nblock.openTabs: سوِّ الفواتير المفتوحة أو ألغِها أولًا.\nblock.unsynced: انتظر حتى تُكمل هذه المحطة المزامنة.\nblock.noCount: أدخل النقد المعدود أولًا.\nconfirmTitle: إغلاق يوم العمل {date}؟\nconfirmBody: النقد المعدود: {cash}. جهاز البطاقة: {card}. لن يستقبل كاشير الكافيه طلبات حتى يُفتح اليوم التالي. لا يتراجع عن هذا إلا المدير برقمه السري.\nnotEntered: لم يُدخل\ncloseStep.holds: يمنع الإغلاق\ncloseStep.check: راجِع قبل الإغلاق\ncloseStep.record: للسجل\ncloseStep.reviewTabs: مراجعة الحسابات",
       "route": "/admin/day-close"
     },
     {
@@ -35158,7 +35182,7 @@
       "ref": "label:ws.manager.dayClose#3~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "openBooking: Open booking\ncardBatch: Card terminal total (IQD)\ncardBatchHint: The total on the terminal’s end-of-day slip. Leave it blank if nobody paid by card.\nnotes: Closing notes\nnotesHint: Optional. Anything the owner should know about today’s count.\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.\nconfirmTitle: Close business day {date}?\nconfirmBody: Counted cash: {cash}. Card terminal: {card}. This cannot be undone, and the café cashier cannot take orders until the next day is opened.\nnotEntered: not entered\ncloseStep.holds: Holds the close\ncloseStep.check: Check before you close\ncloseStep.record: For the record\ncloseStep.reviewTabs: Review tabs",
+      "body": "openBooking: Open booking\ncardBatch: Card terminal total (IQD)\ncardBatchHint: The total on the terminal’s end-of-day slip. Leave it blank if nobody paid by card.\nnotes: Closing notes\nnotesHint: Optional. Anything the owner should know about today’s count.\ncloseBtn: Close the day\nblock.openTabs: Settle or void the open tabs first.\nblock.unsynced: Wait for this station to finish syncing.\nblock.noCount: Enter the counted cash first.\nconfirmTitle: Close business day {date}?\nconfirmBody: Counted cash: {cash}. Card terminal: {card}. The café cashier cannot take orders until the next day is opened. Only a manager can undo this, with a PIN.\nnotEntered: not entered\ncloseStep.holds: Holds the close\ncloseStep.check: Check before you close\ncloseStep.record: For the record",
       "route": "/admin/day-close"
     },
     {
@@ -35166,7 +35190,7 @@
       "ref": "label:ws.manager.dayClose#3~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "steps.cardOptional: اختياري\nnotEntered: لم يُدخل\ncloseStep.holds: يمنع الإغلاق\ncloseStep.check: راجِع قبل الإغلاق\ncloseStep.record: للسجل\ncloseStep.reviewTabs: مراجعة الحسابات\ncloseStep.cardMissing: لم يُدخَل مجموع جهاز البطاقات\ncloseStep.cardPayments: دفعات البطاقة اليوم: {amount}",
+      "body": "steps.cardOptional: اختياري\nnotEntered: لم يُدخل\ncloseStep.holds: يمنع الإغلاق\ncloseStep.check: راجِع قبل الإغلاق\ncloseStep.record: للسجل\ncloseStep.reviewTabs: مراجعة الحسابات\ncloseStep.cardMissing: لم يُدخَل مجموع جهاز البطاقات",
       "route": "/admin/day-close"
     },
     {
@@ -35182,7 +35206,7 @@
       "ref": "label:ws.manager.dayClose#4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "closeStep.enter: إدخال\ncloseStep.enterAria: أدخل مجموع جهاز البطاقات\ncloseStep.edit: تعديل\ncloseStep.cashCounted: النقد المعدود: {amount}\ncloseStep.cashSub: بدأ بـ {float} · نقد مستلم {cash}\ncloseStep.recount: إعادة العدّ\ncloseStep.recountAria: عُدّ النقد مرة أخرى\ncloseStep.cardEntered: جهاز البطاقات: {amount}\ncloseStep.shiftShort: وردية {name} ناقصة {amount}\ncloseStep.shiftOver: وردية {name} زائدة {amount}\ncloseStep.shiftSub: {station} · المعدود {counted}، المتوقع {expected}\ncloseStep.shiftOpen: وردية {name} ما زالت مفتوحة\ncloseStep.shiftOpenSub: {station} · إغلاق اليوم ينهيها دون عدّ\ncloseStep.shiftsUnread: تعذّرت قراءة ورديات الكاشير\ncloseStep.shiftsClosed: كل ورديات الكاشير مغلقة\ncloseStep.shiftCount.zero: لا ورديات اليوم",
+      "body": "closeStep.cardPayments: دفعات البطاقة اليوم: {amount}\ncloseStep.enter: إدخال\ncloseStep.enterAria: أدخل مجموع جهاز البطاقات\ncloseStep.edit: تعديل\ncloseStep.cashCounted: النقد المعدود: {amount}\ncloseStep.cashSub: بدأ بـ {float} · نقد مستلم {cash}\ncloseStep.recount: إعادة العدّ\ncloseStep.recountAria: عُدّ النقد مرة أخرى\ncloseStep.cardEntered: جهاز البطاقات: {amount}\ncloseStep.shiftShort: وردية {name} ناقصة {amount}\ncloseStep.shiftOver: وردية {name} زائدة {amount}\ncloseStep.shiftSub: {station} · المعدود {counted}، المتوقع {expected}\ncloseStep.shiftOpen: وردية {name} ما زالت مفتوحة\ncloseStep.shiftOpenSub: {station} · إغلاق اليوم ينهيها دون عدّ\ncloseStep.shiftsUnread: تعذّرت قراءة ورديات الكاشير",
       "route": "/admin/day-close"
     },
     {
@@ -35198,7 +35222,7 @@
       "ref": "label:ws.manager.dayClose#4~2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "closeStep.enter: إدخال\ncloseStep.shiftsUnread: تعذّرت قراءة ورديات الكاشير\ncloseStep.shiftsClosed: كل ورديات الكاشير مغلقة\ncloseStep.shiftCount.zero: لا ورديات اليوم\ncloseStep.shiftCount.one: وردية واحدة اليوم\ncloseStep.shiftCount.two: ورديتان اليوم\ncloseStep.shiftCount.few: {count} ورديات اليوم\ncloseStep.shiftCount.many: {count} وردية اليوم\ncloseStep.shiftCount.other: {count} وردية اليوم\ncloseStep.outside.zero: لم تستلم أي محطة مالاً خارج الوردية\ncloseStep.outside.one: محطة واحدة استلمت مالاً خارج الوردية\ncloseStep.outside.two: محطتان استلمتا مالاً خارج الوردية\ncloseStep.outside.few: {count} محطات استلمت مالاً خارج الوردية\ncloseStep.outside.many: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outside.other: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outsideSub: {stations}",
+      "body": "closeStep.cardPayments: دفعات البطاقة اليوم: {amount}\ncloseStep.shiftOpen: وردية {name} ما زالت مفتوحة\ncloseStep.shiftOpenSub: {station} · إغلاق اليوم ينهيها دون عدّ\ncloseStep.shiftsUnread: تعذّرت قراءة ورديات الكاشير\ncloseStep.shiftsClosed: كل ورديات الكاشير مغلقة\ncloseStep.shiftCount.zero: لا ورديات اليوم\ncloseStep.shiftCount.one: وردية واحدة اليوم\ncloseStep.shiftCount.two: ورديتان اليوم\ncloseStep.shiftCount.few: {count} ورديات اليوم\ncloseStep.shiftCount.many: {count} وردية اليوم\ncloseStep.shiftCount.other: {count} وردية اليوم\ncloseStep.outside.zero: لم تستلم أي محطة مالاً خارج الوردية\ncloseStep.outside.one: محطة واحدة استلمت مالاً خارج الوردية\ncloseStep.outside.two: محطتان استلمتا مالاً خارج الوردية\ncloseStep.outside.few: {count} محطات استلمت مالاً خارج الوردية",
       "route": "/admin/day-close"
     },
     {
@@ -35214,7 +35238,7 @@
       "ref": "label:ws.manager.dayClose#4~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "closeStep.enter: إدخال\ncloseStep.outside.many: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outside.other: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outsideSub: {stations}\ncloseStep.outsideSubMore: {stations} +{count}\ncloseStep.outsideNote: يُعدّ عند التسليم التالي هناك\ncloseStep.seeStations: عرض المحطات\ncloseStep.open: فتح\ncloseStep.shiftDetails: افتح ورديات الكاشير\ncloseStep.figShifts: الورديات\ncloseStep.figOpen: ما زالت مفتوحة\ncloseStep.figNotMatching: ناقصة أو زائدة\ncloseStep.figStations: محطات خارج الوردية\ncloseStep.colCashier: الكاشير\ncloseStep.colStation: المحطة\ncloseStep.colTime: الوقت\ncloseStep.colExpected: المتوقع\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي\ncashExpected: النقد المتوقع",
+      "body": "closeStep.cardPayments: دفعات البطاقة اليوم: {amount}\ncloseStep.outside.one: محطة واحدة استلمت مالاً خارج الوردية\ncloseStep.outside.two: محطتان استلمتا مالاً خارج الوردية\ncloseStep.outside.few: {count} محطات استلمت مالاً خارج الوردية\ncloseStep.outside.many: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outside.other: {count} محطة استلمت مالاً خارج الوردية\ncloseStep.outsideSub: {stations}\ncloseStep.outsideSubMore: {stations} +{count}\ncloseStep.outsideNote: يُعدّ عند التسليم التالي هناك\ncloseStep.seeStations: عرض المحطات\ncloseStep.open: فتح\ncloseStep.shiftDetails: افتح ورديات الكاشير\ncloseStep.figShifts: الورديات\ncloseStep.figOpen: ما زالت مفتوحة\ncloseStep.figNotMatching: ناقصة أو زائدة\ncloseStep.figStations: محطات خارج الوردية\ncloseStep.colCashier: الكاشير\ncloseStep.colStation: المحطة",
       "route": "/admin/day-close"
     },
     {
@@ -35230,7 +35254,7 @@
       "ref": "label:ws.manager.dayClose#4~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "closeStep.enter: إدخال\ncloseStep.colTime: الوقت\ncloseStep.colExpected: المتوقع\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي\ncashExpected: النقد المتوقع\ncashCounted: النقد المعدود",
+      "body": "closeStep.cardPayments: دفعات البطاقة اليوم: {amount}\ncloseStep.figOpen: ما زالت مفتوحة\ncloseStep.figNotMatching: ناقصة أو زائدة\ncloseStep.figStations: محطات خارج الوردية\ncloseStep.colCashier: الكاشير\ncloseStep.colStation: المحطة\ncloseStep.colTime: الوقت\ncloseStep.colExpected: المتوقع\nclosedTitle: أُغلق يوم العمل {date}\nclosedLead: هذه هي الأرقام النهائية كما حسبها الخادم.\nnextDay: فتح اليوم التالي",
       "route": "/admin/day-close"
     },
     {
@@ -35246,7 +35270,7 @@
       "ref": "label:ws.manager.dayClose#5",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 4)",
-      "body": "difference: الفرق\ncardExpected: البطاقة المتوقعة\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر\nsummaryLead: يوم العمل هذا حتى الآن. كل سطر يفتح تلك القيود في سجل التدقيق.\nrecorded: المسجَّل: {count}\ndiscounts: الخصومات وتعديلات السعر\nvoids: الأسطر الملغاة\nrefunds: المبالغ المستردة\nwaste: الهدر\nauthorisers: من أدخل الرقم السري\nnoAuthoriser: لا أحد بعد\nadjustmentsTitle: كل خصم وتعديل سعر\nadjustmentsLead: احتاج كل منها إلى الرقم السري للمدير.\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة",
+      "body": "cashExpected: النقد المتوقع\ncashCounted: النقد المعدود\ndifference: الفرق\ncardExpected: البطاقة المتوقعة\ncardBatchShort: جهاز البطاقة\nvarianceOver: زيادة قدرها {amount}\nvarianceShort: نقص قدره {amount}\nvarianceExact: مطابق\nsummaryTitle: الخصومات والإلغاءات والمبالغ المستردة والهدر\nsummaryLead: يوم العمل هذا حتى الآن. كل سطر يفتح تلك القيود في سجل التدقيق.\nrecorded: المسجَّل: {count}\ndiscounts: الخصومات وتعديلات السعر\nvoids: الأسطر الملغاة\nrefunds: المبالغ المستردة\nwaste: الهدر\nauthorisers: من أدخل الرقم السري\nnoAuthoriser: لا أحد بعد\nadjustmentsTitle: كل خصم وتعديل سعر\nadjustmentsLead: احتاج كل منها إلى الرقم السري للمدير.\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت",
       "route": "/admin/day-close"
     },
     {
@@ -35262,7 +35286,7 @@
       "ref": "label:ws.manager.dayClose#5~2",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 4)",
-      "body": "difference: الفرق\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة\nscopeItem: صنف واحد\npinBy: الرقم السري: {name}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم\nopenDayLead: لا يوجد يوم عمل مفتوح، لذا لا يستطيع كاشير الكافيه استقبال الطلبات. عُدّ الرصيد الافتتاحي في الدرج ثم افتح اليوم.\nopeningFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)",
+      "body": "cashExpected: النقد المتوقع\nadjustmentsLead: احتاج كل منها إلى الرقم السري للمدير.\ntime: الوقت\nwhat: الإجراء\namount: المبلغ\nreason: السبب\nwho: الموظف\nkind.percent: خصم {percent}%\nkind.amount: خصم بمبلغ ثابت\nkind.override: تعديل السعر\nkind.other: تعديل\nscopeBill: الفاتورة كاملة\nscopeItem: صنف واحد\npinBy: الرقم السري: {name}\nreasonPromotion: عرض\nreasonCardPerk: امتياز البطاقة: إضافات مجانية\nnoAdjustments: لا خصومات أو تعديلات سعر في يوم العمل هذا.\nexport: تصدير أرقام اليوم\nopenDayTitle: فتح اليوم\nopenDayLead: لا يوجد يوم عمل مفتوح، لذا لا يستطيع كاشير الكافيه استقبال الطلبات. عُدّ الرصيد الافتتاحي في الدرج ثم افتح اليوم.\nopeningFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق",
       "route": "/admin/day-close"
     },
     {
@@ -35278,7 +35302,7 @@
       "ref": "label:ws.manager.dayClose#5~3",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 4)",
-      "body": "difference: الفرق\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)\ncsv.count: العدد\ncsv.authorisers: بتفويض من\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب\ncsv.amount: المبلغ (د.ع)\ncsv.appliedBy: الموظف\ncsv.authorisedBy: بتفويض من\ncsv.tab: معرّف الفاتورة\nhandIn.title: تسليم النقد إلى القاصة\nhandIn.lead: يُسلَّم نقد كل درج من هذا اليوم إلى القاصة، ويبقى الرصيد الافتتاحي في الدرج.\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب",
+      "body": "cashExpected: النقد المتوقع\nopeningFloatInput: الرصيد الافتتاحي في الدرج (د.ع)\nopenDayBtn: فتح اليوم\nlastClose: آخر إغلاق\nreopen.closedMessage: يوم العمل {date} مُغلق. يمكن فتح اليوم التالي ابتداءً من {time}. لمواصلة البيع الآن، أعد فتح هذا اليوم.\nreopen.closedNoTime: يوم العمل {date} مُغلق. لمواصلة البيع فيه، أعد فتحه.\nreopen.button: إعادة فتح هذا اليوم\nreopen.title: إعادة فتح يوم العمل {date}؟\nreopen.lead: يستطيع الكافيه البيع مجددًا في هذا اليوم. يُعدّ النقد مرة أخرى عند الإغلاق التالي، ويبقى هذا العدّ في سجل التدقيق.\nreopen.reason: ما سبب إعادة الفتح؟\nreopen.confirm: إعادة فتح اليوم\nreopen.pinAction: إعادة فتح يوم العمل {date}\nreopen.openSafe: فتح صفحة القاصة\nreopen.toast: أُعيد فتح يوم العمل {date}.\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.",
       "route": "/admin/day-close"
     },
     {
@@ -35286,7 +35310,7 @@
       "ref": "label:ws.manager.dayClose#5~3",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 4)",
-      "body": "closedLead: These are the final figures, worked out by the server.\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons\nnoAdjustments: No discounts or price overrides this business day.\nexport: Export the day’s figures\nopenDayTitle: Open the day\nopenDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nopeningFloatInput: Cash float in the drawer (IQD)\nopenDayBtn: Open the day\nlastClose: Last close\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date",
+      "body": "closedLead: These are the final figures, worked out by the server.\nreasonPromotion: Promotion\nreasonCardPerk: Card privilege: free add-ons\nnoAdjustments: No discounts or price overrides this business day.\nexport: Export the day’s figures\nopenDayTitle: Open the day\nopenDayLead: No business day is open, so the café cashier cannot take orders. Count the float in the drawer, then open the day.\nopeningFloatInput: Cash float in the drawer (IQD)\nopenDayBtn: Open the day\nlastClose: Last close\nreopen.closedMessage: Business day {date} is already closed. The next day can be opened from {time}. To keep selling now, reopen this one.\nreopen.closedNoTime: Business day {date} is already closed. To keep selling on it, reopen it.\nreopen.button: Reopen this day\nreopen.title: Reopen business day {date}?",
       "route": "/admin/day-close"
     },
     {
@@ -35294,7 +35318,7 @@
       "ref": "label:ws.manager.dayClose#5~4",
       "lang": "ar",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 4 of 4)",
-      "body": "difference: الفرق\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب\nhandIn.boxes.shop: مكتب المتجر",
+      "body": "cashExpected: النقد المتوقع\nreopen.pinAction: إعادة فتح يوم العمل {date}\nreopen.openSafe: فتح صفحة القاصة\nreopen.toast: أُعيد فتح يوم العمل {date}.\nlastCloseLine: يوم العمل {date}\nlastCloseNone: لم يُغلق أي يوم بعد.\ncsv.tabFigures: إغلاق اليوم\ncsv.figure: البند\ncsv.value: القيمة (د.ع)",
       "route": "/admin/day-close"
     },
     {
@@ -35302,31 +35326,55 @@
       "ref": "label:ws.manager.dayClose#5~4",
       "lang": "en",
       "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 4 of 4)",
-      "body": "closedLead: These are the final figures, worked out by the server.\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date\ncsv.time: Time\ncsv.what: What\ncsv.appliesTo: Applies to\ncsv.reason: Reason\ncsv.amount: Amount (IQD)\ncsv.appliedBy: Applied by\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.",
+      "body": "closedLead: These are the final figures, worked out by the server.\nreopen.closedNoTime: Business day {date} is already closed. To keep selling on it, reopen it.\nreopen.button: Reopen this day\nreopen.title: Reopen business day {date}?\nreopen.lead: The café can sell again on this day. The cash is counted again at the next close, and this count stays in the audit log.\nreopen.reason: Why is it reopened?\nreopen.confirm: Reopen the day\nreopen.pinAction: reopen business day {date}\nreopen.openSafe: Open the Safe page",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.dayClose#6",
       "lang": "ar",
-      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts)",
-      "body": "handIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة\nhandIn.overNet: أكثر مما استلمه هذا الدرج. الزيادة تُؤخذ من الرصيد الافتتاحي.\nhandIn.handedIn: سُلِّم {amount}\nhandIn.kept: بقي في الدرج\nhandIn.move: نقل {amount} إلى القاصة\nhandIn.zero: كل المبالغ صفر، فلا شيء يُنقل.\nhandIn.notNow: ليس الآن\nhandIn.later: لم يُسلَّم النقد بعد. يمكنك تسليمه من صفحة القاصة.\nhandIn.keptHint: ما بقي في الدرج يمكن تسليمه لاحقًا من صفحة القاصة.\nhandIn.allIn: وصل نقد هذا اليوم إلى القاصة.\nhandIn.openSafe: فتح صفحة القاصة\nhandIn.toast: نُقل {amount} إلى القاصة.\nhandIn.empty: لا نقد يُسلَّم من هذا اليوم.\nhandIn.error: تعذّر تحميل الأدراج.",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 1 of 3)",
+      "body": "csv.count: العدد\ncsv.authorisers: بتفويض من\ncsv.note: ملاحظة\ncsv.partOf: سبق احتسابه في السطر أعلاه\ncsv.adjustments: التعديلات\ncsv.date: التاريخ\ncsv.time: الوقت\ncsv.what: الإجراء\ncsv.appliesTo: ينطبق على\ncsv.reason: السبب\ncsv.amount: المبلغ (د.ع)\ncsv.appliedBy: الموظف\ncsv.authorisedBy: بتفويض من\ncsv.tab: معرّف الفاتورة\nhandIn.title: تسليم النقد إلى القاصة\nhandIn.lead: يُسلَّم نقد كل درج من هذا اليوم إلى القاصة، ويبقى الرصيد الافتتاحي في الدرج.\nhandIn.pendingLead: أُغلق يوم العمل {date}، لكن نقده لم يصل إلى القاصة بعد.\nhandIn.boxes.cafe: كاشير الكافيه\nhandIn.boxes.desk: مكتب الملاعب\nhandIn.boxes.shop: مكتب المتجر\nhandIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.dayClose#6",
       "lang": "en",
-      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 2)",
-      "body": "handIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.boxes.cafe: Café cashier\nhandIn.boxes.desk: Court desk\nhandIn.boxes.shop: Shop desk\nhandIn.took: Took {amount} in cash\nhandIn.tookLessRefunds: Took {amount} in cash, less {refunds} refunded\nhandIn.noCash: No cash taken\nhandIn.amountLabel: {box}: cash to the safe\nhandIn.overNet: More than this drawer took. The extra comes out of the float.\nhandIn.handedIn: Handed in {amount}\nhandIn.kept: Kept in the drawer\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 1 of 3)",
+      "body": "reopen.toast: Business day {date} is open again.\nlastCloseLine: Business day {date}\nlastCloseNone: No day has been closed yet.\ncsv.tabFigures: Day close\ncsv.figure: Figure\ncsv.value: Value (IQD)\ncsv.count: Count\ncsv.authorisers: Authorised by\ncsv.note: Note\ncsv.partOf: Already counted in the line above\ncsv.adjustments: Adjustments\ncsv.date: Date\ncsv.time: Time\ncsv.what: What\ncsv.appliesTo: Applies to\ncsv.reason: Reason\ncsv.amount: Amount (IQD)\ncsv.appliedBy: Applied by\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#6~2",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 2 of 3)",
+      "body": "csv.count: العدد\nhandIn.boxes.desk: مكتب الملاعب\nhandIn.boxes.shop: مكتب المتجر\nhandIn.took: استلم {amount} نقدًا\nhandIn.tookLessRefunds: استلم {amount} نقدًا، رُدّ منه {refunds}\nhandIn.noCash: لم يستلم نقدًا\nhandIn.amountLabel: {box}: النقد المُسلَّم إلى القاصة\nhandIn.overNet: أكثر مما استلمه هذا الدرج. الزيادة تُؤخذ من الرصيد الافتتاحي.\nhandIn.handedIn: سُلِّم {amount}\nhandIn.kept: بقي في الدرج\nhandIn.move: نقل {amount} إلى القاصة\nhandIn.zero: كل المبالغ صفر، فلا شيء يُنقل.\nhandIn.notNow: ليس الآن\nhandIn.later: لم يُسلَّم النقد بعد. يمكنك تسليمه من صفحة القاصة.\nhandIn.keptHint: ما بقي في الدرج يمكن تسليمه لاحقًا من صفحة القاصة.\nhandIn.allIn: وصل نقد هذا اليوم إلى القاصة.\nhandIn.openSafe: فتح صفحة القاصة\nhandIn.toast: نُقل {amount} إلى القاصة.\nhandIn.empty: لا نقد يُسلَّم من هذا اليوم.",
       "route": "/admin/day-close"
     },
     {
       "kind": "label",
       "ref": "label:ws.manager.dayClose#6~2",
       "lang": "en",
-      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 2)",
-      "body": "handIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.\nhandIn.keptHint: What stayed in a drawer can be handed in later from the Safe page.\nhandIn.allIn: This day’s cash is in the safe.\nhandIn.openSafe: Open the Safe page\nhandIn.toast: Moved {amount} to the safe.\nhandIn.empty: No cash to hand in for this day.\nhandIn.error: The drawers could not be loaded.",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 2 of 3)",
+      "body": "reopen.toast: Business day {date} is open again.\ncsv.authorisedBy: Authorised by\ncsv.tab: Tab id\nhandIn.title: Hand cash to the safe\nhandIn.lead: Each drawer’s cash from this day goes to the safe. The opening float stays in the drawer.\nhandIn.pendingLead: Business day {date} is closed, but its cash has not reached the safe yet.\nhandIn.boxes.cafe: Café cashier\nhandIn.boxes.desk: Court desk\nhandIn.boxes.shop: Shop desk\nhandIn.took: Took {amount} in cash\nhandIn.tookLessRefunds: Took {amount} in cash, less {refunds} refunded\nhandIn.noCash: No cash taken\nhandIn.amountLabel: {box}: cash to the safe\nhandIn.overNet: More than this drawer took. The extra comes out of the float.\nhandIn.handedIn: Handed in {amount}\nhandIn.kept: Kept in the drawer\nhandIn.move: Move {amount} to the safe",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#6~3",
+      "lang": "ar",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.ar.ts) (part 3 of 3)",
+      "body": "csv.count: العدد\nhandIn.allIn: وصل نقد هذا اليوم إلى القاصة.\nhandIn.openSafe: فتح صفحة القاصة\nhandIn.toast: نُقل {amount} إلى القاصة.\nhandIn.empty: لا نقد يُسلَّم من هذا اليوم.\nhandIn.error: تعذّر تحميل الأدراج.",
+      "route": "/admin/day-close"
+    },
+    {
+      "kind": "label",
+      "ref": "label:ws.manager.dayClose#6~3",
+      "lang": "en",
+      "title": "ws.manager.dayClose (packages/i18n/src/catalogs/ws/manager.en.ts) (part 3 of 3)",
+      "body": "reopen.toast: Business day {date} is open again.\nhandIn.overNet: More than this drawer took. The extra comes out of the float.\nhandIn.handedIn: Handed in {amount}\nhandIn.kept: Kept in the drawer\nhandIn.move: Move {amount} to the safe\nhandIn.zero: Every amount is 0, so there is nothing to move.\nhandIn.notNow: Not now\nhandIn.later: Not handed in. You can do it from the Safe page.\nhandIn.keptHint: What stayed in a drawer can be handed in later from the Safe page.\nhandIn.allIn: This day’s cash is in the safe.\nhandIn.openSafe: Open the Safe page\nhandIn.toast: Moved {amount} to the safe.\nhandIn.empty: No cash to hand in for this day.\nhandIn.error: The drawers could not be loaded.",
       "route": "/admin/day-close"
     },
     {
@@ -91742,7 +91790,7 @@
       "ref": "doc:HANDOFF.md#141~4",
       "lang": "en",
       "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 4 of 5)",
-      "body": "(cash/card recorded; terminal separate) | Online payment | Later phase (SOW) |\na cleanup migration dropping the legacy topics and columns | Before the second branch opens (tag, build); later migration (cleanup) |\n| Till online-only ops | `merge_tabs`, `record_drawer_open`, `open_day`, `close_day`, `open_till_shift`, `close_till_shift` and `close_till_shift_for` stay direct `appRpc` calls by decision (Parsa 2026-09-20, Phase 2 finding C3; the three till-shift RPCs, wave 5, `docs/design/protocols/wave5-addendum-2026-09-25.md` §2.9.4): a merge re-checks two tabs under lock, and the day boundary and a shift's start and count must be authoritative when they are written. `refund`, `cancel_tab`, `settle_zero_tab`, `void_after_send` and `record_waste` are queued mutation types since Milestone 0 item 9 (`payment.refund`, `tab.cancel`, `tab.settle_zero`, `order_item.void`, `stock.waste`; migration 0120 gave the first three",
+      "body": "(cash/card recorded; terminal separate) | Online payment | Later phase (SOW) |\na cleanup migration dropping the legacy topics and columns | Before the second branch opens (tag, build); later migration (cleanup) |\n| Till online-only ops | `merge_tabs`, `record_drawer_open`, `open_day`, `close_day`, `reopen_day` (0468), `open_till_shift`, `close_till_shift` and `close_till_shift_for` stay direct `appRpc` calls by decision (Parsa 2026-09-20, Phase 2 finding C3; the three till-shift RPCs, wave 5, `docs/design/protocols/wave5-addendum-2026-09-25.md` §2.9.4): a merge re-checks two tabs under lock, and the day boundary and a shift's start and count must be authoritative when they are written. `refund`, `cancel_tab`, `settle_zero_tab`, `void_after_send` and `record_waste` are queued mutation types since Milestone 0 item 9 (`payment.refund`, `tab.cancel`, `tab.settle_zero`, `order_item.void`, `stock.waste`; migration 0120 gave",
       "route": null
     },
     {
@@ -91750,7 +91798,7 @@
       "ref": "doc:HANDOFF.md#141~5",
       "lang": "en",
       "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 5 of 5)",
-      "body": "(cash/card recorded; terminal separate) | Online payment | Later phase (SOW) |\n`p_idempotency_key` + `app.claim_replay`) | Every till write on the durable queue | Later phase (full offline DB, SOW) |\n| Open matches online-only (DF-11) | Every match write is a direct `appRpc` call, never a queued mutation type. Desk: `desk_start_match`,",
+      "body": "(cash/card recorded; terminal separate) | Online payment | Later phase (SOW) |\nthe first three `p_idempotency_key` + `app.claim_replay`) | Every till write on the durable queue | Later phase (full offline DB, SOW) |\n| Open matches online-only (DF-11) | Every match write is a direct `appRpc` call, never a queued mutation type. Desk",
       "route": null
     },
     {
@@ -91758,7 +91806,7 @@
       "ref": "doc:HANDOFF.md#142",
       "lang": "en",
       "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 1 of 4)",
-      "body": "`desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_payment`, `match_seat_write_off`, `set_match_ban`, `staff_set_customer_gender`, `resolve_match_report`, `ticket_cashout`, `set_match_settings`. Guest (D25): `match_start`, `match_join`, `match_request`, `match_withdraw`, `match_decide`, `match_leave`, `match_remove_player`, `match_cancel`, `match_post_message`, `match_report`, `match_block`, `match_unblock`, `set_my_gender`, and the ticket purchase through the `ticket-begin` edge function; each fails at once offline and nothing is queued",
+      "body": ": `desk_start_match`, `desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_payment`, `match_seat_write_off`, `set_match_ban`, `staff_set_customer_gender`, `resolve_match_report`, `ticket_cashout`, `set_match_settings`. Guest (D25): `match_start`, `match_join`, `match_request`, `match_withdraw`, `match_decide`, `match_leave`, `match_remove_player`, `match_cancel`, `match_post_message`, `match_report`, `match_block`, `match_unblock`, `set_my_gender`, and the ticket purchase through the `ticket-begin` edge function; each fails at once offline and nothing",
       "route": null
     },
     {
@@ -91766,7 +91814,7 @@
       "ref": "doc:HANDOFF.md#142~2",
       "lang": "en",
       "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 2 of 4)",
-      "body": "`desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_payment`, `match_seat_writ\n(`match_start` is keyed, the rest are state-idempotent). Offline, a match booking's bill takes money through the queued `tab.open` and `tab.settle`, and Assign links it to players once online (`docs/design/open-matches/operator.md` §5.5, `guest.md` §4.0) | Queued seat marks and seat payments | Later phase (full offline DB, SOW) |",
+      "body": ": `desk_start_match`, `desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_paym\nis queued (`match_start` is keyed, the rest are state-idempotent). Offline, a match booking's bill takes money through the queued `tab.open` and `tab.settle`, and Assign links it to players once online (`docs/design/open-matches/operator.md` §5.5, `guest.md` §4.0) | Queued seat marks and seat payments | Later phase (full offline DB, SOW) |",
       "route": null
     },
     {
@@ -91774,7 +91822,7 @@
       "ref": "doc:HANDOFF.md#142~3",
       "lang": "en",
       "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 3 of 4)",
-      "body": "`desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_payment`, `match_seat_writ\n| Coaching online-only (CD-6) | Every coaching write is a direct appRpc call, never a queued type: the desk's desk_book_lesson, desk_create_group, desk_create_course, desk_add_student, desk_cancel_enrolment, desk_cancel_lesson, desk_cancel_course, desk_reschedule_session, desk_move_lesson_court, desk_mark_attendance, lesson_settle; setup's coach_promote, coach_update, set_coach_status, set_coach_branches, set_coach_lesson_types, upsert_lesson_type, set_coach_price, set_coach_hours, add_coach_time_off, cancel_coach_time_off, set_coaching_settings; the statement actions; and every guest and coach-mode RPC. A refund of desk lesson",
+      "body": ": `desk_start_match`, `desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_paym\n| Coaching online-only (CD-6) | Every coaching write is a direct appRpc call, never a queued type: the desk's desk_book_lesson, desk_create_group, desk_create_course, desk_add_student, desk_cancel_enrolment, desk_cancel_lesson, desk_cancel_course, desk_reschedule_session, desk_move_lesson_court, desk_mark_attendance, lesson_settle; setup's coach_promote, coach_update, set_coach_status, set_coach_branches, set_coach_lesson_types, upsert_lesson_type, set_coach_price, set_coach_hours, add_coach_time_off, cancel_coach_time_off, set_coaching_settings; the statement actions; and every guest and coach-mode RPC. A refund of desk lesson",
       "route": null
     },
     {
@@ -91782,31 +91830,39 @@
       "ref": "doc:HANDOFF.md#142~4",
       "lang": "en",
       "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 4 of 4)",
-      "body": "`desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_payment`, `match_seat_writ\nmoney is the till's queued payment.refund, capped at what is due (coaching operator contract §5.5, R36) | Queued lesson payments and marks | Later phase (full offline DB, SOW) |\n| Staff admin | Read-only `/admin/staff` list | Invite/role management (needs service role) | Later |\n| Padel backend | Audited 2026-08-27, **report-only** — 1 critical, 5 high, 8 medium, all reproduced | Fixes per the audit's",
+      "body": ": `desk_start_match`, `desk_add_seat`, `desk_remove_seat`, `desk_cancel_match`, `mark_match_seats`, `desk_call_off_short`, `match_seat_settle`, `match_link_paym\nmoney is the till's queued payment.refund, capped at what is due (coaching operator contract §5.5, R36) | Queued lesson payments and marks | Later phase (full offline DB, SOW) |\n| Staff admin | Read-only `/admin/staff` list | Invite/role management (needs service role) | Later |\n| Padel backend | Audited 2026-08-27, **report-only** — 1 critical, 5 high, 8 medium, all reproduced |",
       "route": null
     },
     {
       "kind": "doc",
       "ref": "doc:HANDOFF.md#143",
       "lang": "en",
-      "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 1 of 3)",
-      "body": "recommended order | Not yet scheduled |",
+      "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 1 of 4)",
+      "body": "Fixes per the audit's recommended order | Not yet scheduled |",
       "route": null
     },
     {
       "kind": "doc",
       "ref": "doc:HANDOFF.md#143~2",
       "lang": "en",
-      "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 2 of 3)",
-      "body": "recommended order | Not yet scheduled |\nrecommended order | Not yet scheduled |\n| Operator desktop | **CODE-COMPLETE 2026-09-03 (A1–A8 + B1–B11)** + **PUBLISHED 2026-09-07 as `v0.2.2`** (first working public build — the public repo, secrets, draft→publish pipeline, Electron-ABI rebuild proof and bundled `ws` all landed that day): durable single write path, offline reads/PIN/tab-open, LAN KDS, NSIS assisted installer at the stable `/download` link, first-run station setup + kitchen-screen pairing code, auto-update (feed verified: `latest.yml` 0.2.2), conditional signing (Azure/PFX) and a gated mac build, ESC/POS printing, warm-start cache + quick-add/keymap + optimistic marks, full stock module (Module-5 acceptance e2e green), courts admin, KDS item-ready persistence, idle lock, batch expiry | Owner: swap `RELEASES_GH_TOKEN` for",
+      "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 2 of 4)",
+      "body": "Fixes per the audit's recommended order | Not yet scheduled |\nFixes per the audit's recommended order | Not yet scheduled |\n| Operator desktop | **CODE-COMPLETE 2026-09-03 (A1–A8 + B1–B11)** + **PUBLISHED 2026-09-07 as `v0.2.2`** (first working public build — the public repo, secrets, draft→publish pipeline, Electron-ABI rebuild proof and bundled `ws` all landed that day): durable single write path, offline reads/PIN/tab-open, LAN KDS, NSIS assisted installer at the stable `/download` link, first-run station setup + kitchen-screen pairing code, auto-update (feed verified: `latest.yml` 0.2.2), conditional signing (Azure/PFX) and a gated mac build, ESC/POS printing, warm-start cache + quick-add/keymap + optimistic marks, full stock module (Module-5 acceptance e2e green), courts admin, KDS item-ready persistence, idle lock, batch expiry | Owner: swap",
       "route": null
     },
     {
       "kind": "doc",
       "ref": "doc:HANDOFF.md#143~3",
       "lang": "en",
-      "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 3 of 3)",
-      "body": "recommended order | Not yet scheduled |\na fine-grained PAT; source a signing cert (SmartScreen); official icon; on-site proof: physical print, drill rehearsal ×2 on packaged installs, Sentry DSN; USB printer transport deliberately deferred | Site visit before 2026-10-04 |\n| Mobile app | SDK 54; reliability layer (day 5) + **designed UI shipped 2026-08-31** (guest browse, dark mode, merged grid, profile/settings) + on-phone fix passes 2026-08-31/09-01 (no-internet root cause, trading-night grid) + social sign-in code 2026-09-01 (vendor addition, see its own row). Release plumbing still absent | Push end-to-end, account deletion + privacy pages (now also Apple token revocation), icon/splash, eas init, Sentry, store build | Roadmap 7 (by 2026-09-16) |",
+      "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 3 of 4)",
+      "body": "Fixes per the audit's recommended order | Not yet scheduled |\n`RELEASES_GH_TOKEN` for a fine-grained PAT; source a signing cert (SmartScreen); official icon; on-site proof: physical print, drill rehearsal ×2 on packaged installs, Sentry DSN; USB printer transport deliberately deferred | Site visit before 2026-10-04 |",
+      "route": null
+    },
+    {
+      "kind": "doc",
+      "ref": "doc:HANDOFF.md#143~4",
+      "lang": "en",
+      "title": "HANDOFF.md › Deliberately partial — grows later (scope ledger) (part 4 of 4)",
+      "body": "Fixes per the audit's recommended order | Not yet scheduled |\n| Mobile app | SDK 54; reliability layer (day 5) + **designed UI shipped 2026-08-31** (guest browse, dark mode, merged grid, profile/settings) + on-phone fix passes 2026-08-31/09-01 (no-internet root cause, trading-night grid) + social sign-in code 2026-09-01 (vendor addition, see its own row). Release plumbing still absent | Push end-to-end, account deletion + privacy pages (now also Apple token revocation), icon/splash, eas init, Sentry, store build | Roadmap 7 (by 2026-09-16) |",
       "route": null
     },
     {
