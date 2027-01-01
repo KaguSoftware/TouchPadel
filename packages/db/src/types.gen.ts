@@ -3948,6 +3948,7 @@ export type Database = {
       }
       my_tickets: { Args: never; Returns: Json }
       name_initial: { Args: { p_family: string }; Returns: string }
+      next_business_day_at: { Args: { p_venue: string }; Returns: string }
       normalize_finding: { Args: { p_text: string }; Returns: string }
       notify_staff: {
         Args: {
@@ -4992,6 +4993,15 @@ export type Database = {
       remove_plan_idea: { Args: { p_id: string }; Returns: Json }
       rename_staff: {
         Args: { p_display_name: string; p_staff_id: string }
+        Returns: Json
+      }
+      reopen_day: {
+        Args: {
+          p_device_id?: string
+          p_pin: string
+          p_reason: string
+          p_venue_id?: string
+        }
         Returns: Json
       }
       reorder_courts: { Args: { p_ids: string[] }; Returns: number }

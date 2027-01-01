@@ -132,6 +132,19 @@ describe.skipIf(!docker)('0360 marketing_insights', () => {
     }
   });
 
+  // 0467: 'unknown' is a bucket of genders, ages and levels alike, and the
+  // trends took last period's figure by name alone: two matches failed the page.
+  it('compares a bucket with the same list when two lists share its name', () => {
+    const row = (list: string, guests: number) => ({ list, bucket: 'unknown', guests });
+    const trends = JSON.parse(
+      psql(
+        `select app.mkt_bucket_trends('${JSON.stringify([row('ages', 40), row('levels', 20)])}'::jsonb,
+                                      '${JSON.stringify([row('ages', 20), row('levels', 20)])}'::jsonb)`,
+      ),
+    ) as { bucket: string; trendPct: number }[];
+    expect(trends.map((x) => [x.bucket, x.trendPct])).toEqual([['unknown', 100], ['unknown', 0]]);
+  });
+
   it('refuses a backwards range', () => {
     expect(as(MARKETING, `app.marketing_insights(current_date, current_date - 1, current_date - 2, current_date - 1)`)).toBe('ERR:INVALID_RANGE');
   });

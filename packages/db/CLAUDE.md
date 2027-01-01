@@ -17,6 +17,29 @@ is a line in that file.
 
 ## Migrations
 
+- **0468 (2027-01-01, reopen_day; the business day that would not open):** **0468 holds `open_day`**
+  (0233 no longer): its default date is `app.venue_business_date` (a day opened at 01:40 is the night
+  before), and a date whose day is closed raises `DAY_ALREADY_CLOSED` (detail the date, hint the
+  instant the next business day starts) where it answered `{duplicate: true}`; a day still open
+  answers that as before. New **`app.reopen_day(p_pin, p_reason, p_device_id, p_venue_id)`**
+  (manager, owner; PIN-gated, online only) puts the CURRENT business day back to open:
+  `DAY_NOT_REOPENABLE`, `PREVIOUS_DAY_OPEN`, `DAY_CASH_HANDED_IN` (void the day's hand-in on the
+  Safe page first), REASON_REQUIRED. The close figures are cleared and kept in the audit row
+  `day.reopen`; its till shifts stay closed. It takes `app.lock_main_cash` before the day row, the
+  order `main_cash_hand_in_day` has through its foreign key. Internal `app.next_business_day_at`.
+  `tests/reopen-day.test.ts`.
+- **0467 (2027-01-01, insights_bucket_trends):** the Marketing Insights page failed when two of the
+  people lists shared a bucket name (`unknown`). **0467 holds `marketing_insights` and
+  `mkt_bucket_trends`** (0369 no longer): each row carries its `list`, and last period is matched on
+  list and bucket. A helper that looks a row up by name in concatenated lists has the same trap.
+  `tests/marketing-insights.test.ts`.
+- **0465 (2026-12-30, report_speed; 0460–0464 are on `starting-changes`, 0466 on `fixes/2026-12-30`):** **0465 holds
+  `cafe_net_lines`** (0095 no longer): the same query, now `language plpgsql` with
+  `plan_cache_mode = force_custom_plan` and `#variable_conflict use_column`. As `language sql` it
+  was planned for 10 bills whatever `p_tab_ids` held and joined bills to lines pair by pair, so
+  every café report slowed with the square of the bills sold. A helper that takes an array of ids
+  and joins on it has the same trap: plan it for the real array. `authenticator` carries `jit =
+  off` (`report_revenue` spent 3.3 s compiling 0.04 s of work). `tests/report-speed.test.ts`.
 - **0458–0459 (2026-12-17, scanned paper on Claude Haiku; Majed: "connect it to Haiku ... cheap ...
   matching sorted out from code before it touches the AI model"):** `_shared/receipts/connect.ts`
   now returns a Claude reader (key `RECEIPT_API_KEY`, else `ANTHROPIC_API_KEY`; model
@@ -589,7 +612,7 @@ is a line in that file.
   `tests/sweeps-report.test.ts` counts handlers against `app.monitor` calls in each latest body.
   `app.monitor_scrub_text` masks any run of eight digits, dashes included, so a digit-heavy uuid
   in a message or detail is stored as `[number]`.
-- Ordinal strictly greater than the current max, never a reused one. Latest is `0448`
+- Ordinal strictly greater than the current max, never a reused one. Latest is `0467`
   (0380–0391, 0402–0416, 0420–0424, 0430, 0431, 0442, 0445–0448 are at the top of this list; 0392–0401 are in their own headers, and
   0377–0379 have no file). Before them: (0376 loyalty_tier_colors, 2026-10-31 (Ameen: a tier made "from 100 points" never reached a
   gifted account, and the owner picks each tier's card colour): `loyalty_tiers.color` (classic |
@@ -1356,7 +1379,7 @@ is a line in that file.
   types are `order.create`, `order.add_items`, `ticket.status`, `payment.record`,
   `reservation.create`, `reservation.update`, `waiter_call.action`, `stock.waste`, `tab.open`,
   `tab.settle`, `adjustment.apply`, `tab.cancel`, `tab.settle_zero`, `payment.refund`,
-  `order_item.void`; `merge_tabs`, `record_drawer_open`, `open_day`, `close_day` stay online-only
+  `order_item.void`; `merge_tabs`, `record_drawer_open`, `open_day`, `close_day`, `reopen_day` stay online-only
   by decision (scope ledger row in `HANDOFF.md`). A state-idempotent RPC (`set_ticket_status`,
   `void_after_send`) takes no key; every other money write takes `p_idempotency_key` +
   `app.claim_replay`.

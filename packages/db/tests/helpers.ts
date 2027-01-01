@@ -210,6 +210,7 @@ export async function shapedGuest(
 const PIN_GATED_RPCS = new Set([
   'apply_discount', 'override_price', 'refund', 'void_after_send', 'write_off_expired', 'deposit_refund_manual',
   'match_seat_write_off', 'lesson_blocked_refund_record', 'coach_statement_mark_paid', 'coach_statement_void',
+  'reopen_day',
 ]);
 
 /**
@@ -615,10 +616,10 @@ export async function openFreshDay(
       p_opening_float_iqd: openingFloatIqd,
       p_business_date: date,
     });
+    // a closed date (0468): extremely unlikely — retry with a new one
+    if (res.error?.message === 'DAY_ALREADY_CLOSED') continue;
     if (res.error) throw new Error(`open_day failed: ${res.error.message}`);
-    const d = res.data as { duplicate: boolean; day_session_id: string; status?: string };
-    if (!d.duplicate || d.status === 'open') return d.day_session_id;
-    // duplicate on a closed date: extremely unlikely — retry with a new date
+    return (res.data as { day_session_id: string }).day_session_id;
   }
   throw new Error('openFreshDay: could not find a free business_date');
 }
