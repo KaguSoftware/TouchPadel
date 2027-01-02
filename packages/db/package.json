@@ -60,7 +60,7 @@
     "dotenv": "^16.6.1",
     "eslint": "^9.39.5",
     "qrcode": "^1.5.4",
-    "supabase": "^2.122.1",
+    "supabase": "^2.0.0",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }
