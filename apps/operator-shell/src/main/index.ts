@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BrowserWindow, Menu, app, dialog, globalShortcut, ipcMain, screen, shell } from 'electron';
+import { BrowserWindow, Menu, app, dialog, globalShortcut, ipcMain, screen, session, shell } from 'electron';
 import { IPC, type LeaveRefusal, type PrintResult, type SupplierPageResult } from '../ipc-channels';
 import {
   enqueue,
@@ -30,6 +30,7 @@ import {
   openingWindowSize,
   mayNavigateTo,
   mayOpenExternally,
+  mayUsePermission,
   shouldRecoverToRenderer,
   shouldShowTrafficLights,
   kioskHardening,
@@ -499,6 +500,13 @@ function createWindow(): BrowserWindow {
 if (gotTheLock) {
   app.whenReady().then(async () => {
     bootstrapStationFromArgv();
+
+    // Refuse every browser permission the app does not use (window-security.ts).
+    // Both handlers: one answers requests, the other answers silent checks.
+    // Device pickers (USB, serial, HID) have a handler of their own.
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(mayUsePermission(permission)));
+    session.defaultSession.setPermissionCheckHandler((_wc, permission) => mayUsePermission(permission));
+    session.defaultSession.setDevicePermissionHandler(() => false);
 
     // Electron's default menu carries Ctrl+Shift+I (DevTools) and Ctrl+R
     // (reload) as accelerators that work with the menu bar hidden. A packaged

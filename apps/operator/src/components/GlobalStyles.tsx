@@ -289,7 +289,7 @@ input, textarea, form { scroll-margin-block-end: var(--tp-sp-3); }
    and the lead. The workspace you are in turns its head Padel Green, the same
    "you are here" the rail's current-page pill uses. Hover only lifts the
    drawing and tints the body; nothing moves. */
-/* align-items is spelled out: Electron 33's Chromium (130) reads "normal" on a
+/* align-items is spelled out: older Chromium (130, Electron 33) read "normal" on a
    <button> as start, which shrank the head to its icon. */
 .tp-ws-tile {
   display: flex; flex-direction: column; align-items: stretch; min-block-size: 0; padding: 0;

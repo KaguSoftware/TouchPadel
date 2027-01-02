@@ -16,7 +16,7 @@ const shared = {
   bundle: true,
   platform: 'node',
   format: 'cjs',
-  target: 'node20', // Electron 33 ships Node 20
+  target: 'node22', // Electron 42 ships Node 24; node22 also keeps the unit tests' Node honest
   sourcemap: true,
   external: ['electron', 'better-sqlite3', 'electron-updater'],
   logLevel: 'info',

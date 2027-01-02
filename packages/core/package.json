@@ -23,7 +23,7 @@
   "dependencies": {
     "qrcode": "^1.5.4",
     "ulid": "^2.3.0",
-    "zod": "^3.24.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

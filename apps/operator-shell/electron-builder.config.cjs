@@ -59,8 +59,10 @@ const config = {
   appId: 'com.kagu.touchpadel.operator',
   productName: 'Touch Padel Operator',
   // electron-builder needs an exact version (it downloads that release's
-  // binaries); package.json keeps the caret range for pnpm. Bump together.
-  electronVersion: '33.4.11',
+  // binaries); the same exact version is pinned in package.json. Bump together.
+  // 42 is the newest line that runs on 32-bit Windows AND has better-sqlite3
+  // prebuilds for it; Electron 44 dropped ia32.
+  electronVersion: '42.11.18',
   // One 1024px png; electron-builder derives icon.ico / icon.icns from it.
   // Placeholder artwork until the client's brand files land (assets/icon.svg).
   icon: 'assets/icon.png',
