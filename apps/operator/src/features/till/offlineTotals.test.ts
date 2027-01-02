@@ -143,6 +143,21 @@ describe('offline tab estimate equals the server total (F-06)', () => {
     expect(offlineTabTotals({ lines, adjustments: [] }, taxContextFrom(groups(0), false)).total).toBe(3000);
   });
 
+  it('0470: a percent follows lines sent after it, a typed amount does not', () => {
+    const line = (priceIqd: number): OfflineTabLine => ({ name: 'x', qty: 1, priceIqd, categoryId: 'cat-drinks' });
+    const give = (kind: OfflineAdjustment['kind'], value: number): OfflineAdjustment =>
+      ({ kind, value, amountIqd: discountAmountIqd(kind, value, 12_000), idemKey: kind });
+    const tax = taxContextFrom(groups(0), false);
+    const before = [line(12_000)];
+    const after = [...before, line(6_000)];
+    const percent = [give('discount_percent', 2000)];
+    expect(offlineTabTotals({ lines: before, adjustments: percent }, tax)).toMatchObject({ discount: 2_400, total: 9_600 });
+    expect(offlineTabTotals({ lines: after, adjustments: percent }, tax)).toMatchObject({ discount: 3_600, total: 14_400 });
+    expect(offlineTabTotals({ lines: after, adjustments: [give('discount_amount', 2000)] }, tax)).toMatchObject({ discount: 2_000, total: 16_000 });
+    // Both on one bill: the same figures as packages/db/tests/percent-discounts-follow-bill.test.ts.
+    expect(offlineTabTotals({ lines: after, adjustments: [...percent, give('discount_amount', 2000)] }, tax)).toMatchObject({ discount: 5_600, total: 12_400 });
+  });
+
   it('a discount larger than the bill floors it at zero, as the server caps it', () => {
     const lines: OfflineTabLine[] = [{ name: 'Water', qty: 1, priceIqd: 1000, categoryId: 'cat-drinks' }];
     const adjustments: OfflineAdjustment[] = [{ kind: 'discount_amount', value: 5000, amountIqd: discountAmountIqd('discount_amount', 5000, 1000), idemKey: 'K' }];
