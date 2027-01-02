@@ -53,15 +53,15 @@
     "assistant:route-report": "node scripts/assistant-route-report.mjs"
   },
   "devDependencies": {
-    "@huggingface/transformers": "^4.3.0",
-    "@supabase/supabase-js": "^2.47.0",
+    "@huggingface/transformers": "^4.4.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@touch/config": "workspace:*",
-    "@types/node": "^20.17.0",
-    "dotenv": "^16.4.7",
-    "eslint": "^9.15.0",
+    "@types/node": "^20.19.43",
+    "dotenv": "^16.6.1",
+    "eslint": "^9.39.5",
     "qrcode": "^1.5.4",
     "supabase": "^2.0.0",
-    "typescript": "^5.7.2",
+    "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }
 }
